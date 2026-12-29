@@ -39,7 +39,8 @@ test "editing and sending a draft converts the same thread to sent" {
     edit_selected_draft(mut s)
     assert s.composer_open
     assert s.editing_draft == "thr-007"
-    assert !s.compose_to.is_empty()
+    assert s.compose_to_tokens.len() > 0u64
+    assert !compose_to_value(s).is_empty()
     send_compose(mut s)
     assert !s.composer_open
     assert s.editing_draft.is_empty()
@@ -192,13 +193,16 @@ test "multiline composer editing removes whole utf8 characters" {
 test "reply and reply all prefill recipients subject and quoted body" {
     let s = AppState.mock()
     prepare_reply(mut s, false)
-    assert s.compose_to == "mina@anomaly.example"
+    assert s.compose_to_tokens.len() == 1u64
+    assert s.compose_to_tokens[0] == "mina@anomaly.example"
+    assert s.compose_to.is_empty()
     assert s.compose_cc.is_empty()
     assert s.compose_subject.starts_with("Re: ")
     assert s.compose_body.contains("Original demo message")
     assert s.compose_caret == s.compose_body.len()
     prepare_reply(mut s, true)
-    assert !s.compose_cc.is_empty()
+    assert s.compose_cc_tokens.len() > 0u64
+    assert !compose_cc_value(s).is_empty()
 }
 
 test "forward prefill carries subject body and synthetic attachments" {
@@ -446,4 +450,64 @@ test "draft autosave updates or creates a recoverable local draft exactly for th
         if message.id == saved_id { saved_body = message.body_text.clone() }
     }
     assert saved_body == "Second autosave"
+}
+
+test "home and end move within the current composer line" {
+    let s = AppState.mock()
+    s.compose_body = "first line\nsecond line\nthird"
+    s.compose_caret = 15u64
+    compose_key(mut s, .Home)
+    assert s.compose_caret == 11u64
+    compose_key(mut s, .End)
+    assert s.compose_caret == 22u64
+    s.compose_caret = 2u64
+    compose_key(mut s, .Home)
+    assert s.compose_caret == 0u64
+    compose_key(mut s, .End)
+    assert s.compose_caret == 10u64
+}
+
+test "scoped unread mailbox counts follow the selected account unless unified inbox is active" {
+    let s = AppState.mock()
+    let unified_inbox_count = unread_count_for_label(s, s.labels[0])
+    assert unified_inbox_count > 0u64
+    s.unified_inbox = false
+    s.selected_account = 1u64
+    s.account = s.accounts[1].clone()
+    assert unread_count_for_label(s, s.labels[0]) == 0u64
+    s.selected_account = 0u64
+    s.account = s.accounts[0].clone()
+    assert unread_count_for_label(s, s.labels[0]) == unified_inbox_count
+}
+
+test "expiring notice generation only clears the current notice" {
+    let s = AppState.mock()
+    s.notice = "first"
+    s.notice_generation = 2u64
+    s.undo_available = true
+    dismiss_notice(mut s, 1u64)
+    assert s.notice == "first"
+    assert s.undo_available
+    dismiss_notice(mut s, 2u64)
+    assert s.notice.is_empty()
+    assert !s.undo_available
+}
+
+test "completed recipient input becomes chips while the incomplete token stays editable" {
+    let s = AppState.mock()
+    let remainder = absorb_completed_recipients(mut s.compose_to_tokens, "ada@example.com, mina@example.com; partial")
+    assert remainder == " partial"
+    assert s.compose_to_tokens.len() == 2u64
+    assert s.compose_to_tokens[0] == "ada@example.com"
+    assert s.compose_to_tokens[1] == "mina@example.com"
+    s.compose_to = remainder.trim()
+    assert compose_to_value(s) == "ada@example.com,mina@example.com,partial"
+}
+
+test "reply prefill uses recipient chips without duplicating raw field text" {
+    let s = AppState.mock()
+    prepare_reply(mut s, false)
+    assert s.compose_to.is_empty()
+    assert s.compose_to_tokens.len() == 1u64
+    assert compose_to_value(s) == s.compose_to_tokens[0].clone()
 }
