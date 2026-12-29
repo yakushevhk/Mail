@@ -390,7 +390,12 @@ priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
             if !acc.plain_text.is_empty() { acc.plain_text.push("\n") }
             acc.plain_text.push(text.trim())
         } else {
-            acc.warnings.push("Unsupported or invalid plain-text transfer encoding ${transfer}")
+            let encoding = ascii_lower(transfer.trim())
+            if encoding == "base64" || encoding == "quoted-printable" {
+                acc.error = "Malformed ${encoding} plain-text body"
+            } else {
+                acc.warnings.push("Unsupported plain-text transfer encoding ${transfer}")
+            }
         }
         return
     }
@@ -399,7 +404,12 @@ priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
             if !acc.html_text.is_empty() { acc.html_text.push("\n") }
             acc.html_text.push(sanitize_html_to_text(html))
         } else {
-            acc.warnings.push("Unsupported or invalid HTML transfer encoding ${transfer}")
+            let encoding = ascii_lower(transfer.trim())
+            if encoding == "base64" || encoding == "quoted-printable" {
+                acc.error = "Malformed ${encoding} HTML body"
+            } else {
+                acc.warnings.push("Unsupported HTML transfer encoding ${transfer}")
+            }
         }
         return
     }

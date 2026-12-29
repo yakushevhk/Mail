@@ -38,8 +38,8 @@ test "html sanitizer removes scripts forms remote images trackers and link marku
 test "mime parser reports malformed transfer encodings and input bounds accurately" {
     let bad = "Subject: bad\nContent-Type: text/plain\nContent-Transfer-Encoding: base64\n\nnot!!!base64"
     let result = parse_eml_fixture(bad)
-    assert result.error.is_empty()
-    assert result.warnings.len() > 0u64
+    assert result.error.contains("Malformed base64 plain-text body")
+    assert result.message is .None
     let huge = ""
     for _ in 0..1048577u64 { huge.push("a") }
     let bounded = parse_eml_fixture(huge)
@@ -62,6 +62,15 @@ test "unsupported part types are blocked with explicit warnings" {
     assert message.attachments.len() == 1u64
     assert message.warnings.len() > 0u64
     assert message.warnings[0].contains("Blocked unsupported attachment preview type")
+}
+
+test "checked-in malformed fixture is blocked with an import error" {
+    provide { std.sys.Host } {
+        let raw = std.sys.Fs.read_text("fixtures/mime/malformed.eml")?
+        let result = parse_eml_fixture(raw)
+        assert result.error.contains("Malformed base64 plain-text body")
+        assert result.message is .None
+    }
 }
 
 test "checked-in multipart fixture parses successfully from disk" {

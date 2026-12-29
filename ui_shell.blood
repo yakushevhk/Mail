@@ -457,6 +457,9 @@ priv fn load_fixture_scale(mut s: AppState, scale: u64) {
     s.list_page = 0u64
     s.thread_open = false
     s.notice = "Loaded ${fixture_scale_name(scale)} deterministic fixture"
+    if !s.editing_draft.is_empty() {
+        ensure_restored_draft_thread(mut s, current_lifecycle_state(s))
+    }
     ensure_selection_visible(mut s)
     rebuild_thread_vlist(mut s, false)
 }
@@ -3380,9 +3383,9 @@ pub fn main() -> u8 {
     provide { std.sys.Host, ui.WindowHost } {
         let initial = AppState.mock()
         load_preferences(mut initial)
-        let _ = load_lifecycle_state(mut initial)
         let fixture = initial_fixture_scale()
         if fixture != 7u64 { load_fixture_scale(mut initial, fixture) }
+        let _ = load_lifecycle_state(mut initial)
         ui.run("BloodMail", 1280.0, 820.0, initial, draw, on)
     }
 }

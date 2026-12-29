@@ -713,3 +713,16 @@ test "composer up and down move between multiline grapheme columns" {
     assert s.compose_caret == 6u64
     assert s.compose_anchor == 9u64
 }
+
+test "fixture reload preserves a recovered draft being edited" {
+    let s = fixture_state(10000u64)
+    s.editing_draft = "draft-restored"
+    s.compose_to = "ada@example.com"
+    s.compose_subject = "Recovered subject"
+    s.compose_body = "Recovered body"
+    load_fixture_scale(mut s, 10000u64)
+    let ix = thread_index(s.threads, "draft-restored")
+    assert ix < s.threads.len()
+    assert s.threads[ix].mailbox is .Drafts
+    assert message_id_for_thread(s, "draft-restored") == "draft-restored-message"
+}
