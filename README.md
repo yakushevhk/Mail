@@ -6,6 +6,8 @@ BloodMail is being built as a polished Gmail-first mail client for macOS, Window
 
 > **Status:** early architecture and application shell. Blood itself is pre-alpha; cryptography and TLS in the Blood ecosystem are explicitly unaudited upstream. Do not use this repository for production mail yet.
 
+![BloodMail inbox on Linux](assets/linux-inbox.png)
+
 ## Vision
 
 Modern desktop mail should feel instant, calm, and trustworthy. BloodMail is designed around three principles:

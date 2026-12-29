@@ -2,37 +2,37 @@
 
 ## Milestone 0 — public project foundation
 
-- repository documentation
-- Blood package structure
-- deterministic domain model
-- mock provider
-- native application shell
+- [x] repository documentation
+- [x] Blood package structure
+- [x] deterministic domain model
+- [x] mock provider
+- [x] native application shell
 
 ## Milestone 1 — credible desktop shell
 
-- polished three-pane layout
-- keyboard navigation
-- thread selection and reading state
-- composer interaction model
-- local preferences
-- headless UI smoke coverage
+- [x] polished three-pane layout
+- [x] keyboard navigation
+- [x] thread selection and reading state
+- [x] composer interaction model
+- [ ] local preferences
+- [ ] headless UI smoke coverage
 
 ## Milestone 2 — local-first mail core
 
-- durable metadata cache
-- outgoing queue model
-- local search index
-- label/folder abstractions
-- account capability matrix
-- migration framework
+- [ ] durable metadata cache
+- [x] outgoing queue model
+- [x] local search over thread metadata and message bodies
+- [x] label/folder abstractions
+- [x] account capability matrix
+- [ ] migration framework
 
 ## Milestone 3 — Gmail development preview
 
-- OAuth device or browser-loop authorization
-- Gmail label/thread/message synchronization
-- send, archive, trash, star, read/unread actions
-- incremental history checkpoints
-- transparent sync diagnostics
+- [ ] OAuth device or browser-loop authorization
+- [ ] Gmail label/thread/message synchronization
+- [x] local send, archive, star, and read/unread interaction model
+- [x] incremental history checkpoint model
+- [x] transparent provider diagnostic foundation
 
 ## Milestone 4 — cross-platform validation
 

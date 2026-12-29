@@ -245,7 +245,7 @@ priv fn draw_thread_list(s: AppState, query: str, t: ui.Theme, mut v: ui.View<Ms
     let visible = visible_threads(s)
     let unread_visible = unread_thread_count(visible)
     let mailbox_title = selected_label_name(s)
-    v.col("thread-panel", ui.Box { w: .Fixed { pt: 420.0 }, h: .Fill, style: panel, gap: 12.0 }) { mut v =>
+    v.col("thread-panel", ui.Box { w: .Fill, h: .Fill, style: panel, gap: 12.0 }) { mut v =>
         v.row("list-heading", ui.Box { align: .Center }) { mut v =>
             v.text("inbox-title", mailbox_title, heading)
             v.space()
