@@ -337,6 +337,12 @@ priv fn load_fixture_scale(mut s: AppState, scale: u64) {
     ensure_selection_visible(mut s)
 }
 
+priv fn fixture_state(scale: u64) -> AppState {
+    let s = AppState.mock()
+    load_fixture_scale(mut s, scale)
+    s
+}
+
 priv fn sync_status_name(status: SyncStatus) -> str {
     match status {
         .Offline => "Offline"
@@ -748,32 +754,21 @@ priv fn visible_thread_page(all: Vec<ThreadSummary>, requested_page: u64) -> Thr
 
 priv fn visible_threads(s: AppState) -> Vec<ThreadSummary> {
     let kind = selected_label_kind(s)
-    let projected: Vec<ThreadSummary> = []
     let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
-    for thread in s.threads {
-        let in_projection = if kind is .Custom { thread_in_custom_label(thread, custom_name) } else { thread_in_label(thread, kind) }
-        if in_projection && thread_matches_account(s, thread) {
-            projected.push(thread.clone())
-        }
-    }
-    let metadata_matches = filter_threads(projected, s.search)
-    let searched: Vec<ThreadSummary> = []
-    for thread in projected {
-        if thread_id_in(metadata_matches, thread.id) {
-            searched.push(thread.clone())
-        } else {
-            let matched = false
-            for message in s.messages {
-                if message.thread_id == thread.id && message_matches_query(message, s.search) {
-                    matched = true
-                }
+    let message_matches = Set.new<str>()
+    if !s.search.trim().is_empty() {
+        for message in s.messages {
+            if message_matches_query(message, s.search) {
+                message_matches.insert(message.thread_id.clone())
             }
-            if matched { searched.push(thread.clone()) }
         }
     }
     let filtered: Vec<ThreadSummary> = []
-    for thread in searched {
-        if !s.unread_only || thread.unread_count > 0u64 {
+    for thread in s.threads {
+        let in_projection = if kind is .Custom { thread_in_custom_label(thread, custom_name) } else { thread_in_label(thread, kind) }
+        if in_projection && thread_matches_account(s, thread)
+            && (thread_matches_query(thread, s.search) || message_matches.contains(thread.id))
+            && (!s.unread_only || thread.unread_count > 0u64) {
             filtered.push(thread.clone())
         }
     }
@@ -2403,4 +2398,77 @@ pub fn main() -> u8 {
         load_preferences(mut initial)
         ui.run("BloodMail", 1280.0, 820.0, initial, draw, on)
     }
+}
+/// Deterministic model and projection benchmarks for the native demo shell.
+/// These benches intentionally measure local data behavior only; no provider,
+/// network, credential, or filesystem access is involved.
+pub fn bench_fixture_build_1000(mut b: std.perf.Bencher) -> u64 {
+    let acc = 0u64
+    while b.step() {
+        let threads = scaled_threads(1000u64)
+        acc = acc.wrapping_add(threads.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_fixture_build_10000(mut b: std.perf.Bencher) -> u64 {
+    let acc = 0u64
+    while b.step() {
+        let threads = scaled_threads(10000u64)
+        acc = acc.wrapping_add(threads.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_visible_projection_1000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(1000u64)
+    let acc = 0u64
+    while b.step() {
+        let rows = visible_threads(s)
+        acc = acc.wrapping_add(rows.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_visible_projection_10000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(10000u64)
+    let acc = 0u64
+    while b.step() {
+        let rows = visible_threads(s)
+        acc = acc.wrapping_add(rows.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_search_projection_10000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(10000u64)
+    s.search = "synthetic"
+    let acc = 0u64
+    while b.step() {
+        let rows = visible_threads(s)
+        acc = acc.wrapping_add(rows.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_page_slice_10000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(10000u64)
+    let rows = visible_threads(s)
+    let acc = 0u64
+    while b.step() {
+        let page = visible_thread_page(rows, 3u64)
+        acc = acc.wrapping_add(page.rows.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_thread_row_stamp(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(1000u64)
+    let p = palette_for(.Dark)
+    let acc = 0u64
+    while b.step() {
+        let stamp = thread_row_stamp(s.threads[3], true, false, s, p)
+        acc = acc.wrapping_add(stamp.black_box() & 255u64)
+    }
+    acc
 }

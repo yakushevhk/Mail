@@ -195,7 +195,7 @@ pub fn thread_matches_query(thread: ThreadSummary, query: str) -> bool {
 }
 
 /// Filter thread projections without changing their current ordering.
-pub fn filter_threads(threads: Vec<ThreadSummary>, query: str) -> Vec<ThreadSummary> {
+priv fn filter_threads(threads: Vec<ThreadSummary>, query: str) -> Vec<ThreadSummary> {
     let out: Vec<ThreadSummary> = []
     for thread in threads {
         if thread_matches_query(thread, query) {
