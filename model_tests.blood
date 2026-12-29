@@ -8,7 +8,7 @@ test "labels expose stable user-facing names" {
 
 test "mock corpus has deterministic unread thread counts" {
     let threads = mock_threads()
-    assert threads.len() == 5u64
+    assert threads.len() == 7u64
     assert unread_thread_count(threads) == 3u64
 }
 
@@ -55,4 +55,22 @@ test "accounts in authentication failure need attention" {
     }
     assert account_needs_attention(account)
     assert !account_needs_attention(mock_account())
+}
+
+test "mailbox projections separate inbox sent drafts and starred mail" {
+    let threads = mock_threads()
+    let inbox = 0u64
+    let sent = 0u64
+    let drafts = 0u64
+    let starred = 0u64
+    for thread in threads {
+        if thread_in_label(thread, .Inbox) { inbox += 1u64 }
+        if thread_in_label(thread, .Sent) { sent += 1u64 }
+        if thread_in_label(thread, .Drafts) { drafts += 1u64 }
+        if thread_in_label(thread, .Starred) { starred += 1u64 }
+    }
+    assert inbox == 5u64
+    assert sent == 1u64
+    assert drafts == 1u64
+    assert starred == 1u64
 }

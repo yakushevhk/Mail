@@ -116,6 +116,34 @@ pub fn mock_messages() -> Vec<Message> {
                 },
             ],
         },
+        Message {
+            id: "msg-006",
+            thread_id: "thr-006",
+            account_id: "acct-mock",
+            from_name: "Ada Lovelace",
+            from_email: "ada@bloodmail.dev",
+            to: "team@bloodmail.dev",
+            subject: "Re: BloodMail Linux renderer",
+            snippet: "Confirmed: Clang 19 and wgpu-native v29 are the documented baseline.",
+            body_text: "Confirmed: Clang 19 and wgpu-native v29 are the documented baseline. I validated the native window path and recorded the system dependencies in the development guide.",
+            received_at: 1767033600u64,
+            read: true,
+            mailbox: .Sent,
+        },
+        Message {
+            id: "msg-007",
+            thread_id: "thr-007",
+            account_id: "acct-mock",
+            from_name: "Ada Lovelace",
+            from_email: "ada@bloodmail.dev",
+            to: "mina@anomaly.example",
+            subject: "Draft: Provider migration notes",
+            snippet: "Draft note: preserve outgoing operations before any checkpoint resync.",
+            body_text: "Draft note: preserve outgoing operations before any checkpoint resync. Expand this into the provider migration runbook after the capability matrix review.",
+            received_at: 1767030000u64,
+            read: true,
+            mailbox: .Drafts,
+        },
     ]
 }
 
@@ -133,6 +161,7 @@ pub fn mock_threads() -> Vec<ThreadSummary> {
             unread_count: if message.read { 0u64 } else { 1u64 },
             attachment_count: message.attachments.len(),
             starred: message.starred,
+            mailbox: message.mailbox,
             updated_at: message.received_at,
         })
     }
