@@ -14,6 +14,7 @@ pub enum Msg {
     ToggleUnreadOnly
     CycleSortMode
     ResizeList(f32)
+    ScrollThreadList(f32)
     OpenSelected
     BackToList
     Compose
@@ -72,6 +73,12 @@ pub enum Msg {
     Quit
 }
 
+@derive(Eq, Show, Copy)
+pub enum ThreadListEntry {
+    Header(u64)
+    Thread(u64)
+}
+
 /// Application state consumed by the declarative native interface.
 pub struct AppState {
     pub account: Account
@@ -89,6 +96,8 @@ pub struct AppState {
     pub unread_only: bool = false
     pub sort_mode: SortMode = .Newest
     pub list_page: u64 = 0u64
+    pub thread_vlist: ui.VList
+    pub thread_entries: Vec<ThreadListEntry> = []
     pub fixture_scale: u64 = 7u64
     pub thread_open: bool = false
     pub conversation_expanded: bool = true
@@ -254,12 +263,102 @@ priv fn composer_mode_name(mode: ComposerMode) -> str {
 
 pub fn AppState.mock() -> AppState {
     let account = mock_account()
-    AppState {
+    let s = AppState {
         account: account.clone(),
         accounts: mock_accounts(),
         labels: mock_labels(),
         threads: mock_threads(),
         messages: mock_messages(),
+        thread_vlist: ui.VList.from(128u64, 64u64, [], [], 2000.0, 160.0),
+    }
+    rebuild_thread_vlist(mut s, false)
+    s
+}
+
+priv fn thread_row_height(s: AppState) -> f32 {
+    match s.density {
+        .Comfortable => 78.0
+        .Compact => 64.0
+        .Roomy => 86.0
+    }
+}
+
+priv fn thread_header_height(s: AppState) -> f32 {
+    match s.density {
+        .Comfortable => 29.0
+        .Compact => 25.0
+        .Roomy => 32.0
+    }
+}
+
+priv fn flatten_thread_entries(visible: Vec<ThreadSummary>) -> Vec<ThreadListEntry> {
+    let entries: Vec<ThreadListEntry> = []
+    for group in 0..3u64 {
+        let used = false
+        for i in 0..visible.len() {
+            if date_group(visible[i].updated_at) == group {
+                if !used {
+                    entries.push(.Header(group))
+                    used = true
+                }
+                entries.push(.Thread(i))
+            }
+        }
+    }
+    entries
+}
+
+priv fn build_thread_vlist(s: AppState, entries: Vec<ThreadListEntry>) -> ui.VList {
+    let heights: Vec<i64> = []
+    let heads: Vec<bool> = []
+    for entry in entries {
+        match entry {
+            .Header(_) => heights.push(ui.engine.units(thread_header_height(s)))
+            .Thread(_) => heights.push(ui.engine.units(thread_row_height(s)))
+        }
+        heads.push(false)
+    }
+    ui.VList.from(entries.len() + 128u64, 64u64, heights, heads, 2000.0, 160.0)
+}
+
+priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
+    let visible = visible_threads(s)
+    let entries = flatten_thread_entries(visible)
+    let old_offset = if preserve_offset && s.thread_vlist.len() > 0u64 { s.thread_vlist.offset() } else { 0 }
+    s.thread_vlist = build_thread_vlist(s, entries)
+    s.thread_entries = entries
+    if preserve_offset { let _ = s.thread_vlist.scroll_to(old_offset) }
+}
+
+priv fn scroll_selected_into_view(mut s: AppState) {
+    let visible = visible_threads(s)
+    let thread_ix = thread_index(visible, s.selected_thread)
+    if thread_ix >= visible.len() { return }
+    let pos = visible.len()
+    let found = false
+    for i in 0..s.thread_entries.len() {
+        if s.thread_entries[i] is .Thread(ix) {
+            if ix == thread_ix {
+                pos = i
+                found = true
+            }
+        }
+    }
+    if !found { return }
+    let top = 0
+    for i in 0..pos {
+        top += match s.thread_entries[i] {
+            .Header(_) => ui.engine.units(thread_header_height(s))
+            .Thread(_) => ui.engine.units(thread_row_height(s))
+        }
+    }
+    let row_h = ui.engine.units(thread_row_height(s))
+    let view_h = ui.engine.units(640.0)
+    let offset = s.thread_vlist.offset()
+    if top < offset {
+        let _ = s.thread_vlist.scroll_to(top)
+    } else if top + row_h > offset + view_h {
+        let _ = s.thread_vlist.scroll_to(top + row_h - view_h)
     }
 }
 
@@ -321,7 +420,8 @@ priv fn fixture_scale_name(scale: u64) -> str {
         10u64 => "10 threads"
         100u64 => "100 threads"
         1000u64 => "1k threads"
-        _ => "10k threads"
+        10000u64 => "10k threads"
+        _ => "50k threads"
     }
 }
 
@@ -340,6 +440,7 @@ priv fn load_fixture_scale(mut s: AppState, scale: u64) {
     s.thread_open = false
     s.notice = "Loaded ${fixture_scale_name(scale)} deterministic fixture"
     ensure_selection_visible(mut s)
+    rebuild_thread_vlist(mut s, false)
 }
 
 priv fn fixture_state(scale: u64) -> AppState {
@@ -961,7 +1062,29 @@ priv fn avatar_color(p: Palette, name: str) -> ui.Color {
     colors[avatar_color_index(name)]
 }
 
-priv fn draw_thread_row(thread: ThreadSummary, selected: bool, checked: bool, s: AppState, p: Palette, mut v: ui.View<Msg>) {
+priv fn utf8_boundary(text: str, ix: u64) -> bool {
+    ix == 0u64 || ix >= text.len() || (text.byte(ix) & 192u8) != 128u8
+}
+
+priv fn ellipsize_bytes(text: str, max_bytes: u64) -> str {
+    if text.len() <= max_bytes { return text.clone() }
+    if max_bytes == 0u64 { return "" }
+    let limit = max_bytes
+    while limit > 0u64 && !utf8_boundary(text, limit) {
+        limit -= 1u64
+    }
+    if limit == 0u64 { return "…" }
+    let out = text[0..limit].trim().clone()
+    out.push("…")
+    out
+}
+
+priv fn ellipsize_for_width(text: str, width: f32, font_size: f32) -> str {
+    let estimated = if width < 24.0 { 4.0 } else { width / (font_size * 0.72) }
+    ellipsize_bytes(text, estimated.to_u64())
+}
+
+priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, checked: bool, s: AppState, text_width: f32, p: Palette, mut v: ui.View<Msg>) {
     let unread = thread.unread_count > 0u64
     let pad_y = row_pad(s)
     let size = list_font(s)
@@ -993,7 +1116,7 @@ priv fn draw_thread_row(thread: ThreadSummary, selected: bool, checked: bool, s:
         corners: .Circle,
         font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD),
     })
-    v.row("thread-${thread.id}", ui.Box { style: row_style, align: .Start, gap: 8.0 }) { mut v =>
+    v.row_ix(row_ix, ui.Box { h: .Fixed { pt: thread_row_height(s) }, style: row_style, align: .Start, gap: 8.0 }) { mut v =>
         v.on_click(Msg.SelectThread(thread.id.clone()))
         tiny_action(mut v, "check", if checked { "Deselect conversation" } else { "Select conversation" }, if checked { "●" } else { "○" }, p, checked, .ToggleThreadCheck(thread.id.clone()))
         v.row("avatar", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: avatar }) { mut v =>
@@ -1002,7 +1125,7 @@ priv fn draw_thread_row(thread: ThreadSummary, selected: bool, checked: bool, s:
         v.col("content", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
             v.row("sender-line", ui.Box { align: .Center, gap: 5.0 }) { mut v =>
                 if unread { v.text("unread-dot", "●", dot_style) }
-                v.text("sender", thread.participants, sender_style)
+                v.text("sender", ellipsize_for_width(thread.participants, text_width - 150.0, size), sender_style)
                 v.space()
                 if thread.attachment_count > 0u64 {
                     v.text("attachments", "▣ ${attachment_count_label(thread.attachment_count)}", meta_style)
@@ -1010,11 +1133,11 @@ priv fn draw_thread_row(thread: ThreadSummary, selected: bool, checked: bool, s:
                 v.text("time", thread_time(thread.updated_at), meta_style)
             }
             v.row("subject-line", ui.Box { align: .Center, gap: 5.0 }) { mut v =>
-                v.text("subject", thread.subject, subject_style)
+                v.text("subject", ellipsize_for_width(thread.subject, text_width - 92.0, size), subject_style)
                 v.space()
                 tiny_action(mut v, "star-row", if thread.starred { "Unstar conversation" } else { "Star conversation" }, if thread.starred { "★" } else { "☆" }, p, thread.starred, .ToggleStar)
             }
-            v.text("snippet", thread.snippet, snippet_style)
+            v.text("snippet", ellipsize_for_width(thread.snippet, text_width - 74.0, size - 1.0), snippet_style)
         }
     }
 }
@@ -1031,7 +1154,7 @@ priv fn stamp_text(h: u64, text: str) -> u64 {
     stamp_mix(out, text.len())
 }
 
-priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s: AppState, p: Palette) -> u64 {
+priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s: AppState, text_width: f32, p: Palette) -> u64 {
     let h = 1469598103934665603u64
     h = stamp_text(h, thread.participants)
     h = stamp_text(h, thread.subject)
@@ -1044,52 +1167,24 @@ priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s
     h = stamp_mix(h, if selected { 1u64 } else { 0u64 })
     h = stamp_mix(h, if checked { 1u64 } else { 0u64 })
     h = stamp_mix(h, if p.dark { 1u64 } else { 0u64 })
+    h = stamp_mix(h, text_width.to_bits().to_u64())
     stamp_mix(h, match s.density { .Compact => 1u64, .Comfortable => 2u64, .Roomy => 3u64 })
 }
 
-priv fn draw_grouped_threads(visible: Vec<ThreadSummary>, group: u64, s: AppState, p: Palette, mut v: ui.View<Msg>) {
-    let rows: Vec<ThreadSummary> = []
-    for thread in visible {
-        if date_group(thread.updated_at) == group {
-            rows.push(thread.clone())
-        }
-    }
-    if rows.len() == 0u64 { return }
-    let head = v.style(ui.Style {
-        color: .Some(p.subtle),
-        font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD),
-        pad: ui.Insets.xy(12.0, 6.0),
-    })
-    v.text("group-${group}", date_group_name(group), head)
-    for i in 0..rows.len() {
-        let thread = rows[i].clone()
-        let selected = thread.id == s.selected_thread
-        let checked = thread_checked(s, thread.id)
-        let stamp = thread_row_stamp(thread, selected, checked, s, p)
-        if v.begin_memo("memo-${thread.id}", stamp) is .Some(memo) {
-            draw_thread_row(thread, selected, checked, s, p, mut v)
-            v.end_memo(move memo)
-        }
-        if i + 1u64 < rows.len() {
-            divider_h(mut v, "row-separator-${group}-${i}", p)
-        }
-    }
-}
-
-priv fn draw_thread_list(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
     let panel = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 8.0) })
-    let all_visible = visible_threads(s)
-    let unread_visible = unread_thread_count(all_visible)
-    let page = visible_thread_page(all_visible, s.list_page)
-    let visible = page.rows
+    let visible = visible_threads(s)
+    let unread_visible = unread_thread_count(visible)
     let mailbox_title = selected_label_name(s)
     let title = v.style(text_style(p, 16.0, ui.FACE_SEMIBOLD))
     let quiet = v.style(muted_style(p, 11.5))
-    v.col("thread-panel", ui.Box { w: .Fixed { pt: s.list_width }, h: .Fill, style: panel, gap: 6.0 }) { mut v =>
+    let text_width = if compact { v.width() - 63.0 } else { s.list_width }
+    let panel_width = if compact { ui.Sizing.Fill } else { ui.Sizing.Fixed { pt: s.list_width } }
+    v.col("thread-panel", ui.Box { w: panel_width, h: .Fill, style: panel, gap: 6.0 }) { mut v =>
         v.row("list-heading", ui.Box { align: .Center, pad: ui.Insets.xy(12.0, 3.0) }) { mut v =>
             v.text("mailbox-title", mailbox_title, title)
             v.space()
-            v.text("thread-count", "${page.total} · ${unread_visible} unread", quiet)
+            v.text("thread-count", "${visible.len()} · ${unread_visible} unread", quiet)
         }
         v.row("list-controls", ui.Box { align: .Center, gap: 5.0, pad: ui.Insets.xy(10.0, 4.0) }) { mut v =>
             text_button(mut v, "unread-filter", if s.unread_only { "Unread ✓" } else { "Unread" }, p, false, false, false, .ToggleUnreadOnly)
@@ -1139,22 +1234,43 @@ priv fn draw_thread_list(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 }
             }
         } else {
-            v.scroll("thread-scroll", ui.Box { h: .Fill }) { mut v =>
-                v.col("thread-groups", ui.Box { gap: 0.0 }) { mut v =>
-                    draw_grouped_threads(visible.clone(), 0u64, s, p, mut v)
-                    draw_grouped_threads(visible.clone(), 1u64, s, p, mut v)
-                    draw_grouped_threads(visible.clone(), 2u64, s, p, mut v)
+            let at = s.thread_vlist.shown()
+            let head = v.style(ui.Style {
+                color: .Some(p.subtle),
+                font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD),
+                pad: ui.Insets.xy(12.0, 5.0),
+            })
+            v.list("thread-scroll", ui.Box { h: .Fill }, at) { mut v =>
+                for row_ix in at.first..at.end {
+                    if row_ix < s.thread_entries.len() {
+                        match s.thread_entries[row_ix] {
+                            .Header(group) => {
+                                v.row_ix(row_ix, ui.Box { h: .Fixed { pt: thread_header_height(s) }, align: .Center, style: head }) { mut v =>
+                                    v.text("group", date_group_name(group), head)
+                                }
+                            }
+                            .Thread(thread_ix) => {
+                                if thread_ix < visible.len() {
+                                    let thread = visible[thread_ix].clone()
+                                    let selected = thread.id == s.selected_thread
+                                    let checked = thread_checked(s, thread.id)
+                                    let stamp = thread_row_stamp(thread, selected, checked, s, text_width, p)
+                                    if v.begin_memo("memo-vthread-${thread.id}", stamp) is .Some(memo) {
+                                        draw_thread_row(row_ix, thread, selected, checked, s, text_width, p, mut v)
+                                        v.end_memo(move memo)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
-        }
-        if page.pages > 1u64 {
-            divider_h(mut v, "pager-divider", p)
-            v.row("list-pager", ui.Box { align: .Center, pad: ui.Insets.xy(10.0, 5.0), gap: 6.0 }) { mut v =>
-                text_button(mut v, "previous-page", "Previous", p, false, false, page.page == 0u64, .PreviousListPage)
-                v.text("page-count", "Page ${page.page + 1u64} of ${page.pages}", quiet)
-                v.space()
-                text_button(mut v, "next-page", "Next", p, false, false, page.page + 1u64 >= page.pages, .NextListPage)
-            }
+            v.on_input(|move e| {
+                match e.kind {
+                    .Wheel { dy, .. } => .Send(Msg.ScrollThreadList(dy))
+                    _ => .Pass
+                }
+            })
         }
     }
 }
@@ -1945,14 +2061,14 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
                     v.row("compact-body", ui.Box { h: .Fill }) { mut v =>
                         draw_sidebar(s, p, mut v)
                         divider_v(mut v, "compact-side-divider", p)
-                        draw_thread_list(s, p, mut v)
+                        draw_thread_list(s, p, true, mut v)
                     }
                 }
             } else {
                 v.row("workspace", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                     draw_sidebar(s, p, mut v)
                     divider_v(mut v, "side-divider", p)
-                    draw_thread_list(s, p, mut v)
+                    draw_thread_list(s, p, false, mut v)
                     draw_splitter(s, p, mut v)
                     divider_v(mut v, "reader-divider", p)
                     draw_reader(s, p, false, mut v)
@@ -2339,15 +2455,15 @@ priv fn dismiss_notice(mut s: AppState, generation: u64) {
 priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { std.sys.Fs, std.sys.Env } {
     let initial_notice = s.notice.clone()
     match msg {
-        .SelectLabel(i) => { s.selected_label = i; s.list_page = 0u64; ensure_selection_visible(mut s) }
+        .SelectLabel(i) => { s.selected_label = i; s.list_page = 0u64; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
         .SelectThread(id) => { s.selected_thread = id.clone(); s.thread_open = true }
         .ToggleThreadCheck(id) => toggle_thread_check(mut s, id.clone())
-        .SelectUnified => { s.unified_inbox = true; s.list_page = 0u64; ensure_selection_visible(mut s) }
-        .SelectAccount(i) => { s.selected_account = i; s.unified_inbox = false; s.list_page = 0u64; if i < s.accounts.len() { s.account = s.accounts[i].clone() }; ensure_selection_visible(mut s) }
+        .SelectUnified => { s.unified_inbox = true; s.list_page = 0u64; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
+        .SelectAccount(i) => { s.selected_account = i; s.unified_inbox = false; s.list_page = 0u64; if i < s.accounts.len() { s.account = s.accounts[i].clone() }; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
         .ToggleSidebar => s.sidebar_collapsed = !s.sidebar_collapsed
         .ToggleMailboxes => s.mailboxes_expanded = !s.mailboxes_expanded
         .ToggleLabels => s.labels_expanded = !s.labels_expanded
-        .ToggleUnreadOnly => { s.unread_only = !s.unread_only; s.list_page = 0u64 }
+        .ToggleUnreadOnly => { s.unread_only = !s.unread_only; s.list_page = 0u64; rebuild_thread_vlist(mut s, false) }
         .CycleSortMode => {
             s.list_page = 0u64
             s.sort_mode = match s.sort_mode {
@@ -2355,11 +2471,13 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                 .Oldest => .Priority
                 .Priority => .Newest
             }
+            rebuild_thread_vlist(mut s, false)
         }
         .ResizeList(x) => {
             s.list_width = clamp_list_width(x - if s.sidebar_collapsed { 62.0 } else { 209.0 })
             save_preferences(s)
         }
+        .ScrollThreadList(dy) => { let _ = s.thread_vlist.scroll_by(dy) }
         .OpenSelected => s.thread_open = true
         .BackToList => s.thread_open = false
         .Compose => { s.composer_mode = .New; s.composer_open = true }
@@ -2369,8 +2487,8 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .CloseComposer => request_close_composer(mut s)
         .DiscardComposer => clear_composer(mut s)
         .CancelDiscard => s.confirm_discard = false
-        .SetSearch(text) => { s.search = text.clone(); s.list_page = 0u64; ensure_selection_visible(mut s) }
-        .ClearSearch => { s.search = ""; s.list_page = 0u64; ensure_selection_visible(mut s) }
+        .SetSearch(text) => { s.search = text.clone(); s.list_page = 0u64; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
+        .ClearSearch => { s.search = ""; s.list_page = 0u64; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
         .SetComposeTo(text) => { s.compose_to = absorb_completed_recipients(mut s.compose_to_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
         .SetComposeCc(text) => { s.compose_cc = absorb_completed_recipients(mut s.compose_cc_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
         .SetComposeBcc(text) => { s.compose_bcc = absorb_completed_recipients(mut s.compose_bcc_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
@@ -2401,6 +2519,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         }
         .SendCompose => {
             send_compose(mut s)
+            rebuild_thread_vlist(mut s, false)
             if !s.pending_send_id.is_empty() {
                 let operation_id = s.pending_send_id.clone()
                 cmds.after(std.time.millis(650), .FinishSend(move operation_id))
@@ -2408,11 +2527,11 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         }
         .FinishSend(operation_id) => finish_send(mut s, operation_id)
         .DismissNotice(generation) => dismiss_notice(mut s, generation)
-        .AutosaveDraft(generation) => autosave_draft(mut s, generation)
-        .SaveDraft => save_compose_draft(mut s)
+        .AutosaveDraft(generation) => { autosave_draft(mut s, generation); rebuild_thread_vlist(mut s, true) }
+        .SaveDraft => { save_compose_draft(mut s); rebuild_thread_vlist(mut s, false) }
         .EditDraft => edit_selected_draft(mut s)
         .ToggleConversation => s.conversation_expanded = !s.conversation_expanded
-        .ToggleProductLabel => toggle_selected_product_label(mut s)
+        .ToggleProductLabel => { toggle_selected_product_label(mut s); rebuild_thread_vlist(mut s, true) }
         .PreviewAttachment(id) => { s.preview_attachment = id.clone(); s.attachment_download_armed = false }
         .CloseAttachmentPreview => { s.preview_attachment = ""; s.attachment_download_armed = false }
         .ArmAttachmentDownload => s.attachment_download_armed = true
@@ -2420,23 +2539,23 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             s.attachment_download_armed = false
             s.notice = "Demo download confirmed; no file was written"
         }
-        .SelectNext => select_boundary(mut s, true)
-        .SelectPrevious => select_boundary(mut s, false)
+        .SelectNext => { select_boundary(mut s, true); scroll_selected_into_view(mut s) }
+        .SelectPrevious => { select_boundary(mut s, false); scroll_selected_into_view(mut s) }
         .NextListPage => {
             let total = visible_threads(s).len()
             let max_page = if total == 0u64 { 0u64 } else { (total - 1u64) / THREAD_PAGE_SIZE }
             if s.list_page < max_page { s.list_page += 1u64 }
         }
         .PreviousListPage => if s.list_page > 0u64 { s.list_page -= 1u64 }
-        .ToggleStar => toggle_selected_star(mut s)
-        .MarkRead => mark_selected_read(mut s)
-        .Archive => archive_selected(mut s)
-        .MoveToTrash => trash_selected(mut s)
-        .BulkArchive => bulk_apply(mut s, .Some(.Archive), .Some(true), .None, "Archived selected conversations")
-        .BulkMarkRead => bulk_apply(mut s, .None, .Some(true), .None, "Marked selected conversations read")
-        .BulkStar => bulk_apply(mut s, .None, .None, .Some(true), "Starred selected conversations")
-        .BulkTrash => bulk_apply(mut s, .Some(.Trash), .None, .None, "Moved selected conversations to trash")
-        .UndoBulk => undo_bulk(mut s)
+        .ToggleStar => { toggle_selected_star(mut s); rebuild_thread_vlist(mut s, true) }
+        .MarkRead => { mark_selected_read(mut s); rebuild_thread_vlist(mut s, true) }
+        .Archive => { archive_selected(mut s); rebuild_thread_vlist(mut s, true) }
+        .MoveToTrash => { trash_selected(mut s); rebuild_thread_vlist(mut s, true) }
+        .BulkArchive => { bulk_apply(mut s, .Some(.Archive), .Some(true), .None, "Archived selected conversations"); rebuild_thread_vlist(mut s, true) }
+        .BulkMarkRead => { bulk_apply(mut s, .None, .Some(true), .None, "Marked selected conversations read"); rebuild_thread_vlist(mut s, true) }
+        .BulkStar => { bulk_apply(mut s, .None, .None, .Some(true), "Starred selected conversations"); rebuild_thread_vlist(mut s, true) }
+        .BulkTrash => { bulk_apply(mut s, .Some(.Trash), .None, .None, "Moved selected conversations to trash"); rebuild_thread_vlist(mut s, true) }
+        .UndoBulk => { undo_bulk(mut s); rebuild_thread_vlist(mut s, true) }
         .RefreshMock => {
             set_selected_sync_status(mut s, .Syncing)
             s.notice = "Refreshing deterministic demo data"
@@ -2462,6 +2581,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                 10u64 => 100u64
                 100u64 => 1000u64
                 1000u64 => 10000u64
+                10000u64 => 50000u64
                 _ => 7u64
             }
             load_fixture_scale(mut s, next)
@@ -2481,6 +2601,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                 .Roomy => .Comfortable
             }
             save_preferences(s)
+            rebuild_thread_vlist(mut s, true)
         }
         .OpenSettings => s.settings_open = true
         .CloseSettings => s.settings_open = false
@@ -2494,11 +2615,24 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
     move cmds
 }
 
+priv fn initial_fixture_scale() -> u64 needs { std.sys.Env } {
+    if std.sys.Env.var("BLOODMAIL_FIXTURE") is .Some(text) {
+        if parse_pref_u64(text) is .Some(scale) {
+            if scale == 7u64 || scale == 10u64 || scale == 100u64 || scale == 1000u64 || scale == 10000u64 || scale == 50000u64 {
+                return scale
+            }
+        }
+    }
+    7u64
+}
+
 /// Launch the native desktop shell against the deterministic mock provider.
 pub fn main() -> u8 {
     provide { std.sys.Host, ui.WindowHost } {
         let initial = AppState.mock()
         load_preferences(mut initial)
+        let fixture = initial_fixture_scale()
+        if fixture != 7u64 { load_fixture_scale(mut initial, fixture) }
         ui.run("BloodMail", 1280.0, 820.0, initial, draw, on)
     }
 }
@@ -2570,7 +2704,7 @@ pub fn bench_thread_row_stamp(mut b: std.perf.Bencher) -> u64 {
     let p = palette_for(.Dark)
     let acc = 0u64
     while b.step() {
-        let stamp = thread_row_stamp(s.threads[3], true, false, s, p)
+        let stamp = thread_row_stamp(s.threads[3], true, false, s, s.list_width, p)
         acc = acc.wrapping_add(stamp.black_box() & 255u64)
     }
     acc

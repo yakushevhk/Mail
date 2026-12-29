@@ -399,13 +399,13 @@ test "product label action toggles custom label membership without touching unre
 test "thread row memo stamps cover visual state changes" {
     let s = AppState.mock()
     let thread = s.threads[0].clone()
-    let base = thread_row_stamp(thread, false, false, s, palette_for(.Dark))
-    assert base != thread_row_stamp(thread, true, false, s, palette_for(.Dark))
-    assert base != thread_row_stamp(thread, false, true, s, palette_for(.Dark))
-    assert base != thread_row_stamp(thread, false, false, s, palette_for(.Light))
+    let base = thread_row_stamp(thread, false, false, s, s.list_width, palette_for(.Dark))
+    assert base != thread_row_stamp(thread, true, false, s, s.list_width, palette_for(.Dark))
+    assert base != thread_row_stamp(thread, false, true, s, s.list_width, palette_for(.Dark))
+    assert base != thread_row_stamp(thread, false, false, s, s.list_width, palette_for(.Light))
     let edited = thread.clone()
     edited.snippet = "changed snippet"
-    assert base != thread_row_stamp(edited, false, false, s, palette_for(.Dark))
+    assert base != thread_row_stamp(edited, false, false, s, s.list_width, palette_for(.Dark))
 }
 
 test "stored preferences encode and decode theme density and clamped split width" {
@@ -510,4 +510,62 @@ test "reply prefill uses recipient chips without duplicating raw field text" {
     assert s.compose_to.is_empty()
     assert s.compose_to_tokens.len() == 1u64
     assert compose_to_value(s) == s.compose_to_tokens[0].clone()
+}
+
+test "virtual thread entries cover every visible thread exactly once at large scales" {
+    for scale in [100u64, 1000u64, 10000u64, 50000u64] {
+        let s = fixture_state(scale)
+        let visible = visible_threads(s)
+        let thread_rows = 0u64
+        for entry in s.thread_entries {
+            if entry is .Thread(_) { thread_rows += 1u64 }
+        }
+        assert thread_rows == visible.len()
+        assert s.thread_vlist.len() == s.thread_entries.len()
+    }
+}
+
+test "virtual thread list realizes a bounded window at fifty thousand rows" {
+    let s = fixture_state(50000u64)
+    let at = s.thread_vlist.shown()
+    assert at.end >= at.first
+    assert at.end - at.first < 90u64
+    assert s.thread_entries.len() > 40000u64
+}
+
+test "virtual thread list scrolls continuously without paging" {
+    let s = fixture_state(10000u64)
+    let target = ui.engine.units(64000.0)
+    assert s.thread_vlist.scroll_to(target)
+    let at = s.thread_vlist.shown()
+    assert at.first > 500u64
+    assert at.end - at.first < 90u64
+    assert s.thread_vlist.offset() == target
+}
+
+test "keyboard selection scrolls the selected virtual row into view" {
+    let s = fixture_state(1000u64)
+    let visible = visible_threads(s)
+    s.selected_thread = visible[500].id.clone()
+    scroll_selected_into_view(mut s)
+    assert s.thread_vlist.offset() > 0
+}
+
+test "search rebuilds the virtual rows without a paginated result facade" {
+    let s = fixture_state(50000u64)
+    s.search = "Scaled conversation 49999"
+    rebuild_thread_vlist(mut s, false)
+    let thread_rows = 0u64
+    for entry in s.thread_entries {
+        if entry is .Thread(_) { thread_rows += 1u64 }
+    }
+    assert thread_rows == 1u64
+}
+
+test "snippet ellipsis is deliberate and preserves utf8 boundaries" {
+    let text = "Deterministic synthetic snippet with multilingual text Здравствуйте and emoji 😀"
+    let short = ellipsize_bytes(text, 42u64)
+    assert short.len() <= 46u64
+    assert short.ends_with("…")
+    assert utf8_boundary(short, short.len() - 3u64)
 }
