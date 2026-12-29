@@ -1,6 +1,0 @@
-namespace bloodmail
-
-/// Temporary executable entry while the native interface is assembled.
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out("BloodMail development shell\n")?
-}
