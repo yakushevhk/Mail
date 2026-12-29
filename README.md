@@ -26,16 +26,18 @@ The native shell already includes:
 - collapsible sidebar sections and a compact icon rail
 - wide centered search over subject, participants, snippet, body, and attachment metadata
 - grouped thread list with unread state, stars, attachment counts, multiselect, bulk actions, undo, sorting, and an unread filter
-- deterministic 10/100/1k/10k-thread fixtures with 100-row pagination and memoized row rendering
+- continuous virtualized thread scrolling over deterministic 100/1k/10k/50k-thread fixtures with a bounded realized row window, stable selection scroll-to-index behavior, date headers, UTF-8-safe ellipsizing, and memoized row rendering
 - resizable 320–480 pt thread-list split with local width persistence
 - compact narrow-window list/reader navigation with Back and Escape behavior
 - reader conversation cards, collapse/expand, reply/reply-all/forward, archive, star, read state, labels, and trash
 - safe synthetic attachment previews with explicit two-step demo download confirmation
-- composer recipient chips, validation, duplicate detection, attachments, multiline editing, drafts, autosave, recovery, and local queued demo sends
+- composer recipient chips with explicit removal, validation, duplicate detection, attachments, multiline grapheme-aware editing, keyboard selection, application-local copy/cut/paste, undo/redo, IME preedit/commit handling, drafts, autosave, recovery, and local queued demo sends
 - Light, Dark, and System theme modes; System honestly falls back to Dark because Blood 0.0.26 does not expose an OS theme query
 - Comfortable, Compact, and Roomy density modes
-- local preference persistence for theme, density, and split width
+- versioned local persistence for theme, density, split width, and crash-recoverable synthetic draft state, with backup recovery for corrupted/truncated primary files
 - loading, offline, failed-auth, error, empty, and zero-result demo states
+- bounded offline MIME `.eml` fixture parsing with multipart alternative/nested attachments, encoded-word/base64/quoted-printable decoding, deterministic HTML-to-text sanitization, path-safe attachment names, accurate import errors, and no network or remote-content fetch
+- fixture-only synchronization pages with cursors, cancellation, offline retry backoff, idempotent duplicate/out-of-order event handling, and reversible archive/delete tombstones
 
 ## Screenshots
 
@@ -57,9 +59,9 @@ All images are real native Linux window captures using synthetic fixtures; they 
 |---|---|---|
 | ![Unread filter](assets/linux-unread-filter.png) | ![Draft recovery](assets/linux-draft-recovery.png) | ![Account scope](assets/linux-account-scope.png) |
 
-| Compact notice toast | Multiline composer editing |
-|---|---|
-| ![Compact notice toast](assets/linux-notice-toast.png) | ![Multiline composer editing](assets/linux-composer-multiline.png) |
+| Fresh dark 100-thread fixture | Fresh light 100-thread fixture | Offline MIME import |
+|---|---|---|
+| ![Fresh dark fixture](assets/linux-after-dark-100.png) | ![Fresh light fixture](assets/linux-after-light-100.png) | ![Offline MIME import](assets/linux-after-mime-import.png) |
 
 ## Redesign evidence
 
@@ -94,7 +96,7 @@ Cross-compilation is not treated as runtime validation.
 │ mock provider, future Gmail/IMAP adapters           │
 ├─────────────────────────────────────────────────────┤
 │ Local persistence                                   │
-│ UI preferences now; cache/index/queue planned       │
+│ versioned prefs/draft recovery; cache/queue planned │
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -127,7 +129,7 @@ BLOOD_CC=/usr/bin/clang-19 blood build -o bloodmail
 ./bloodmail
 ```
 
-The current validation snapshot is `56/56` automated tests, zero lint findings, seven benchmark entry points, and a 128-check native Linux interaction matrix plus focused post-fix regression passes. See [`docs/performance.md`](docs/performance.md) for exact measurements and limitations.
+The current working validation snapshot is `82/82` automated tests, zero lint findings, ten benchmark entry points, and a prior 128-check native Linux interaction matrix plus focused post-fix regression passes. A fresh final matrix for this branch is documented in [`docs/validation-linux.md`](docs/validation-linux.md). See [`docs/performance.md`](docs/performance.md) for exact measurements and limitations.
 
 ## Security boundary
 

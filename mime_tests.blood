@@ -63,3 +63,12 @@ test "unsupported part types are blocked with explicit warnings" {
     assert message.warnings.len() > 0u64
     assert message.warnings[0].contains("Blocked unsupported attachment preview type")
 }
+
+test "checked-in multipart fixture parses successfully from disk" {
+    provide { std.sys.Host } {
+        let raw = std.sys.Fs.read_text("fixtures/mime/multipart-safe.eml")?
+        let result = parse_eml_fixture(raw)
+        assert result.error.is_empty()
+        assert result.message is .Some(_)
+    }
+}

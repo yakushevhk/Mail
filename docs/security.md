@@ -19,15 +19,36 @@ The active application uses deterministic synthetic fixtures only:
 
 ## What the demo does store
 
-The only implemented persistent application file is a small local UI-preferences file containing:
+Implemented persistent application files are small local state files containing:
 
+- schema version
 - theme preference
 - density preference
 - thread-list width
+- synthetic draft recipient/subject/body state when a demo draft is being edited or autosaved
 
-It does not contain mail content, recipients, account identifiers, credentials, or provider state. `BLOODMAIL_CONFIG` can redirect this file for deterministic tests.
+They do not contain credentials, OAuth material, real mailbox content, provider secrets, or diagnostic log dumps. `BLOODMAIL_CONFIG` and `BLOODMAIL_STATE` can redirect these files for deterministic tests.
 
-Drafts and outgoing operations are currently in-memory deterministic demo state and do not survive process restart.
+Persistence uses schema version 2. Versionless v1 preference files migrate; future versions and malformed/truncated state are rejected. The writer creates a backup and verified temporary file. Blood 0.0.26 does not expose a filesystem rename operation through `std.sys.Fs`, so this implementation deliberately does **not** claim atomic rename durability. If the primary file is corrupted or truncated, the loader falls back to the backup. Closing that upstream gap honestly requires a Blood-supported atomic rename or durable transaction API.
+
+Outgoing operations remain in-memory deterministic demo state and do not survive process restart.
+
+
+## Offline MIME fixture boundary
+
+The offline `.eml` importer is pure Blood and local-only. It enforces bounded input size, header count/size, part count, nesting depth, and rendered body size. It supports UTF-8 encoded words, base64, quoted-printable, multipart alternative, nested multipart containers, and attachment metadata extraction.
+
+HTML is never rendered as HTML in the demo. It is deterministically converted to plain text by removing markup. Scripts, forms, style content, links, remote images, trackers, and event handlers therefore have no execution or network-fetch path. Unsupported attachment preview types are blocked with warnings. Attachment filenames are normalized to remove path traversal, separators, empty/control names, and excessive length. No attachment bytes are exported implicitly.
+
+`fixtures/mime/multipart-safe.eml` and `fixtures/mime/malformed.eml` are synthetic generated fixtures. `BLOODMAIL_MIME_FIXTURE` may point at another local generated fixture for validation; it must not be used for personal mail data in this pre-alpha demo.
+
+## Source-level no-network audit
+
+A source audit of `*.blood` in this repository finds no use of `std.net`, sockets, TLS APIs, OAuth clients, provider network calls, or subprocess execution (`std.sys.Process`) in production or test code. The only URL strings are provider endpoint/scopes documentation constants and malicious-fixture test strings that are parsed as data, never fetched. MIME import uses `std.sys.Fs` only for the explicitly selected local fixture path. This is a static source audit, not a kernel-level sandbox proof; the binary is not yet run under seccomp or an equivalent network deny policy.
+
+## Native editing/platform gaps
+
+Upstream Blood 0.0.26 has a native retained editor with internal selection, undo, IME, and clipboard support, but `SharedDocument` does not expose document text extraction or clipboard access to application-level code. BloodMail therefore uses a custom multiline composer with documented application-local clipboard semantics. It does not claim native system clipboard integration. IME preedit and commit events are routed through native `InputKind.Composing`/`Text` events when the platform host supplies them; live Cyrillic/IME injection remains unproven in the Linux VNC environment and is not claimed as validated native IME.
 
 ## Credential handling target
 

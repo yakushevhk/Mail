@@ -2103,6 +2103,42 @@ priv fn compose_line_end(text: str, caret: u64) -> u64 {
     text.len()
 }
 
+priv fn compose_grapheme_column(text: str, start: u64, caret: u64) -> u64 {
+    let count = 0u64
+    let pos = start
+    while pos < caret && pos < text.len() {
+        pos = next_grapheme_boundary(text, pos)
+        count += 1u64
+    }
+    count
+}
+
+priv fn compose_position_at_grapheme_column(text: str, start: u64, end: u64, column: u64) -> u64 {
+    let pos = start
+    let count = 0u64
+    while pos < end && count < column {
+        pos = next_grapheme_boundary(text, pos)
+        count += 1u64
+    }
+    pos
+}
+
+priv fn compose_vertical_target(text: str, caret: u64, upwards: bool) -> u64 {
+    let line_start = compose_line_start(text, caret)
+    let line_end = compose_line_end(text, caret)
+    let column = compose_grapheme_column(text, line_start, caret)
+    if upwards {
+        if line_start == 0u64 { return caret }
+        let prev_end = line_start - 1u64
+        let prev_start = compose_line_start(text, prev_end)
+        return compose_position_at_grapheme_column(text, prev_start, prev_end, column)
+    }
+    if line_end >= text.len() { return caret }
+    let next_start = line_end + 1u64
+    let next_end = compose_line_end(text, next_start)
+    compose_position_at_grapheme_column(text, next_start, next_end, column)
+}
+
 priv fn move_compose_caret(mut s: AppState, next: u64, extend: bool) {
     let bounded = if next > s.compose_body.len() { s.compose_body.len() } else { s.compose_body.floor_char_boundary(next) }
     if extend {
@@ -2190,6 +2226,8 @@ priv fn compose_key(mut s: AppState, key: ui.KeyIn, mods: ui.Mods) {
                 collapse_compose_right(mut s)
             }
         }
+        .Up => move_compose_caret(mut s, compose_vertical_target(s.compose_body, caret, true), mods.shift)
+        .Down => move_compose_caret(mut s, compose_vertical_target(s.compose_body, caret, false), mods.shift)
         .Home => move_compose_caret(mut s, compose_line_start(s.compose_body, caret), mods.shift)
         .End => move_compose_caret(mut s, compose_line_end(s.compose_body, caret), mods.shift)
         _ => ()
@@ -2328,7 +2366,7 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                     .Composing { text, caret } => .Send(Msg.ComposerComposition(move text, caret))
                     .Key { key, .. } => {
                         match key {
-                            .Space | .Enter | .Backspace | .Delete | .Left | .Right | .Home | .End | .Char { .. } => .Send(Msg.ComposerKey(key, e.mods))
+                            .Space | .Enter | .Backspace | .Delete | .Left | .Right | .Up | .Down | .Home | .End | .Char { .. } => .Send(Msg.ComposerKey(key, e.mods))
                             _ => .Pass
                         }
                     }

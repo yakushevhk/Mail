@@ -700,3 +700,16 @@ test "preference decode migrates versionless v1 files and rejects future version
     assert prefs_decode("version=3\ntheme=light\ndensity=compact\nlist_width=390\n") is .None
     assert prefs_decode("version=2\ntheme=light\ndensity=compact\nlist_width=") is .None
 }
+
+test "composer up and down move between multiline grapheme columns" {
+    let s = AppState.mock()
+    s.compose_body = "áb\nxy\nlong"
+    s.compose_caret = 3u64
+    compose_key(mut s, .Down, ui.Mods {})
+    assert s.compose_caret == 6u64
+    compose_key(mut s, .Down, ui.Mods {})
+    assert s.compose_caret == 9u64
+    compose_key(mut s, .Up, ui.Mods { shift: true })
+    assert s.compose_caret == 6u64
+    assert s.compose_anchor == 9u64
+}
