@@ -670,3 +670,33 @@ test "recipient chips can be removed explicitly and from an empty recipient fiel
     remove_last_recipient_token(mut s, 1u64)
     assert s.compose_cc_tokens.len() == 0u64
 }
+
+test "lifecycle draft encoding roundtrips unicode and rejects corrupted truncation" {
+    let state = DraftLifecycleState {
+        draft_id: "draft-1",
+        account_id: "acct-mock",
+        to: "ada@example.com",
+        cc: "",
+        bcc: "",
+        subject: "Привет 😀",
+        body: "line one\nline two",
+        mode: "New message",
+    }
+    let encoded = lifecycle_encode(state)
+    let .Some(decoded) = lifecycle_decode(encoded) else { assert false; return }
+    assert decoded.draft_id == "draft-1"
+    assert decoded.subject == "Привет 😀"
+    assert decoded.body == "line one\nline two"
+    assert lifecycle_decode(encoded.replace("body=", "body=z")) is .None
+    assert lifecycle_decode("version=99\nbody=41\n") is .None
+}
+
+test "preference decode migrates versionless v1 files and rejects future versions" {
+    let legacy = "theme=light\ndensity=compact\nlist_width=390\n"
+    let .Some(prefs) = prefs_decode(legacy) else { assert false; return }
+    assert prefs.theme_mode is .Light
+    assert prefs.density is .Compact
+    assert prefs.list_width == 390.0
+    assert prefs_decode("version=3\ntheme=light\ndensity=compact\nlist_width=390\n") is .None
+    assert prefs_decode("version=2\ntheme=light\ndensity=compact\nlist_width=") is .None
+}

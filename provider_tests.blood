@@ -71,3 +71,41 @@ test "outgoing queue retries backoff and terminal states leave the queue" {
     assert !outgoing_needs_queue(.Sent)
     assert !outgoing_needs_queue(.Draft)
 }
+
+test "fixture transport paginates deterministically with offline backoff and cancellation" {
+    let state = FixtureSyncState { page_size: 4u64 }
+    let first = fixture_transport_step(mut state, 9u64)
+    assert first.events.len() == 6u64
+    assert first.next_cursor == 4u64
+    assert first.has_more
+    assert first.retry_delay_seconds == 0u64
+
+    let offline = FixtureSyncState { cursor: 4u64, offline: true }
+    let blocked = fixture_transport_step(mut offline, 9u64)
+    assert blocked.events.len() == 0u64
+    assert blocked.next_cursor == 4u64
+    assert blocked.retry_delay_seconds == 30u64
+
+    let cancelled = FixtureSyncState { cursor: 4u64, cancelled: true }
+    let stopped = fixture_transport_step(mut cancelled, 9u64)
+    assert stopped.cancelled
+    assert stopped.events.len() == 0u64
+}
+
+test "fixture cache applies duplicate and out-of-order updates idempotently and reversibly" {
+    let entries: Vec<FixtureCacheEntry> = []
+    assert apply_fixture_event(mut entries, FixtureEvent { sequence: 2u64, thread_id: "t", kind: .Upsert })
+    assert !apply_fixture_event(mut entries, FixtureEvent { sequence: 2u64, thread_id: "t", kind: .Upsert })
+    assert !apply_fixture_event(mut entries, FixtureEvent { sequence: 1u64, thread_id: "t", kind: .Delete })
+    assert apply_fixture_event(mut entries, FixtureEvent { sequence: 3u64, thread_id: "t", kind: .Archive })
+    let .Some(archived) = fixture_cache_entry(entries, "t") else { assert false; return }
+    assert archived.archived
+    assert !archived.deleted
+    assert apply_fixture_event(mut entries, FixtureEvent { sequence: 4u64, thread_id: "t", kind: .Delete })
+    let .Some(deleted) = fixture_cache_entry(entries, "t") else { assert false; return }
+    assert deleted.deleted
+    assert apply_fixture_event(mut entries, FixtureEvent { sequence: 5u64, thread_id: "t", kind: .Restore })
+    let .Some(restored) = fixture_cache_entry(entries, "t") else { assert false; return }
+    assert !restored.deleted
+    assert !restored.archived
+}

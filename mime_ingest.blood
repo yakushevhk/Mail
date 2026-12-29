@@ -173,7 +173,7 @@ pub fn decode_base64_bytes(text: str) -> Option<Vec<u8>> {
     .Some(out)
 }
 
-priv fn hex_value(b: u8) -> u8 {
+pub fn hex_value(b: u8) -> u8 {
     if b >= 48u8 && b <= 57u8 { return b - 48u8 }
     if b >= 65u8 && b <= 70u8 { return b - 55u8 }
     if b >= 97u8 && b <= 102u8 { return b - 87u8 }
@@ -205,7 +205,7 @@ pub fn decode_quoted_printable_bytes(text: str, underscore_spaces: bool) -> Opti
     .Some(out)
 }
 
-priv fn utf8_lossy_option(bytes: Vec<u8>) -> Option<str> {
+pub fn utf8_lossy_option(bytes: Vec<u8>) -> Option<str> {
     try {
         .Some(std.text.from_utf8(bytes)?)
     } catch {

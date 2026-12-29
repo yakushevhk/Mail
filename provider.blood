@@ -231,3 +231,117 @@ pub fn outgoing_retry_delay_seconds(attempts: u64) -> u64 {
 pub fn outgoing_needs_queue(state: OutgoingState) -> bool {
     state is .Queued || state is .Sending || state is .RetryScheduled || state is .Failed
 }
+
+/// Deterministic fixture-only synchronization state. This transport deliberately
+/// has no socket, TLS, OAuth, or shell escape hatch; pages are generated locally.
+@derive(Copy)
+pub struct FixtureSyncState {
+    pub cursor: u64 = 0u64
+    pub page_size: u64 = 50u64
+    pub attempts: u64 = 0u64
+    pub offline: bool = false
+    pub cancelled: bool = false
+}
+
+@derive(Copy, Eq, Show)
+pub enum FixtureEventKind {
+    Upsert
+    Archive
+    Delete
+    Restore
+}
+
+pub struct FixtureEvent {
+    pub sequence: u64
+    pub thread_id: str
+    pub kind: FixtureEventKind
+}
+
+pub struct FixtureSyncPage {
+    pub events: Vec<FixtureEvent> = []
+    pub next_cursor: u64 = 0u64
+    pub has_more: bool = false
+    pub retry_delay_seconds: u64 = 0u64
+    pub cancelled: bool = false
+}
+
+pub struct FixtureCacheEntry {
+    pub thread_id: str
+    pub sequence: u64
+    pub archived: bool = false
+    pub deleted: bool = false
+}
+
+/// Advance a fixture sync by one deterministic cursor page. Offline state does
+/// not fabricate progress; it schedules bounded backoff. Cancellation is terminal
+/// until the caller constructs a new state machine.
+pub fn fixture_transport_step(mut state: FixtureSyncState, total_events: u64) -> FixtureSyncPage {
+    if state.cancelled {
+        return FixtureSyncPage { next_cursor: state.cursor, cancelled: true }
+    }
+    if state.offline {
+        state.attempts += 1u64
+        return FixtureSyncPage {
+            next_cursor: state.cursor,
+            retry_delay_seconds: outgoing_retry_delay_seconds(state.attempts),
+        }
+    }
+    let page = FixtureSyncPage {}
+    let end = if state.cursor + state.page_size > total_events { total_events } else { state.cursor + state.page_size }
+    for sequence in state.cursor..end {
+        let kind = if sequence % 17u64 == 0u64 && sequence > 0u64 {
+            FixtureEventKind.Delete
+        } else if sequence % 7u64 == 0u64 && sequence > 0u64 {
+            FixtureEventKind.Archive
+        } else {
+            FixtureEventKind.Upsert
+        }
+        page.events.push(FixtureEvent { sequence, thread_id: "fixture-thread-${sequence}", kind })
+    }
+    // Deterministically simulate transport reordering and duplication without
+    // changing cursor semantics: a prior event may arrive again and one newer
+    // event may appear before its predecessor in a small page.
+    if page.events.len() > 3u64 {
+        let duplicate = page.events[0].clone()
+        let moved = page.events[2].clone()
+        page.events.push(move duplicate)
+        page.events.push(move moved)
+    }
+    state.cursor = end
+    state.attempts = 0u64
+    page.next_cursor = state.cursor
+    page.has_more = state.cursor < total_events
+    page
+}
+
+/// Apply one fixture event idempotently. Replayed or out-of-order older events
+/// are ignored by sequence; archive/delete are tombstones and therefore reversible.
+pub fn apply_fixture_event(mut entries: Vec<FixtureCacheEntry>, event: FixtureEvent) -> bool {
+    for i in 0..entries.len() {
+        if entries[i].thread_id == event.thread_id {
+            if event.sequence <= entries[i].sequence { return false }
+            entries[i].sequence = event.sequence
+            match event.kind {
+                .Upsert => { entries[i].archived = false; entries[i].deleted = false }
+                .Archive => { entries[i].archived = true; entries[i].deleted = false }
+                .Delete => { entries[i].deleted = true }
+                .Restore => { entries[i].archived = false; entries[i].deleted = false }
+            }
+            return true
+        }
+    }
+    entries.push(FixtureCacheEntry {
+        thread_id: event.thread_id.clone(),
+        sequence: event.sequence,
+        archived: event.kind is .Archive,
+        deleted: event.kind is .Delete,
+    })
+    true
+}
+
+pub fn fixture_cache_entry(entries: Vec<FixtureCacheEntry>, thread_id: str) -> Option<FixtureCacheEntry> {
+    for entry in entries {
+        if entry.thread_id == thread_id { return .Some(entry.clone()) }
+    }
+    .None
+}

@@ -108,6 +108,8 @@ pub struct AppState {
     pub list_page: u64 = 0u64
     pub thread_vlist: ui.VList
     pub thread_entries: Vec<ThreadListEntry> = []
+    pub fixture_sync: FixtureSyncState = FixtureSyncState {}
+    pub fixture_cache: Vec<FixtureCacheEntry> = []
     pub fixture_scale: u64 = 7u64
     pub thread_open: bool = false
     pub conversation_expanded: bool = true
@@ -975,7 +977,8 @@ pub struct StoredPrefs {
 pub fn prefs_encode(theme_mode: ThemeMode, density: DensityMode, list_width: f32) -> str {
     let theme = match theme_mode { .System => "system", .Light => "light", .Dark => "dark" }
     let density_text = match density { .Comfortable => "comfortable", .Compact => "compact", .Roomy => "roomy" }
-    "theme=${theme}
+    "version=2
+theme=${theme}
 density=${density_text}
 list_width=${list_width.to_u64()}
 "
@@ -994,6 +997,8 @@ pub fn prefs_decode(text: str) -> Option<StoredPrefs> {
     let theme: Option<ThemeMode> = .None
     let density: Option<DensityMode> = .None
     let width: Option<u64> = .None
+    let version = 1u64
+    let bad_version = false
     for line in text.lines() {
         let parts = line.split("=")
         if parts.len() == 2u64 {
@@ -1018,14 +1023,243 @@ pub fn prefs_decode(text: str) -> Option<StoredPrefs> {
             if key == "list_width" {
                 width = parse_pref_u64(value)
             }
+            if key == "version" {
+                if parse_pref_u64(value) is .Some(parsed) {
+                    version = parsed
+                } else {
+                    bad_version = true
+                }
+            }
         }
     }
+    if bad_version || version > 2u64 { return .None }
     if theme is .None || density is .None || width is .None { return .None }
     .Some(StoredPrefs {
         theme_mode: theme?,
         density: density?,
         list_width: clamp_list_width(width?.to_f32()),
     })
+}
+
+pub struct DraftLifecycleState {
+    pub draft_id: str = ""
+    pub account_id: str = ""
+    pub to: str = ""
+    pub cc: str = ""
+    pub bcc: str = ""
+    pub subject: str = ""
+    pub body: str = ""
+    pub mode: str = "new"
+}
+
+priv fn append_hex_byte(mut out: str, b: u8) {
+    let digits = "0123456789abcdef"
+    let hi = (b / 16u8).to_u64()
+    let lo = (b % 16u8).to_u64()
+    out.push(digits[hi..hi + 1u64])
+    out.push(digits[lo..lo + 1u64])
+}
+
+pub fn hex_encode_text(text: str) -> str {
+    let out = ""
+    for i in 0..text.len() { append_hex_byte(mut out, text.byte(i)) }
+    out
+}
+
+pub fn hex_decode_text(text: str) -> Option<str> {
+    if text.len() % 2u64 != 0u64 { return .None }
+    let bytes: Vec<u8> = []
+    let i = 0u64
+    while i < text.len() {
+        let hi = hex_value(text.byte(i))
+        let lo = hex_value(text.byte(i + 1u64))
+        if hi == 255u8 || lo == 255u8 { return .None }
+        bytes.push(hi * 16u8 + lo)
+        i += 2u64
+    }
+    utf8_lossy_option(bytes)
+}
+
+priv fn lifecycle_encode(state: DraftLifecycleState) -> str {
+    "version=2
+draft_id=${hex_encode_text(state.draft_id)}
+account_id=${hex_encode_text(state.account_id)}
+to=${hex_encode_text(state.to)}
+cc=${hex_encode_text(state.cc)}
+bcc=${hex_encode_text(state.bcc)}
+subject=${hex_encode_text(state.subject)}
+body=${hex_encode_text(state.body)}
+mode=${hex_encode_text(state.mode)}
+"
+}
+
+priv fn lifecycle_decode(text: str) -> Option<DraftLifecycleState> {
+    let state = DraftLifecycleState {}
+    let seen_version = false
+    let seen_body = false
+    for line in text.lines() {
+        let eq = find_sub(line, "=")
+        if eq >= line.len() { continue }
+        let key = line[0..eq].clone()
+        let raw = line[eq + 1u64..line.len()].clone()
+        if key == "version" {
+            if raw != "2" { return .None }
+            seen_version = true
+        } else {
+            let .Some(value) = hex_decode_text(raw) else { return .None }
+            if key == "draft_id" { state.draft_id = value.clone() }
+            if key == "account_id" { state.account_id = value.clone() }
+            if key == "to" { state.to = value.clone() }
+            if key == "cc" { state.cc = value.clone() }
+            if key == "bcc" { state.bcc = value.clone() }
+            if key == "subject" { state.subject = value.clone() }
+            if key == "body" { state.body = value.clone(); seen_body = true }
+            if key == "mode" { state.mode = value.clone() }
+        }
+    }
+    if !seen_version || !seen_body { return .None }
+    .Some(state)
+}
+
+priv fn lifecycle_path() -> str needs { std.sys.Env } {
+    if std.sys.Env.var("BLOODMAIL_STATE") is .Some(path) { return path }
+    if std.sys.Env.var("HOME") is .Some(home) { return std.path.join(home, ".bloodmail.state") }
+    if std.sys.Env.var("USERPROFILE") is .Some(home) { return std.path.join(home, ".bloodmail.state") }
+    ".bloodmail.state"
+}
+
+priv fn read_lifecycle_candidate(path: str) -> Option<DraftLifecycleState> needs { std.sys.Fs } {
+    try {
+        let text = std.sys.Fs.read_text(path)?
+        lifecycle_decode(text)
+    } catch {
+        std.sys.IoError { .. } => .None
+        std.Malformed { .. } => .None
+    }
+}
+
+/// Writes state with a backup and verification pass. Blood 0.0.26 exposes no rename
+/// operation in std.sys.Fs, so this cannot honestly be called atomic rename persistence;
+/// corrupt or truncated primary files are recovered from the backup instead.
+priv fn durable_write_text(path: str, text: str) -> bool needs { std.sys.Fs } {
+    try {
+        let backup = "${path}.bak"
+        let temporary = "${path}.tmp"
+        if std.sys.Fs.exists(path)? {
+            let old = std.sys.Fs.read_text(path)?
+            std.sys.write_text(backup, old)?
+        }
+        std.sys.write_text(temporary, text)?
+        let verify = std.sys.Fs.read_text(temporary)?
+        if verify != text { return false }
+        std.sys.write_text(path, text)?
+        true
+    } catch {
+        std.sys.IoError { .. } => false
+        std.Malformed { .. } => false
+    }
+}
+
+priv fn current_lifecycle_state(s: AppState) -> DraftLifecycleState {
+    DraftLifecycleState {
+        draft_id: s.editing_draft.clone(),
+        account_id: s.account.id.clone(),
+        to: compose_to_value(s),
+        cc: compose_cc_value(s),
+        bcc: compose_bcc_value(s),
+        subject: s.compose_subject.clone(),
+        body: s.compose_body.clone(),
+        mode: composer_mode_name(s.composer_mode),
+    }
+}
+
+priv fn save_lifecycle_state(s: AppState) -> bool needs { std.sys.Fs, std.sys.Env } {
+    durable_write_text(lifecycle_path(), lifecycle_encode(current_lifecycle_state(s)))
+}
+
+priv fn persist_empty_lifecycle(s: AppState) -> bool needs { std.sys.Fs, std.sys.Env } {
+    durable_write_text(lifecycle_path(), lifecycle_encode(DraftLifecycleState { account_id: s.account.id.clone() }))
+}
+
+priv fn persist_saved_draft(s: AppState, thread_id: str) -> bool needs { std.sys.Fs, std.sys.Env } {
+    if thread_id.is_empty() { return persist_empty_lifecycle(s) }
+    for message in s.messages {
+        if message.thread_id == thread_id {
+            return durable_write_text(lifecycle_path(), lifecycle_encode(DraftLifecycleState {
+                draft_id: thread_id.clone(),
+                account_id: message.account_id.clone(),
+                to: message.to.clone(),
+                cc: "",
+                bcc: "",
+                subject: if message.subject == "(No subject)" { "" } else { message.subject.clone() },
+                body: message.body_text.clone(),
+                mode: "New",
+            }))
+        }
+    }
+    false
+}
+
+priv fn ensure_restored_draft_thread(mut s: AppState, state: DraftLifecycleState) {
+    if state.draft_id.is_empty() { return }
+    if thread_index(s.threads, state.draft_id) < s.threads.len() { return }
+    let message_id = "${state.draft_id}-message"
+    let snippet_end = if state.body.len() > 150u64 { state.body.floor_char_boundary(150u64) } else { state.body.len() }
+    let snippet = state.body[0..snippet_end].clone()
+    s.threads.push(ThreadSummary {
+        id: state.draft_id.clone(),
+        account_id: state.account_id.clone(),
+        subject: if state.subject.is_empty() { "(No subject)" } else { state.subject.clone() },
+        participants: state.to.clone(),
+        snippet: snippet.clone(),
+        message_count: 1u64,
+        unread_count: 0u64,
+        attachment_count: 0u64,
+        starred: false,
+        mailbox: .Drafts,
+        custom_labels: [],
+        updated_at: 1767030000u64,
+    })
+    s.messages.push(Message {
+        id: message_id,
+        thread_id: state.draft_id.clone(),
+        account_id: state.account_id.clone(),
+        from_name: s.account.display_name.clone(),
+        from_email: s.account.email.clone(),
+        to: state.to.clone(),
+        subject: if state.subject.is_empty() { "(No subject)" } else { state.subject.clone() },
+        snippet,
+        body_text: state.body.clone(),
+        received_at: 1767030000u64,
+        read: true,
+        starred: false,
+        mailbox: .Drafts,
+        attachments: [],
+    })
+}
+
+priv fn load_lifecycle_state(mut s: AppState) -> bool needs { std.sys.Fs, std.sys.Env } {
+    let path = lifecycle_path()
+    let primary = read_lifecycle_candidate(path)
+    let recovered = if primary is .Some(_) { primary } else { read_lifecycle_candidate("${path}.bak") }
+    let .Some(state) = recovered else { return false }
+    if state.account_id != s.account.id { return true }
+    s.editing_draft = state.draft_id.clone()
+    s.compose_to = state.to.clone()
+    s.compose_cc = state.cc.clone()
+    s.compose_bcc = state.bcc.clone()
+    s.compose_subject = state.subject.clone()
+    s.compose_body = state.body.clone()
+    s.composer_mode = match state.mode {
+        "Reply" => .Reply
+        "Reply all" => .ReplyAll
+        "Forward" => .Forward
+        _ => .New
+    }
+    ensure_restored_draft_thread(mut s, state)
+    reset_composer_edit_state(mut s)
+    rebuild_thread_vlist(mut s, true)
+    true
 }
 
 priv fn prefs_path() -> str needs { std.sys.Env } {
@@ -1035,28 +1269,31 @@ priv fn prefs_path() -> str needs { std.sys.Env } {
     ".bloodmail.prefs"
 }
 
-priv fn load_preferences(mut s: AppState) -> bool needs { std.sys.Fs, std.sys.Env } {
+priv fn read_preferences_candidate(path: str) -> Option<StoredPrefs> needs { std.sys.Fs } {
     try {
-        let text = std.sys.Fs.read_text(prefs_path())?
-        if prefs_decode(text) is .Some(prefs) {
-            s.theme_mode = prefs.theme_mode
-            s.density = prefs.density
-            s.list_width = prefs.list_width
-        }
-        true
+        let text = std.sys.Fs.read_text(path)?
+        prefs_decode(text)
     } catch {
-        std.sys.IoError { .. } => false
-        std.Malformed { .. } => false
+        std.sys.IoError { .. } => .None
+        std.Malformed { .. } => .None
     }
 }
 
-priv fn save_preferences(s: AppState) -> bool needs { std.sys.Fs, std.sys.Env } {
-    try {
-        std.sys.write_text(prefs_path(), prefs_encode(s.theme_mode, s.density, s.list_width))?
-        true
-    } catch {
-        std.sys.IoError { .. } => false
+priv fn load_preferences(mut s: AppState) -> bool needs { std.sys.Fs, std.sys.Env } {
+    let path = prefs_path()
+    let primary = read_preferences_candidate(path)
+    let recovered = if primary is .Some(_) { primary } else { read_preferences_candidate("${path}.bak") }
+    if recovered is .Some(prefs) {
+        s.theme_mode = prefs.theme_mode
+        s.density = prefs.density
+        s.list_width = prefs.list_width
+        return true
     }
+    false
+}
+
+priv fn save_preferences(s: AppState) -> bool needs { std.sys.Fs, std.sys.Env } {
+    durable_write_text(prefs_path(), prefs_encode(s.theme_mode, s.density, s.list_width))
 }
 
 priv fn avatar_color_index(name: str) -> u64 {
@@ -2691,8 +2928,9 @@ priv fn autosave_draft(mut s: AppState, generation: u64) {
     s.notice = "Draft autosaved locally"
 }
 
-priv fn schedule_draft_autosave(mut s: AppState, mut cmds: ui.Cmds<Msg>) {
+priv fn schedule_draft_autosave(mut s: AppState, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs, std.sys.Env } {
     if !composer_dirty(s) { return }
+    let _ = save_lifecycle_state(s)
     s.draft_autosave_generation += 1u64
     cmds.after(std.time.millis(800), .AutosaveDraft(s.draft_autosave_generation))
 }
@@ -2929,7 +3167,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .ReplyAll => prepare_reply(mut s, true)
         .Forward => prepare_forward(mut s)
         .CloseComposer => request_close_composer(mut s)
-        .DiscardComposer => clear_composer(mut s)
+        .DiscardComposer => { clear_composer(mut s); let _ = persist_empty_lifecycle(s) }
         .CancelDiscard => s.confirm_discard = false
         .SetSearch(text) => { s.search = text.clone(); s.list_page = 0u64; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
         .ClearSearch => { s.search = ""; s.list_page = 0u64; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
@@ -2966,6 +3204,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         }
         .SendCompose => {
             send_compose(mut s)
+            let _ = persist_empty_lifecycle(s)
             rebuild_thread_vlist(mut s, false)
             if !s.pending_send_id.is_empty() {
                 let operation_id = s.pending_send_id.clone()
@@ -2974,8 +3213,8 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         }
         .FinishSend(operation_id) => finish_send(mut s, operation_id)
         .DismissNotice(generation) => dismiss_notice(mut s, generation)
-        .AutosaveDraft(generation) => { autosave_draft(mut s, generation); rebuild_thread_vlist(mut s, true) }
-        .SaveDraft => { save_compose_draft(mut s); rebuild_thread_vlist(mut s, false) }
+        .AutosaveDraft(generation) => { autosave_draft(mut s, generation); let _ = persist_saved_draft(s, s.editing_draft); rebuild_thread_vlist(mut s, true) }
+        .SaveDraft => { save_compose_draft(mut s); let _ = persist_saved_draft(s, s.selected_thread); rebuild_thread_vlist(mut s, false) }
         .EditDraft => edit_selected_draft(mut s)
         .ToggleConversation => s.conversation_expanded = !s.conversation_expanded
         .ToggleProductLabel => { toggle_selected_product_label(mut s); rebuild_thread_vlist(mut s, true) }
@@ -3004,13 +3243,37 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .BulkTrash => { bulk_apply(mut s, .Some(.Trash), .None, .None, "Moved selected conversations to trash"); rebuild_thread_vlist(mut s, true) }
         .UndoBulk => { undo_bulk(mut s); rebuild_thread_vlist(mut s, true) }
         .RefreshMock => {
+            s.fixture_sync.offline = s.account.status is .Offline
+            let page = fixture_transport_step(mut s.fixture_sync, 512u64)
+            let applied = 0u64
+            let page_ids: Vec<str> = []
+            for event in page.events {
+                if !page_ids.contains(event.thread_id.clone()) { page_ids.push(event.thread_id.clone()) }
+                if apply_fixture_event(mut s.fixture_cache, event) { applied += 1u64 }
+            }
+            let active = 0u64
+            for id in page_ids {
+                if fixture_cache_entry(s.fixture_cache, id) is .Some(entry) {
+                    if !entry.deleted { active += 1u64 }
+                }
+            }
             set_selected_sync_status(mut s, .Syncing)
-            s.notice = "Refreshing deterministic demo data"
+            s.notice = if page.cancelled {
+                "Fixture sync cancelled locally"
+            } else if page.retry_delay_seconds > 0u64 {
+                "Fixture sync offline; retry in ${page.retry_delay_seconds}s"
+            } else {
+                "Fixture sync page ${page.next_cursor}/512 · ${applied} changes · ${active} active"
+            }
             cmds.after(std.time.millis(450), .FinishRefresh)
         }
         .FinishRefresh => {
             set_selected_sync_status(mut s, .Ready)
-            s.notice = "Demo refresh completed locally"
+            if s.notice.starts_with("Fixture sync page") {
+                s.notice = "${s.notice} · completed locally"
+            } else {
+                s.notice = "Demo refresh completed locally"
+            }
         }
         .CycleSyncState => {
             let next: SyncStatus = match s.account.status {
@@ -3079,6 +3342,7 @@ pub fn main() -> u8 {
     provide { std.sys.Host, ui.WindowHost } {
         let initial = AppState.mock()
         load_preferences(mut initial)
+        let _ = load_lifecycle_state(mut initial)
         let fixture = initial_fixture_scale()
         if fixture != 7u64 { load_fixture_scale(mut initial, fixture) }
         ui.run("BloodMail", 1280.0, 820.0, initial, draw, on)
@@ -3154,6 +3418,41 @@ pub fn bench_thread_row_stamp(mut b: std.perf.Bencher) -> u64 {
     while b.step() {
         let stamp = thread_row_stamp(s.threads[3], true, false, s, s.list_width, p)
         acc = acc.wrapping_add(stamp.black_box() & 255u64)
+    }
+    acc
+}
+
+pub fn bench_virtual_entries_50000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(50000u64)
+    let rows = visible_threads(s)
+    let acc = 0u64
+    while b.step() {
+        let entries = flatten_thread_entries(rows)
+        acc = acc.wrapping_add(entries.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_virtual_window_scroll_50000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(50000u64)
+    let acc = 0u64
+    while b.step() {
+        let list = s.thread_vlist.clone()
+        for _ in 0..100u64 {
+            let _ = list.scroll_by(240.0)
+        }
+        let at = list.shown()
+        acc = acc.wrapping_add((at.end - at.first).black_box())
+    }
+    acc
+}
+
+pub fn bench_virtual_rebuild_50000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(50000u64)
+    let acc = 0u64
+    while b.step() {
+        rebuild_thread_vlist(mut s, true)
+        acc = acc.wrapping_add(s.thread_entries.len().black_box())
     }
     acc
 }
