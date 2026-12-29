@@ -28,6 +28,12 @@ pub enum Msg {
     SetComposeBcc(str)
     SetComposeSubject(str)
     SetComposeBody(str)
+    ComposerFocus
+    ComposerText(str)
+    ComposerKey(ui.KeyIn)
+    FinishSend(str)
+    DiscardComposer
+    CancelDiscard
     AddComposeAttachment
     RemoveComposeAttachment(u64)
     SendCompose
@@ -35,6 +41,8 @@ pub enum Msg {
     EditDraft
     SelectNext
     SelectPrevious
+    NextListPage
+    PreviousListPage
     ToggleStar
     MarkRead
     Archive
@@ -45,6 +53,8 @@ pub enum Msg {
     BulkTrash
     UndoBulk
     RefreshMock
+    FinishRefresh
+    CycleSyncState
     CycleTheme
     CycleDensity
     OpenSettings
@@ -69,7 +79,8 @@ pub struct AppState {
     pub search: str = ""
     pub unread_only: bool = false
     pub sort_mode: SortMode = .Newest
-    pub thread_open: bool = true
+    pub list_page: u64 = 0u64
+    pub thread_open: bool = false
     pub list_width: f32 = 396.0
     pub sidebar_collapsed: bool = false
     pub mailboxes_expanded: bool = true
@@ -84,10 +95,13 @@ pub struct AppState {
     pub compose_bcc: str = ""
     pub compose_subject: str = ""
     pub compose_body: str = ""
+    pub compose_caret: u64 = 0u64
     pub compose_attachments: Vec<Attachment> = []
     pub compose_validation: str = ""
     pub editing_draft: str = ""
     pub send_in_progress: bool = false
+    pub pending_send_id: str = ""
+    pub confirm_discard: bool = false
     pub undo_available: bool = false
     pub undo_threads: Vec<ThreadSummary> = []
     pub undo_messages: Vec<Message> = []
@@ -276,6 +290,33 @@ priv fn reader_font(s: AppState) -> f32 {
     match s.density {
         .Comfortable => 16.0
         .Compact => 15.0
+    }
+}
+
+priv fn sync_status_name(status: SyncStatus) -> str {
+    match status {
+        .Offline => "Offline"
+        .Ready => "Ready"
+        .Syncing => "Syncing"
+        .AuthRequired => "Auth required"
+        .Failed => "Sync failed"
+    }
+}
+
+priv fn sync_banner_copy(status: SyncStatus) -> str {
+    match status {
+        .Offline => "Offline demo mode · local fixture only"
+        .Ready => ""
+        .Syncing => "Refreshing deterministic demo data…"
+        .AuthRequired => "Demo authentication required state · no real credential flow exists"
+        .Failed => "Demo sync failure state · local data remains available"
+    }
+}
+
+priv fn set_selected_sync_status(mut s: AppState, status: SyncStatus) {
+    s.account.status = status
+    if s.selected_account < s.accounts.len() {
+        s.accounts[s.selected_account].status = status
     }
 }
 
@@ -637,6 +678,29 @@ priv fn thread_id_in(threads: Vec<ThreadSummary>, id: str) -> bool {
     false
 }
 
+priv const THREAD_PAGE_SIZE: u64 = 100u64
+
+priv struct ThreadPage {
+    rows: Vec<ThreadSummary>
+    total: u64
+    page: u64
+    pages: u64
+}
+
+priv fn visible_thread_page(all: Vec<ThreadSummary>, requested_page: u64) -> ThreadPage {
+    let total = all.len()
+    let max_page = if total == 0u64 { 0u64 } else { (total - 1u64) / THREAD_PAGE_SIZE }
+    let page = if requested_page > max_page { max_page } else { requested_page }
+    let start = page * THREAD_PAGE_SIZE
+    let rows: Vec<ThreadSummary> = []
+    for i in 0..all.len() {
+        if i >= start && i < start + THREAD_PAGE_SIZE {
+            rows.push(all[i].clone())
+        }
+    }
+    ThreadPage { rows, total, page, pages: max_page + 1u64 }
+}
+
 priv fn visible_threads(s: AppState) -> Vec<ThreadSummary> {
     let kind = selected_label_kind(s)
     let projected: Vec<ThreadSummary> = []
@@ -841,8 +905,10 @@ priv fn draw_grouped_threads(visible: Vec<ThreadSummary>, group: u64, s: AppStat
 
 priv fn draw_thread_list(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let panel = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 8.0) })
-    let visible = visible_threads(s)
-    let unread_visible = unread_thread_count(visible)
+    let all_visible = visible_threads(s)
+    let unread_visible = unread_thread_count(all_visible)
+    let page = visible_thread_page(all_visible, s.list_page)
+    let visible = page.rows
     let mailbox_title = selected_label_name(s)
     let title = v.style(text_style(p, 16.0, ui.FACE_SEMIBOLD))
     let quiet = v.style(muted_style(p, 11.5))
@@ -850,7 +916,7 @@ priv fn draw_thread_list(s: AppState, p: Palette, mut v: ui.View<Msg>) {
         v.row("list-heading", ui.Box { align: .Center, pad: ui.Insets.xy(12.0, 3.0) }) { mut v =>
             v.text("mailbox-title", mailbox_title, title)
             v.space()
-            v.text("thread-count", "${visible.len()} · ${unread_visible} unread", quiet)
+            v.text("thread-count", "${page.total} · ${unread_visible} unread", quiet)
         }
         v.row("list-controls", ui.Box { align: .Center, gap: 5.0, pad: ui.Insets.xy(10.0, 4.0) }) { mut v =>
             text_button(mut v, "unread-filter", if s.unread_only { "Unread ✓" } else { "Unread" }, p, false, false, false, .ToggleUnreadOnly)
@@ -866,6 +932,12 @@ priv fn draw_thread_list(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 text_button(mut v, "bulk-star", "Star", p, false, false, false, .BulkStar)
                 text_button(mut v, "bulk-trash", "Trash", p, false, true, false, .BulkTrash)
             }
+        }
+        let banner = sync_banner_copy(s.account.status)
+        if !banner.is_empty() {
+            let banner_color = if s.account.status is .Failed || s.account.status is .AuthRequired { p.danger } else if s.account.status is .Syncing { p.warning } else { p.muted }
+            let banner_style = v.style(ui.Style { color: .Some(banner_color), font: ui.Font.sized(11.5, ui.FACE_MEDIUM), pad: ui.Insets.xy(12.0, 4.0) })
+            v.text("sync-banner", banner, banner_style)
         }
         divider_h(mut v, "list-header-divider", p)
         if visible.len() == 0u64 {
@@ -884,6 +956,15 @@ priv fn draw_thread_list(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                     draw_grouped_threads(visible.clone(), 1u64, s, p, mut v)
                     draw_grouped_threads(visible.clone(), 2u64, s, p, mut v)
                 }
+            }
+        }
+        if page.pages > 1u64 {
+            divider_h(mut v, "pager-divider", p)
+            v.row("list-pager", ui.Box { align: .Center, pad: ui.Insets.xy(10.0, 5.0), gap: 6.0 }) { mut v =>
+                text_button(mut v, "previous-page", "Previous", p, false, false, page.page == 0u64, .PreviousListPage)
+                v.text("page-count", "Page ${page.page + 1u64} of ${page.pages}", quiet)
+                v.space()
+                text_button(mut v, "next-page", "Next", p, false, false, page.page + 1u64 >= page.pages, .NextListPage)
             }
         }
     }
@@ -1019,17 +1100,44 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
     }
 }
 
+priv fn recipient_list(text: str) -> Vec<str> {
+    let normalized = text.replace(";", ",")
+    let parts = normalized.split(",")
+    let recipients: Vec<str> = []
+    for part in parts {
+        let recipient = part.trim()
+        if !recipient.is_empty() { recipients.push(recipient) }
+    }
+    recipients
+}
+
+priv fn valid_recipient(recipient: str) -> bool {
+    let parts = recipient.split("@")
+    if parts.len() != 2u64 { return false }
+    !parts[0].trim().is_empty() && !parts[1].trim().is_empty()
+        && parts[1].contains(".") && !recipient.contains(" ")
+}
+
 priv fn validate_recipients(text: str) -> bool {
-    if text.trim().is_empty() { return false }
-    text.contains("@")
+    let recipients = recipient_list(text)
+    if recipients.len() == 0u64 { return false }
+    for recipient in recipients {
+        if !valid_recipient(recipient) { return false }
+    }
+    true
+}
+
+priv fn optional_recipients_valid(text: str) -> bool {
+    if text.trim().is_empty() { return true }
+    validate_recipients(text)
 }
 
 priv fn duplicate_recipient_count(text: str) -> u64 {
-    let parts = text.split(",")
+    let parts = recipient_list(text)
     let duplicates = 0u64
     for i in 0..parts.len() {
         for j in 0..parts.len() {
-            if i < j && parts[i].trim() == parts[j].trim() && !parts[i].trim().is_empty() {
+            if i < j && parts[i] == parts[j] {
                 duplicates += 1u64
             }
         }
@@ -1037,9 +1145,128 @@ priv fn duplicate_recipient_count(text: str) -> u64 {
     duplicates
 }
 
+priv fn all_composer_recipients(s: AppState) -> str {
+    let all = s.compose_to.clone()
+    if !s.compose_cc.trim().is_empty() {
+        if !all.is_empty() { all.push(",") }
+        all.push(s.compose_cc)
+    }
+    if !s.compose_bcc.trim().is_empty() {
+        if !all.is_empty() { all.push(",") }
+        all.push(s.compose_bcc)
+    }
+    all
+}
+
+priv fn draw_recipient_chips(mut v: ui.View<Msg>, key: str, text: str, p: Palette) {
+    let recipients = recipient_list(text)
+    if recipients.len() == 0u64 { return }
+    let chip = v.style(ui.Style {
+        bg: .Some(p.surface_alt),
+        border_w: 1.0,
+        border: .Some(p.border),
+        radius: 6.0,
+        corners: .Squircle,
+        color: .Some(p.text),
+        font: ui.Font.sized(10.5, ui.FACE_MEDIUM),
+        pad: ui.Insets.xy(6.0, 3.0),
+    })
+    let invalid = v.style(ui.Style {
+        bg: .Some(ui.Color.over_srgb(p.surface, p.danger, 0.12)),
+        border_w: 1.0,
+        border: .Some(p.danger),
+        radius: 6.0,
+        corners: .Squircle,
+        color: .Some(p.danger),
+        font: ui.Font.sized(10.5, ui.FACE_MEDIUM),
+        pad: ui.Insets.xy(6.0, 3.0),
+    })
+    v.row(key, ui.Box { gap: 4.0, pad: ui.Insets { left: 56.0, top: 0.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+        for i in 0..recipients.len() {
+            let style = if valid_recipient(recipients[i]) { chip } else { invalid }
+            v.row("chip-${i}", ui.Box { w: .Hug, style }) { mut v =>
+                v.text("name", recipients[i].clone(), style)
+            }
+        }
+    }
+}
+
+
+priv fn composer_dirty(s: AppState) -> bool {
+    !s.compose_to.trim().is_empty() || !s.compose_cc.trim().is_empty() || !s.compose_bcc.trim().is_empty()
+        || !s.compose_subject.trim().is_empty() || !s.compose_body.trim().is_empty() || s.compose_attachments.len() > 0u64
+}
+
+priv fn clamped_compose_caret(s: AppState) -> u64 {
+    let len = s.compose_body.len()
+    let caret = if s.compose_caret > len { len } else { s.compose_caret }
+    s.compose_body.floor_char_boundary(caret)
+}
+
+priv fn next_char_boundary(text: str, caret: u64) -> u64 {
+    if caret >= text.len() { return text.len() }
+    let next = caret + 1u64
+    while next < text.len() && !text.is_char_boundary(next) {
+        next += 1u64
+    }
+    next
+}
+
+priv fn replace_compose_range(mut s: AppState, start: u64, end: u64, insert: str) {
+    let len = s.compose_body.len()
+    if start > end || end > len { return }
+    let next = s.compose_body[0..start].clone()
+    next.push(insert)
+    next.push(s.compose_body[end..len])
+    s.compose_body = next
+    s.compose_caret = start + insert.len()
+    s.confirm_discard = false
+}
+
+priv fn insert_compose_text(mut s: AppState, text: str) {
+    if text.is_empty() { return }
+    let caret = clamped_compose_caret(s)
+    replace_compose_range(mut s, caret, caret, text)
+}
+
+priv fn compose_key(mut s: AppState, key: ui.KeyIn) {
+    let caret = clamped_compose_caret(s)
+    match key {
+        .Space => insert_compose_text(mut s, " ")
+        .Enter => insert_compose_text(mut s, "\n")
+        .Backspace => {
+            if caret > 0u64 {
+                let start = s.compose_body.floor_char_boundary(caret - 1u64)
+                replace_compose_range(mut s, start, caret, "")
+            }
+        }
+        .Delete => {
+            if caret < s.compose_body.len() {
+                let end = next_char_boundary(s.compose_body, caret)
+                replace_compose_range(mut s, caret, end, "")
+            }
+        }
+        .Left => s.compose_caret = if caret == 0u64 { 0u64 } else { s.compose_body.floor_char_boundary(caret - 1u64) }
+        .Right => s.compose_caret = next_char_boundary(s.compose_body, caret)
+        .Home => s.compose_caret = 0u64
+        .End => s.compose_caret = s.compose_body.len()
+        _ => ()
+    }
+}
+
+priv fn compose_display_text(s: AppState) -> str {
+    if s.compose_body.is_empty() { return "▏" }
+    let caret = clamped_compose_caret(s)
+    let shown = s.compose_body[0..caret].clone()
+    shown.push("▏")
+    shown.push(s.compose_body[caret..s.compose_body.len()])
+    shown
+}
+
 priv fn composer_validation(s: AppState) -> str {
-    if !validate_recipients(s.compose_to) { return "Add at least one recipient with an email address." }
-    if duplicate_recipient_count(s.compose_to) > 0u64 { return "Remove duplicate recipients before sending." }
+    if !validate_recipients(s.compose_to) { return "Add at least one valid recipient email address." }
+    if !optional_recipients_valid(s.compose_cc) || !optional_recipients_valid(s.compose_bcc) { return "Cc and Bcc recipients must be valid email addresses." }
+    if duplicate_recipient_count(all_composer_recipients(s)) > 0u64 { return "Remove duplicate recipients before sending." }
     if s.compose_body.trim().is_empty() { return "Write a message body before sending." }
     ""
 }
@@ -1063,7 +1290,9 @@ priv fn draw_composer_field(mut v: ui.View<Msg>, key: str, copy: ComposerFieldCo
         pad: ui.Insets.xy(10.0, 7.0),
     })
     v.row(key, ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-        v.text("label", copy.label, label_style)
+        v.col("label-wrap", ui.Box { w: .Fixed { pt: 48.0 } }) { mut v =>
+            v.text("label", copy.label, label_style)
+        }
         v.field("input", copy.placeholder, value,
             ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: field_style },
             msg)
@@ -1095,8 +1324,11 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 glyph_button(mut v, "close-composer", "Close composer", "×", p, false, false, .CloseComposer)
             }
             draw_composer_field(mut v, "to-row", ComposerFieldCopy { label: "To", placeholder: "recipient@example.com" }, s.compose_to, p, |move text| .SetComposeTo(move text))
+            draw_recipient_chips(mut v, "to-chips", s.compose_to, p)
             draw_composer_field(mut v, "cc-row", ComposerFieldCopy { label: "Cc", placeholder: "Optional" }, s.compose_cc, p, |move text| .SetComposeCc(move text))
+            draw_recipient_chips(mut v, "cc-chips", s.compose_cc, p)
             draw_composer_field(mut v, "bcc-row", ComposerFieldCopy { label: "Bcc", placeholder: "Optional" }, s.compose_bcc, p, |move text| .SetComposeBcc(move text))
+            draw_recipient_chips(mut v, "bcc-chips", s.compose_bcc, p)
             draw_composer_field(mut v, "subject-row", ComposerFieldCopy { label: "Subject", placeholder: "Subject" }, s.compose_subject, p, |move text| .SetComposeSubject(move text))
             let body_label = v.style(ui.Style { color: .Some(p.subtle), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
             v.text("body-label", "Message", body_label)
@@ -1111,9 +1343,30 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 corners: .Squircle,
                 pad: ui.Insets.all(10.0),
             })
-            v.field("compose-body", "Write a demo message…", s.compose_body,
-                ui.FieldSpec { w: .Fill, h: .Fill, style: body_style },
-                |move text| .SetComposeBody(move text))
+            v.col("compose-body-editor", ui.Box { w: .Fill, h: .Fill, min_h: 150.0, style: body_style }) { mut v =>
+                v.describe_label("Multiline message body editor. Text input, Enter for a new line, arrows, Home, End, Backspace, and Delete are supported in the demo editor.")
+                v.scroll("compose-body-scroll", ui.Box { h: .Fill }) { mut v =>
+                    if s.compose_body.is_empty() {
+                        v.text_box("compose-body-placeholder", "Write a demo message…", .Fill, .Hug, v.style(muted_style(p, 13.0)))
+                    } else {
+                        v.text_box("compose-body-text", compose_display_text(s), .Fill, .Hug, v.style(text_style(p, 13.0, ui.FACE_REGULAR)))
+                    }
+                }
+            }
+            v.on_click(Msg.ComposerFocus)
+            v.on_input(|move e| {
+                match e.kind {
+                    .Down { .. } => .Send(Msg.ComposerFocus)
+                    .Text { text } => .Send(Msg.ComposerText(move text))
+                    .Key { key, .. } => {
+                        match key {
+                            .Space | .Enter | .Backspace | .Delete | .Left | .Right | .Home | .End => .Send(Msg.ComposerKey(key))
+                            _ => .Pass
+                        }
+                    }
+                    _ => .Pass
+                }
+            })
             v.row("attachment-row", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
                 text_button(mut v, "add-attachment", "+ Synthetic attachment", p, false, false, false, .AddComposeAttachment)
                 v.text("attachment-count", if s.compose_attachments.len() == 0u64 { "No attachments" } else { "${s.compose_attachments.len()} attached" }, quiet)
@@ -1123,6 +1376,14 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                     v.text("attachment-name", s.compose_attachments[i].filename.clone(), quiet)
                     v.space()
                     text_button(mut v, "remove-attachment", "Remove", p, false, true, false, .RemoveComposeAttachment(i))
+                }
+            }
+            if s.confirm_discard {
+                v.row("discard-confirm", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                    v.text("discard-copy", "Discard this unsent demo draft?", error)
+                    v.space()
+                    text_button(mut v, "cancel-discard", "Keep editing", p, false, false, false, .CancelDiscard)
+                    text_button(mut v, "confirm-discard", "Discard", p, false, true, false, .DiscardComposer)
                 }
             }
             let validation = composer_validation(s)
@@ -1179,6 +1440,7 @@ priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                     divider_h(mut v, "settings-div-1", p)
                     v.text("accounts", "Accounts and privacy", section)
                     v.text("account-copy", "Unified inbox is enabled. Gmail/IMAP fixtures are present for interaction design only; no OAuth flow, token, secret, or live mailbox is configured.", quiet)
+                    setting_row(mut v, "sync-state-row", "Demo sync state", sync_status_name(s.account.status), p, .CycleSyncState)
                     v.text("sync-copy", outgoing_summary(s), quiet)
                     divider_h(mut v, "settings-div-2", p)
                     v.text("shortcuts", "Keyboard shortcuts", section)
@@ -1216,7 +1478,7 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
             }
         }
-        v.text("sync-state", "Demo offline", quiet)
+        v.text("sync-state", "Demo · ${sync_status_name(s.account.status)}", quiet)
         glyph_button(mut v, "refresh", "Refresh demo data", "↻", p, false, false, .RefreshMock)
         glyph_button(mut v, "settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
     }
@@ -1493,7 +1755,8 @@ priv fn clear_composer(mut s: AppState) {
     s.compose_attachments.clear()
     s.compose_validation = ""
     s.editing_draft = ""
-    s.send_in_progress = false
+    s.compose_caret = 0u64
+    s.confirm_discard = false
     s.composer_open = false
 }
 
@@ -1512,19 +1775,55 @@ priv fn send_compose(mut s: AppState) {
     }
     s.send_in_progress = true
     let n = s.outgoing.len() + 1u64
+    let operation_id = "out-${n}"
     let thread_id = update_compose_target(mut s, .Sent)
     let message_id = message_id_for_thread(s, thread_id)
     s.outgoing.push(OutgoingOperation {
-        id: "out-${n}",
+        id: operation_id.clone(),
         account_id: s.account.id.clone(),
         message_id,
-        state: .Sent,
+        state: .Queued,
         created_at: 1767060000u64 + n,
     })
+    s.pending_send_id = operation_id
     s.selected_thread = thread_id
     s.selected_label = label_index_by_kind(s.labels, .Sent)
-    s.notice = "Demo message queued and marked sent locally"
+    s.notice = "Demo message queued locally; no network send is performed"
     clear_composer(mut s)
+}
+
+/// Complete a queued demo send exactly once. Replayed completion is a no-op,
+/// which gives the local outbox idempotent semantics without claiming delivery.
+priv fn finish_send(mut s: AppState, operation_id: str) {
+    let found = false
+    let already_done = false
+    for i in 0..s.outgoing.len() {
+        if s.outgoing[i].id == operation_id {
+            found = true
+            if s.outgoing[i].state is .Queued {
+                s.outgoing[i].state = .Sent
+            } else {
+                already_done = true
+            }
+        }
+    }
+    if !found { return }
+    if s.pending_send_id == operation_id {
+        s.pending_send_id = ""
+        s.send_in_progress = false
+    }
+    if !already_done {
+        s.notice = "Demo send completed locally; nothing left this device"
+    }
+}
+
+priv fn request_close_composer(mut s: AppState) {
+    if composer_dirty(s) && !s.confirm_discard {
+        s.confirm_discard = true
+    } else if !composer_dirty(s) {
+        s.composer_open = false
+        s.confirm_discard = false
+    }
 }
 
 priv fn save_compose_draft(mut s: AppState) {
@@ -1547,6 +1846,8 @@ priv fn edit_selected_draft(mut s: AppState) {
     s.compose_attachments = message.attachments.clone()
     s.editing_draft = message.thread_id.clone()
     s.composer_mode = .New
+    s.compose_caret = s.compose_body.len()
+    s.confirm_discard = false
     s.composer_open = true
 }
 
@@ -1560,6 +1861,8 @@ priv fn prepare_reply(mut s: AppState, all: bool) {
     s.compose_attachments.clear()
     s.editing_draft = ""
     s.composer_mode = if all { .ReplyAll } else { .Reply }
+    s.compose_caret = s.compose_body.len()
+    s.confirm_discard = false
     s.composer_open = true
 }
 
@@ -1573,6 +1876,8 @@ priv fn prepare_forward(mut s: AppState) {
     s.compose_attachments = message.attachments.clone()
     s.editing_draft = ""
     s.composer_mode = .Forward
+    s.compose_caret = s.compose_body.len()
+    s.confirm_discard = false
     s.composer_open = true
 }
 
@@ -1580,7 +1885,7 @@ priv fn close_or_escape(mut s: AppState) {
     if s.settings_open {
         s.settings_open = false
     } else if s.composer_open {
-        s.composer_open = false
+        request_close_composer(mut s)
     } else if s.thread_open {
         s.thread_open = false
     }
@@ -1588,16 +1893,17 @@ priv fn close_or_escape(mut s: AppState) {
 
 priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg {
-        .SelectLabel(i) => { s.selected_label = i; ensure_selection_visible(mut s) }
+        .SelectLabel(i) => { s.selected_label = i; s.list_page = 0u64; ensure_selection_visible(mut s) }
         .SelectThread(id) => { s.selected_thread = id.clone(); s.thread_open = true }
         .ToggleThreadCheck(id) => toggle_thread_check(mut s, id.clone())
-        .SelectUnified => { s.unified_inbox = true; ensure_selection_visible(mut s) }
-        .SelectAccount(i) => { s.selected_account = i; s.unified_inbox = false; ensure_selection_visible(mut s) }
+        .SelectUnified => { s.unified_inbox = true; s.list_page = 0u64; ensure_selection_visible(mut s) }
+        .SelectAccount(i) => { s.selected_account = i; s.unified_inbox = false; s.list_page = 0u64; if i < s.accounts.len() { s.account = s.accounts[i].clone() }; ensure_selection_visible(mut s) }
         .ToggleSidebar => s.sidebar_collapsed = !s.sidebar_collapsed
         .ToggleMailboxes => s.mailboxes_expanded = !s.mailboxes_expanded
         .ToggleLabels => s.labels_expanded = !s.labels_expanded
-        .ToggleUnreadOnly => s.unread_only = !s.unread_only
+        .ToggleUnreadOnly => { s.unread_only = !s.unread_only; s.list_page = 0u64 }
         .CycleSortMode => {
+            s.list_page = 0u64
             s.sort_mode = match s.sort_mode {
                 .Newest => .Oldest
                 .Oldest => .Priority
@@ -1611,14 +1917,19 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .Reply => prepare_reply(mut s, false)
         .ReplyAll => prepare_reply(mut s, true)
         .Forward => prepare_forward(mut s)
-        .CloseComposer => s.composer_open = false
-        .SetSearch(text) => { s.search = text.clone(); ensure_selection_visible(mut s) }
-        .ClearSearch => { s.search = ""; ensure_selection_visible(mut s) }
+        .CloseComposer => request_close_composer(mut s)
+        .DiscardComposer => clear_composer(mut s)
+        .CancelDiscard => s.confirm_discard = false
+        .SetSearch(text) => { s.search = text.clone(); s.list_page = 0u64; ensure_selection_visible(mut s) }
+        .ClearSearch => { s.search = ""; s.list_page = 0u64; ensure_selection_visible(mut s) }
         .SetComposeTo(text) => s.compose_to = text.clone()
         .SetComposeCc(text) => s.compose_cc = text.clone()
         .SetComposeBcc(text) => s.compose_bcc = text.clone()
         .SetComposeSubject(text) => s.compose_subject = text.clone()
-        .SetComposeBody(text) => s.compose_body = text.clone()
+        .SetComposeBody(text) => { s.compose_body = text.clone(); s.compose_caret = s.compose_body.len(); s.confirm_discard = false }
+        .ComposerFocus => s.compose_caret = clamped_compose_caret(s)
+        .ComposerText(text) => insert_compose_text(mut s, text)
+        .ComposerKey(key) => compose_key(mut s, key)
         .AddComposeAttachment => {
             let n = s.compose_attachments.len() + 1u64
             s.compose_attachments.push(Attachment {
@@ -1637,11 +1948,24 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                 s.compose_attachments = next
             }
         }
-        .SendCompose => send_compose(mut s)
+        .SendCompose => {
+            send_compose(mut s)
+            if !s.pending_send_id.is_empty() {
+                let operation_id = s.pending_send_id.clone()
+                cmds.after(std.time.millis(650), .FinishSend(move operation_id))
+            }
+        }
+        .FinishSend(operation_id) => finish_send(mut s, operation_id)
         .SaveDraft => save_compose_draft(mut s)
         .EditDraft => edit_selected_draft(mut s)
         .SelectNext => select_boundary(mut s, true)
         .SelectPrevious => select_boundary(mut s, false)
+        .NextListPage => {
+            let total = visible_threads(s).len()
+            let max_page = if total == 0u64 { 0u64 } else { (total - 1u64) / THREAD_PAGE_SIZE }
+            if s.list_page < max_page { s.list_page += 1u64 }
+        }
+        .PreviousListPage => if s.list_page > 0u64 { s.list_page -= 1u64 }
         .ToggleStar => toggle_selected_star(mut s)
         .MarkRead => mark_selected_read(mut s)
         .Archive => archive_selected(mut s)
@@ -1651,7 +1975,25 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .BulkStar => bulk_apply(mut s, .None, .None, .Some(true), "Starred selected conversations")
         .BulkTrash => bulk_apply(mut s, .Some(.Trash), .None, .None, "Moved selected conversations to trash")
         .UndoBulk => undo_bulk(mut s)
-        .RefreshMock => s.notice = "Demo data is already current"
+        .RefreshMock => {
+            set_selected_sync_status(mut s, .Syncing)
+            s.notice = "Refreshing deterministic demo data"
+            cmds.after(std.time.millis(450), .FinishRefresh)
+        }
+        .FinishRefresh => {
+            set_selected_sync_status(mut s, .Ready)
+            s.notice = "Demo refresh completed locally"
+        }
+        .CycleSyncState => {
+            let next: SyncStatus = match s.account.status {
+                .Ready => .Syncing
+                .Syncing => .Offline
+                .Offline => .Failed
+                .Failed => .AuthRequired
+                .AuthRequired => .Ready
+            }
+            set_selected_sync_status(mut s, next)
+        }
         .CycleTheme => {
             s.theme_mode = match s.theme_mode {
                 .System => .Light

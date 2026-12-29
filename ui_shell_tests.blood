@@ -63,3 +63,277 @@ test "sent outgoing operations remain visible in account diagnostics" {
     })
     assert outgoing_summary(s) == "1 outgoing sent"
 }
+
+test "custom user labels project only threads carrying that label" {
+    let s = AppState.mock()
+    s.selected_label = 7u64
+    let product = visible_threads(s)
+    assert product.len() == 2u64
+    assert thread_id_in(product, "thr-001")
+    assert thread_id_in(product, "thr-005")
+    s.selected_label = 8u64
+    let operations = visible_threads(s)
+    assert operations.len() == 2u64
+    assert thread_id_in(operations, "thr-002")
+    assert thread_id_in(operations, "thr-004")
+}
+
+test "unread filter hides read conversations without changing selection state" {
+    let s = AppState.mock()
+    s.unread_only = true
+    let unread = visible_threads(s)
+    assert unread.len() == 3u64
+    for thread in unread {
+        assert thread.unread_count > 0u64
+    }
+    assert s.selected_thread == "thr-001"
+}
+
+test "starring is independent of read state and selection" {
+    let s = AppState.mock()
+    assert s.selected_thread == "thr-001"
+    mark_selected_read(mut s)
+    toggle_selected_star(mut s)
+    let ix = thread_index(s.threads, "thr-001")
+    assert s.threads[ix].unread_count == 0u64
+    assert !s.threads[ix].starred
+    assert s.selected_thread == "thr-001"
+    toggle_selected_star(mut s)
+    assert s.threads[ix].starred
+}
+
+test "sort modes reorder newest oldest and priority deterministically" {
+    let s = AppState.mock()
+    let newest = visible_threads(s)
+    assert newest[0].id == "thr-001"
+    let oldest = sort_visible_threads(newest.clone(), .Oldest)
+    assert oldest[0].updated_at <= oldest[1].updated_at
+    let priority = sort_visible_threads(newest, .Priority)
+    assert priority[0].starred
+    assert priority[0].unread_count > 0u64
+}
+
+test "scaled fixture generation covers ten hundred thousand and ten thousand rows" {
+    assert scaled_threads(10u64).len() == 10u64
+    assert scaled_threads(100u64).len() == 100u64
+    assert scaled_threads(1000u64).len() == 1000u64
+    assert scaled_threads(10000u64).len() == 10000u64
+    let scaled = scaled_threads(1000u64)
+    assert scaled[0].id == "scale-thr-0"
+    assert scaled[999].id == "scale-thr-999"
+}
+
+test "pagination caps large lists to one hundred rows per page" {
+    let s = AppState.mock()
+    s.threads = scaled_threads(250u64)
+    for i in 0..s.threads.len() {
+        s.threads[i].mailbox = .Inbox
+        s.threads[i].custom_labels.clear()
+    }
+    let all = visible_threads(s)
+    assert all.len() == 250u64
+    let first = visible_thread_page(all.clone(), 0u64)
+    assert first.rows.len() == THREAD_PAGE_SIZE
+    assert first.pages == 3u64
+    let last = visible_thread_page(all, 2u64)
+    assert last.rows.len() == 50u64
+}
+
+test "recipient validation accepts lists and rejects malformed addresses" {
+    assert validate_recipients("mina@example.com")
+    assert validate_recipients("mina@example.com, noah@example.net")
+    assert validate_recipients("mina@example.com; noah@example.net")
+    assert !validate_recipients("mina")
+    assert !validate_recipients("mina@localhost")
+    assert !validate_recipients("mina example@example.com")
+}
+
+test "duplicate recipient detection covers cc and bcc as one recipient set" {
+    assert duplicate_recipient_count("mina@example.com,mina@example.com") == 1u64
+    let s = AppState.mock()
+    s.compose_to = "mina@example.com"
+    s.compose_cc = "noah@example.net"
+    s.compose_bcc = "mina@example.com"
+    assert duplicate_recipient_count(all_composer_recipients(s)) == 1u64
+    assert composer_validation(s).contains("duplicate")
+}
+
+test "composer validation accepts valid optional recipients and requires a body" {
+    let s = AppState.mock()
+    s.compose_to = "mina@example.com"
+    s.compose_cc = "noah@example.net"
+    s.compose_body = "A local demo body"
+    assert composer_validation(s).is_empty()
+    s.compose_bcc = "broken"
+    assert composer_validation(s).contains("Cc and Bcc")
+}
+
+test "multiline composer insertion supports newline and unicode text" {
+    let s = AppState.mock()
+    insert_compose_text(mut s, "Hello")
+    insert_compose_text(mut s, "\n")
+    insert_compose_text(mut s, "Привет")
+    assert s.compose_body == "Hello\nПривет"
+    assert s.compose_caret == s.compose_body.len()
+    assert compose_display_text(s).contains("▏")
+}
+
+test "multiline composer editing removes whole utf8 characters" {
+    let s = AppState.mock()
+    insert_compose_text(mut s, "Привет")
+    compose_key(mut s, .Left)
+    compose_key(mut s, .Backspace)
+    assert s.compose_body == "Привт"
+    compose_key(mut s, .Right)
+    compose_key(mut s, .Backspace)
+    assert s.compose_body == "Прив"
+}
+
+test "reply and reply all prefill recipients subject and quoted body" {
+    let s = AppState.mock()
+    prepare_reply(mut s, false)
+    assert s.compose_to == "mina@anomaly.example"
+    assert s.compose_cc.is_empty()
+    assert s.compose_subject.starts_with("Re: ")
+    assert s.compose_body.contains("Original demo message")
+    assert s.compose_caret == s.compose_body.len()
+    prepare_reply(mut s, true)
+    assert !s.compose_cc.is_empty()
+}
+
+test "forward prefill carries subject body and synthetic attachments" {
+    let s = AppState.mock()
+    s.selected_thread = "thr-002"
+    prepare_forward(mut s)
+    assert s.compose_subject.starts_with("Fwd: ")
+    assert s.compose_body.contains("Forwarded demo message")
+    assert s.compose_attachments.len() == 1u64
+    assert s.compose_to.is_empty()
+}
+
+test "queued demo send completes exactly once and completion is idempotent" {
+    let s = AppState.mock()
+    s.compose_to = "mina@example.com"
+    s.compose_body = "Queued local demo"
+    send_compose(mut s)
+    assert s.outgoing.len() == 1u64
+    assert s.outgoing[0].state is .Queued
+    assert s.send_in_progress
+    finish_send(mut s, "out-1")
+    assert s.outgoing[0].state is .Sent
+    assert !s.send_in_progress
+    finish_send(mut s, "out-1")
+    assert s.outgoing.len() == 1u64
+    assert s.outgoing[0].state is .Sent
+}
+
+test "double send is blocked while the first queued operation is active" {
+    let s = AppState.mock()
+    s.compose_to = "mina@example.com"
+    s.compose_body = "First"
+    send_compose(mut s)
+    s.composer_open = true
+    s.compose_to = "noah@example.net"
+    s.compose_body = "Second"
+    send_compose(mut s)
+    assert s.outgoing.len() == 1u64
+}
+
+test "dirty composer close requires confirmation and discard clears the draft" {
+    let s = AppState.mock()
+    s.composer_open = true
+    s.compose_body = "Unsent"
+    request_close_composer(mut s)
+    assert s.composer_open
+    assert s.confirm_discard
+    clear_composer(mut s)
+    assert !s.composer_open
+    assert s.compose_body.is_empty()
+    s.composer_open = true
+    request_close_composer(mut s)
+    assert !s.composer_open
+    assert !s.confirm_discard
+}
+
+test "bulk archive is undoable across threads and messages" {
+    let s = AppState.mock()
+    toggle_thread_check(mut s, "thr-001")
+    toggle_thread_check(mut s, "thr-002")
+    bulk_apply(mut s, .Some(.Archive), .Some(true), .None, "Archive test")
+    assert s.threads[thread_index(s.threads, "thr-001")].mailbox is .Archive
+    assert s.threads[thread_index(s.threads, "thr-002")].mailbox is .Archive
+    assert s.undo_available
+    undo_bulk(mut s)
+    assert s.threads[thread_index(s.threads, "thr-001")].mailbox is .Inbox
+    assert s.threads[thread_index(s.threads, "thr-002")].mailbox is .Inbox
+}
+
+test "bulk star and read operations are undoable" {
+    let s = AppState.mock()
+    toggle_thread_check(mut s, "thr-001")
+    bulk_apply(mut s, .None, .Some(true), .Some(false), "Bulk state test")
+    let ix = thread_index(s.threads, "thr-001")
+    assert s.threads[ix].unread_count == 0u64
+    assert !s.threads[ix].starred
+    undo_bulk(mut s)
+    assert s.threads[ix].unread_count == 1u64
+    assert s.threads[ix].starred
+}
+
+test "thread multiselect toggles membership without duplicates" {
+    let s = AppState.mock()
+    toggle_thread_check(mut s, "thr-001")
+    toggle_thread_check(mut s, "thr-001")
+    assert s.checked_threads.len() == 0u64
+    toggle_thread_check(mut s, "thr-001")
+    toggle_thread_check(mut s, "thr-002")
+    assert s.checked_threads.len() == 2u64
+}
+
+test "list width clamps to the designed resizable range" {
+    assert clamp_list_width(100.0) == 320.0
+    assert clamp_list_width(396.0) == 396.0
+    assert clamp_list_width(900.0) == 480.0
+}
+
+test "light and dark palettes provide distinct surfaces and density changes metrics" {
+    let light = palette_for(.Light)
+    let dark = palette_for(.Dark)
+    assert light.bg != dark.bg
+    assert light.text != dark.text
+    assert light.border != dark.border
+    let s = AppState.mock()
+    assert row_pad(s) == 10.0
+    s.density = .Compact
+    assert row_pad(s) == 7.0
+    assert list_font(s) == 12.0
+}
+
+test "search includes attachment filenames and zero-result state is empty" {
+    let s = AppState.mock()
+    s.search = "sync-plan.pdf"
+    let visible = visible_threads(s)
+    assert visible.len() == 1u64
+    assert visible[0].id == "thr-002"
+    s.search = "definitely-not-in-any-fixture"
+    assert visible_threads(s).len() == 0u64
+}
+
+test "date grouping exposes today yesterday and older buckets" {
+    assert date_group(1767051600u64) == 0u64
+    assert date_group(1767044400u64) == 1u64
+    assert date_group(1767040800u64) == 2u64
+    assert date_group_name(0u64) == "Today"
+    assert date_group_name(1u64) == "Yesterday"
+    assert date_group_name(2u64) == "Older"
+}
+
+test "unified inbox includes all accounts while per-account selection filters" {
+    let s = AppState.mock()
+    assert visible_threads(s).len() == 5u64
+    s.unified_inbox = false
+    s.selected_account = 0u64
+    assert visible_threads(s).len() == 5u64
+    s.selected_account = 1u64
+    assert visible_threads(s).len() == 0u64
+}
