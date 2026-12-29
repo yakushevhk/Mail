@@ -123,7 +123,7 @@ pub struct AppState {
 pub enum ThemeMode { System, Light, Dark }
 
 @derive(Copy, Eq, Show)
-pub enum DensityMode { Comfortable, Compact }
+pub enum DensityMode { Comfortable, Compact, Roomy }
 
 @derive(Copy, Eq, Show)
 pub enum SortMode { Newest, Oldest, Priority }
@@ -224,6 +224,7 @@ priv fn density_name(density: DensityMode) -> str {
     match density {
         .Comfortable => "Comfortable"
         .Compact => "Compact"
+        .Roomy => "Roomy"
     }
 }
 
@@ -287,6 +288,7 @@ priv fn row_pad(s: AppState) -> f32 {
     match s.density {
         .Comfortable => 10.0
         .Compact => 7.0
+        .Roomy => 12.0
     }
 }
 
@@ -294,6 +296,7 @@ priv fn list_font(s: AppState) -> f32 {
     match s.density {
         .Comfortable => 13.0
         .Compact => 12.0
+        .Roomy => 14.0
     }
 }
 
@@ -301,6 +304,7 @@ priv fn reader_font(s: AppState) -> f32 {
     match s.density {
         .Comfortable => 16.0
         .Compact => 15.0
+        .Roomy => 17.0
     }
 }
 
@@ -842,6 +846,100 @@ priv fn select_boundary(mut s: AppState, forward: bool) {
     s.thread_open = true
 }
 
+@derive(Copy)
+pub struct StoredPrefs {
+    pub theme_mode: ThemeMode
+    pub density: DensityMode
+    pub list_width: f32
+}
+
+pub fn prefs_encode(theme_mode: ThemeMode, density: DensityMode, list_width: f32) -> str {
+    let theme = match theme_mode { .System => "system", .Light => "light", .Dark => "dark" }
+    let density_text = match density { .Comfortable => "comfortable", .Compact => "compact", .Roomy => "roomy" }
+    "theme=${theme}
+density=${density_text}
+list_width=${list_width.to_u64()}
+"
+}
+
+priv fn parse_pref_u64(text: str) -> Option<u64> {
+    try {
+        .Some(std.num.parse_u64(text)?)
+    } catch {
+        std.Malformed { .. } => .None
+        std.Overflow { .. } => .None
+    }
+}
+
+pub fn prefs_decode(text: str) -> Option<StoredPrefs> {
+    let theme: Option<ThemeMode> = .None
+    let density: Option<DensityMode> = .None
+    let width: Option<u64> = .None
+    for line in text.lines() {
+        let parts = line.split("=")
+        if parts.len() == 2u64 {
+            let key = parts[0].trim()
+            let value = parts[1].trim()
+            if key == "theme" {
+                theme = match value {
+                    "system" => .Some(.System)
+                    "light" => .Some(.Light)
+                    "dark" => .Some(.Dark)
+                    _ => .None
+                }
+            }
+            if key == "density" {
+                density = match value {
+                    "comfortable" => .Some(.Comfortable)
+                    "compact" => .Some(.Compact)
+                    "roomy" => .Some(.Roomy)
+                    _ => .None
+                }
+            }
+            if key == "list_width" {
+                width = parse_pref_u64(value)
+            }
+        }
+    }
+    if theme is .None || density is .None || width is .None { return .None }
+    .Some(StoredPrefs {
+        theme_mode: theme?,
+        density: density?,
+        list_width: clamp_list_width(width?.to_f32()),
+    })
+}
+
+priv fn prefs_path() -> str needs { std.sys.Env } {
+    if std.sys.Env.var("BLOODMAIL_CONFIG") is .Some(path) { return path }
+    if std.sys.Env.var("HOME") is .Some(home) { return std.path.join(home, ".bloodmail.prefs") }
+    if std.sys.Env.var("USERPROFILE") is .Some(home) { return std.path.join(home, ".bloodmail.prefs") }
+    ".bloodmail.prefs"
+}
+
+priv fn load_preferences(mut s: AppState) -> bool needs { std.sys.Fs, std.sys.Env } {
+    try {
+        let text = std.sys.Fs.read_text(prefs_path())?
+        if prefs_decode(text) is .Some(prefs) {
+            s.theme_mode = prefs.theme_mode
+            s.density = prefs.density
+            s.list_width = prefs.list_width
+        }
+        true
+    } catch {
+        std.sys.IoError { .. } => false
+        std.Malformed { .. } => false
+    }
+}
+
+priv fn save_preferences(s: AppState) -> bool needs { std.sys.Fs, std.sys.Env } {
+    try {
+        std.sys.write_text(prefs_path(), prefs_encode(s.theme_mode, s.density, s.list_width))?
+        true
+    } catch {
+        std.sys.IoError { .. } => false
+    }
+}
+
 priv fn avatar_color_index(name: str) -> u64 {
     let sum = 0u64
     for c in name.chars() {
@@ -944,7 +1042,7 @@ priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s
     h = stamp_mix(h, if selected { 1u64 } else { 0u64 })
     h = stamp_mix(h, if checked { 1u64 } else { 0u64 })
     h = stamp_mix(h, if p.dark { 1u64 } else { 0u64 })
-    stamp_mix(h, match s.density { .Compact => 1u64, .Comfortable => 2u64 })
+    stamp_mix(h, match s.density { .Compact => 1u64, .Comfortable => 2u64, .Roomy => 3u64 })
 }
 
 priv fn draw_grouped_threads(visible: Vec<ThreadSummary>, group: u64, s: AppState, p: Palette, mut v: ui.View<Msg>) {
@@ -1139,15 +1237,31 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                     if compact {
                         glyph_button(mut v, "back-list", "Back to list", "←", p, false, false, .BackToList)
                     }
-                    text_button(mut v, "reply", "Reply", p, false, false, false, .Reply)
-                    text_button(mut v, "reply-all", "Reply all", p, false, false, false, .ReplyAll)
-                    text_button(mut v, "forward", "Forward", p, false, false, false, .Forward)
+                    let dense_toolbar = v.width() < 1500.0
+                    if dense_toolbar {
+                        glyph_button(mut v, "reply", "Reply", "↩", p, false, false, .Reply)
+                        glyph_button(mut v, "reply-all", "Reply all", "⇇", p, false, false, .ReplyAll)
+                        glyph_button(mut v, "forward", "Forward", "↪", p, false, false, .Forward)
+                    } else {
+                        text_button(mut v, "reply", "Reply", p, false, false, false, .Reply)
+                        text_button(mut v, "reply-all", "Reply all", p, false, false, false, .ReplyAll)
+                        text_button(mut v, "forward", "Forward", p, false, false, false, .Forward)
+                    }
                     if capabilities_for(s.account.provider).labels || capabilities_for(s.account.provider).folders {
-                        text_button(mut v, "archive-message", "Archive", p, false, false, false, .Archive)
+                        if dense_toolbar {
+                            glyph_button(mut v, "archive-message", "Archive", "▣", p, false, false, .Archive)
+                        } else {
+                            text_button(mut v, "archive-message", "Archive", p, false, false, false, .Archive)
+                        }
                     }
                     glyph_button(mut v, "star-message", if message.starred { "Unstar" } else { "Star" }, if message.starred { "★" } else { "☆" }, p, message.starred, false, .ToggleStar)
-                    text_button(mut v, "read-message", "Read", p, false, false, false, .MarkRead)
-                    text_button(mut v, "label-message", "Label", p, false, false, false, .ToggleProductLabel)
+                    if dense_toolbar {
+                        glyph_button(mut v, "read-message", "Mark read", "✓", p, false, false, .MarkRead)
+                        glyph_button(mut v, "label-message", "Apply Product label", "#", p, false, false, .ToggleProductLabel)
+                    } else {
+                        text_button(mut v, "read-message", "Read", p, false, false, false, .MarkRead)
+                        text_button(mut v, "label-message", "Label", p, false, false, false, .ToggleProductLabel)
+                    }
                     v.space()
                     glyph_button(mut v, "trash-message", "Move to trash", "×", p, false, true, .MoveToTrash)
                     glyph_button(mut v, "more-message", "More actions", "⋯", p, false, false, .OpenSettings)
@@ -2115,7 +2229,7 @@ priv fn close_or_escape(mut s: AppState) {
     }
 }
 
-priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { std.sys.Fs, std.sys.Env } {
     match msg {
         .SelectLabel(i) => { s.selected_label = i; s.list_page = 0u64; ensure_selection_visible(mut s) }
         .SelectThread(id) => { s.selected_thread = id.clone(); s.thread_open = true }
@@ -2243,8 +2357,16 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                 .Light => .Dark
                 .Dark => .System
             }
+            save_preferences(s)
         }
-        .CycleDensity => s.density = if s.density is .Comfortable { .Compact } else { .Comfortable }
+        .CycleDensity => {
+            s.density = match s.density {
+                .Comfortable => .Compact
+                .Compact => .Roomy
+                .Roomy => .Comfortable
+            }
+            save_preferences(s)
+        }
         .OpenSettings => s.settings_open = true
         .CloseSettings => s.settings_open = false
         .EscapePressed => close_or_escape(mut s)
@@ -2255,7 +2377,9 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
 
 /// Launch the native desktop shell against the deterministic mock provider.
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
-        ui.run("BloodMail", 1280.0, 820.0, AppState.mock(), draw, on)
+    provide { std.sys.Host, ui.WindowHost } {
+        let initial = AppState.mock()
+        load_preferences(mut initial)
+        ui.run("BloodMail", 1280.0, 820.0, initial, draw, on)
     }
 }

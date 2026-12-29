@@ -403,3 +403,22 @@ test "thread row memo stamps cover visual state changes" {
     edited.snippet = "changed snippet"
     assert base != thread_row_stamp(edited, false, false, s, palette_for(.Dark))
 }
+
+test "stored preferences encode and decode theme density and clamped split width" {
+    let encoded = prefs_encode(.Light, .Roomy, 388.0)
+    assert encoded.contains("theme=light")
+    assert encoded.contains("density=roomy")
+    let decoded = prefs_decode(encoded)
+    assert decoded is .Some
+    if decoded is .Some(prefs) {
+        assert prefs.theme_mode == .Light
+        assert prefs.density == .Roomy
+        assert prefs.list_width == 388.0
+    }
+    assert prefs_decode("theme=unknown") is .None
+    if prefs_decode("theme=dark\ndensity=compact\nlist_width=999\n") is .Some(clamped) {
+        assert clamped.list_width == 480.0
+    } else {
+        assert false
+    }
+}
