@@ -2565,6 +2565,7 @@ priv fn import_mime_fixture(mut s: AppState) needs { std.sys.Fs, std.sys.Env } {
     s.selected_label = 0u64
     s.selected_thread = thread_id
     rebuild_thread_vlist(mut s, false)
+    scroll_selected_into_view(mut s)
     s.notice = if imported.warnings.len() == 0u64 { "Imported local MIME fixture offline" } else { "Imported MIME fixture with ${imported.warnings.len()} safety warnings" }
     s.undo_available = false
 }
