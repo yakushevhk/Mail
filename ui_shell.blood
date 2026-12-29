@@ -12,6 +12,8 @@ pub enum Msg {
     SetComposeSubject(str)
     SetComposeBody(str)
     SendCompose
+    SaveDraft
+    EditDraft
     SelectNext
     SelectPrevious
     ToggleStar
@@ -34,6 +36,7 @@ pub struct AppState {
     pub compose_to: str = ""
     pub compose_subject: str = ""
     pub compose_body: str = ""
+    pub editing_draft: str = ""
 }
 
 pub fn AppState.mock() -> AppState {
@@ -299,6 +302,9 @@ priv fn draw_reading_pane(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
             v.row("message-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
                 ui.kit.button(mut v, "mark-read", "Mark read", ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 9.0, fill: false }, .Dark, .MarkRead)
                 ui.kit.button(mut v, "star", if message.starred { "Starred" } else { "Star" }, ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 9.0, fill: false }, .Dark, .ToggleStar)
+                if message.mailbox is .Drafts {
+                    ui.kit.button(mut v, "edit-draft", "Edit draft", ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 9.0, fill: false }, .Dark, .EditDraft)
+                }
                 v.space()
                 if capabilities.labels || capabilities.folders {
                     ui.kit.button(mut v, "archive", "Archive", ui.kit.ButtonStyle { kind: .Ghost, size: .Md, radius: 9.0, fill: false }, .Dark, .Archive)
@@ -365,8 +371,9 @@ priv fn draw_composer(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
                 v.field("body-field", "Write a concise, thoughtful reply…", s.compose_body, ui.FieldSpec { w: .Fill, h: .Fixed(112.0), style: field_style }, |move text| .SetComposeBody(move text))
             }
             v.row("composer-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-                v.text("composer-note", "Drafts and attachments are planned in Milestone 2", quiet)
+                v.text("composer-note", "Attachments are planned in Milestone 2", quiet)
                 v.space()
+                ui.kit.button(mut v, "save-draft", "Save draft", ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 10.0, fill: false }, .Dark, .SaveDraft)
                 ui.kit.button(mut v, "send-compose", "Send", ui.kit.ButtonStyle { kind: .Primary, size: .Md, radius: 10.0, fill: false, disabled: s.compose_to.trim().is_empty() || s.compose_body.trim().is_empty() }, .Dark, .SendCompose)
             }
         }
@@ -518,11 +525,33 @@ priv fn select_boundary(mut s: AppState, forward: bool) {
     }
 }
 
-priv fn send_compose(mut s: AppState) {
-    if s.compose_to.trim().is_empty() || s.compose_body.trim().is_empty() { return }
+priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
+    let subject = if s.compose_subject.trim().is_empty() { "(No subject)" } else { s.compose_subject.clone() }
+    if !s.editing_draft.trim().is_empty() {
+        let ix = thread_index(s.threads, s.editing_draft)
+        if ix < s.threads.len() {
+            let thread_id = s.threads[ix].id.clone()
+            s.threads[ix].subject = subject.clone()
+            s.threads[ix].participants = s.compose_to.clone()
+            s.threads[ix].snippet = s.compose_body.clone()
+            s.threads[ix].mailbox = target
+            s.threads[ix].updated_at = 1767060000u64 + s.messages.len()
+            for i in 0..s.messages.len() {
+                if s.messages[i].thread_id == thread_id {
+                    s.messages[i].to = s.compose_to.clone()
+                    s.messages[i].subject = subject.clone()
+                    s.messages[i].snippet = s.compose_body.clone()
+                    s.messages[i].body_text = s.compose_body.clone()
+                    s.messages[i].mailbox = target
+                    s.messages[i].received_at = 1767060000u64 + s.messages.len()
+                }
+            }
+            s.threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
+            return thread_id
+        }
+    }
     let n = s.messages.len() + 1u64
     let thread_id = "thr-local-${n}"
-    let subject = if s.compose_subject.trim().is_empty() { "(No subject)" } else { s.compose_subject.clone() }
     let message = Message {
         id: "msg-local-${n}",
         thread_id: thread_id.clone(),
@@ -535,7 +564,7 @@ priv fn send_compose(mut s: AppState) {
         body_text: s.compose_body.clone(),
         received_at: 1767060000u64 + n,
         read: true,
-        mailbox: .Sent,
+        mailbox: target,
     }
     s.messages.push(message)
     s.threads.push(ThreadSummary {
@@ -546,23 +575,61 @@ priv fn send_compose(mut s: AppState) {
         snippet: s.compose_body.clone(),
         message_count: 1u64,
         unread_count: 0u64,
-        mailbox: .Sent,
+        mailbox: target,
         updated_at: 1767060000u64 + n,
     })
     s.threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
+    thread_id
+}
+
+priv fn clear_composer(mut s: AppState) {
+    s.compose_to = ""
+    s.compose_subject = ""
+    s.compose_body = ""
+    s.editing_draft = ""
+    s.composer_open = false
+}
+
+priv fn message_id_for_thread(s: AppState, thread_id: str) -> str {
+    for message in s.messages {
+        if message.thread_id == thread_id { return message.id.clone() }
+    }
+    ""
+}
+
+priv fn send_compose(mut s: AppState) {
+    if s.compose_to.trim().is_empty() || s.compose_body.trim().is_empty() { return }
+    let n = s.outgoing.len() + 1u64
+    let thread_id = update_compose_target(mut s, .Sent)
+    let message_id = message_id_for_thread(s, thread_id)
     s.outgoing.push(OutgoingOperation {
         id: "out-${n}",
         account_id: s.account.id.clone(),
-        message_id: "msg-local-${n}",
+        message_id,
         state: .Sent,
         created_at: 1767060000u64 + n,
     })
     s.selected_thread = thread_id
     s.selected_label = label_index_by_kind(s.labels, .Sent)
-    s.compose_to = ""
-    s.compose_subject = ""
-    s.compose_body = ""
-    s.composer_open = false
+    clear_composer(mut s)
+}
+
+priv fn save_compose_draft(mut s: AppState) {
+    if s.compose_to.trim().is_empty() && s.compose_subject.trim().is_empty() && s.compose_body.trim().is_empty() { return }
+    let thread_id = update_compose_target(mut s, .Drafts)
+    s.selected_thread = thread_id
+    s.selected_label = label_index_by_kind(s.labels, .Drafts)
+    clear_composer(mut s)
+}
+
+priv fn edit_selected_draft(mut s: AppState) {
+    let .Some(message) = selected_message(s) else { return }
+    if !(message.mailbox is .Drafts) { return }
+    s.compose_to = message.to.clone()
+    s.compose_subject = if message.subject == "(No subject)" { "" } else { message.subject.clone() }
+    s.compose_body = message.body_text.clone()
+    s.editing_draft = message.thread_id.clone()
+    s.composer_open = true
 }
 
 priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
@@ -576,6 +643,8 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .SetComposeSubject(text) => s.compose_subject = text.clone()
         .SetComposeBody(text) => s.compose_body = text.clone()
         .SendCompose => send_compose(mut s)
+        .SaveDraft => save_compose_draft(mut s)
+        .EditDraft => edit_selected_draft(mut s)
         .SelectNext => select_boundary(mut s, true)
         .SelectPrevious => select_boundary(mut s, false)
         .ToggleStar => toggle_selected_star(mut s)
