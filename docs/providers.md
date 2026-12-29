@@ -54,8 +54,9 @@ The mock provider is a first-class implementation, not a test hack. It enables:
 - offline development
 - reproducible regression tests
 - provider contract validation
+- scaled 10/100/1k/10k-thread fixtures with deterministic unread, starred, archive, sent, attachment, and custom-label distributions
 
-Mock data must exercise realistic edge cases: long subjects, missing avatars, multilingual bodies, nested replies, attachments, unread states, and sync failures.
+Mock data exercises realistic edge cases: long subjects, multilingual bodies, nested replies, attachments, unread states, sync failures, custom labels, and multiple accounts. It is not anonymized personal mail; it is synthetic by construction.
 
 ## Authentication boundary
 

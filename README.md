@@ -1,60 +1,100 @@
 # BloodMail
 
-**A fast, native, privacy-conscious desktop mail client written in [Blood](https://blood-lang.org/).**
+**A native desktop mail client written in [Blood](https://blood-lang.org/), designed for Gmail-class workflows without a webview.**
 
-BloodMail is being built as a polished Gmail-first mail client for macOS, Windows, and Linux. It pairs Blood's memory-safe, zero-GC runtime with a native desktop UI and a provider-oriented mail architecture designed for Gmail today and standards-based IMAP/SMTP next.
+BloodMail is a cross-platform mail client for Linux, macOS, and Windows. The current repository contains a polished native demo shell, a deterministic local mail model, a provider-oriented architecture, and an explicit safety gate around real account access.
 
-> **Status:** early architecture and application shell. Blood itself is pre-alpha; cryptography and TLS in the Blood ecosystem are explicitly unaudited upstream. Do not use this repository for production mail yet.
+> **Pre-alpha safety notice:** Blood's upstream cryptography and TLS are explicitly unaudited. Real Gmail/IMAP access, OAuth, tokens, and live sending are therefore disabled. This build uses deterministic synthetic mail only and must not be connected to a personal mailbox.
 
-![BloodMail inbox on Linux](assets/linux-inbox.png)
+![BloodMail dark inbox on Linux](assets/linux-inbox-dark.png)
 
-## Vision
+## Why BloodMail
 
-Modern desktop mail should feel instant, calm, and trustworthy. BloodMail is designed around three principles:
+Modern desktop mail should be fast, calm, keyboard-friendly, and transparent about where data goes. BloodMail explores that product shape in Blood:
 
-1. **Native speed** — a retained native UI, local-first data flow, and aggressive use of incremental sync.
-2. **Gmail without lock-in** — excellent Gmail support while keeping the provider boundary clean enough for generic IMAP/SMTP accounts.
-3. **Transparent engineering** — documented architecture, testable domain logic, no hidden telemetry, and explicit security limitations.
+- native rendering rather than Electron or an embedded browser
+- deterministic local-first application state
+- a provider boundary designed for Gmail first and IMAP/SMTP later
+- public documentation of security limits instead of premature “production-ready” claims
 
-## Planned experience
+## Current demo experience
 
-- Unified inbox across accounts
-- Gmail labels, categories, stars, archive, trash, snooze, and muting
-- Fast local search over synchronized metadata and bodies
-- Three-pane desktop layout optimized for keyboard and mouse
-- Rich composer with drafts, attachments, signatures, and undo history
-- Offline-first reading, queueing, and conflict-tolerant synchronization
-- Compact, comfortable, and wide layout density modes
-- Native light and dark themes
+The native shell already includes:
 
-## Platform support
+- unified inbox plus per-account filtering with scoped unread counts
+- Inbox, Starred, Sent, Drafts, Archive, Spam, Trash, Product, and Operations projections
+- collapsible sidebar sections and a compact icon rail
+- wide centered search over subject, participants, snippet, body, and attachment metadata
+- grouped thread list with unread state, stars, attachment counts, multiselect, bulk actions, undo, sorting, and an unread filter
+- deterministic 10/100/1k/10k-thread fixtures with 100-row pagination and memoized row rendering
+- resizable 320–480 pt thread-list split with local width persistence
+- compact narrow-window list/reader navigation with Back and Escape behavior
+- reader conversation cards, collapse/expand, reply/reply-all/forward, archive, star, read state, labels, and trash
+- safe synthetic attachment previews with explicit two-step demo download confirmation
+- composer recipient chips, validation, duplicate detection, attachments, multiline editing, drafts, autosave, recovery, and local queued demo sends
+- Light, Dark, and System theme modes; System honestly falls back to Dark because Blood 0.0.26 does not expose an OS theme query
+- Comfortable, Compact, and Roomy density modes
+- local preference persistence for theme, density, and split width
+- loading, offline, failed-auth, error, empty, and zero-result demo states
 
-| Platform | Current status | Notes |
-|---|---:|---|
-| Linux x86_64 | Development target | Blood native UI host under active upstream development |
-| macOS arm64 | Planned development target | Native UI support exists in Blood; validation pending |
-| Windows x86_64 | Planned experimental target | Blood Windows support is experimental upstream |
+## Screenshots
+
+All images are real native Linux window captures using synthetic fixtures; they are not mockups.
+
+| Light inbox | Conversation | Composer |
+|---|---|---|
+| ![Light inbox](assets/linux-inbox-light.png) | ![Thread conversation](assets/linux-thread-conversation.png) | ![Composer](assets/linux-composer.png) |
+
+| Attachment preview | Settings | Empty search |
+|---|---|---|
+| ![Attachment preview](assets/linux-attachment-preview.png) | ![Settings](assets/linux-settings.png) | ![Empty search](assets/linux-search-empty.png) |
+
+| Compact list | Compact reader | 1k fixture |
+|---|---|---|
+| ![Compact list](assets/linux-compact-list.png) | ![Compact reader](assets/linux-compact-reader.png) | ![1k fixture](assets/linux-fixture-1k.png) |
+
+| Unread filter | Draft recovery | Account scope |
+|---|---|---|
+| ![Unread filter](assets/linux-unread-filter.png) | ![Draft recovery](assets/linux-draft-recovery.png) | ![Account scope](assets/linux-account-scope.png) |
+
+| Compact notice toast | Multiline composer editing |
+|---|---|
+| ![Compact notice toast](assets/linux-notice-toast.png) | ![Multiline composer editing](assets/linux-composer-multiline.png) |
+
+## Redesign evidence
+
+| Before (`d4ad08d`) | After |
+|---|---|
+| ![Before: raw three-pane skeleton](assets/before-linux-inbox.png) | ![After: redesigned dark inbox](assets/linux-inbox-dark.png) |
+
+## Platform status
+
+| Platform | Status | Evidence |
+|---|---|---|
+| Linux x86_64 | Native demo validated | Live interaction matrix and screenshots in this repository |
+| macOS arm64 | Blood host exists upstream; BloodMail validation blocked | No macOS machine was available for this validation pass |
+| Windows x86_64 | Blood host is experimental upstream; BloodMail validation blocked | No Windows machine was available for this validation pass |
+
+Cross-compilation is not treated as runtime validation.
 
 ## Architecture
-
-BloodMail is intentionally split into small, testable layers:
 
 ```text
 ┌─────────────────────────────────────────────────────┐
 │ Native desktop UI                                   │
-│ three-pane shell, composer, command surface         │
+│ titlebar, sidebar, thread list, reader, composer    │
 ├─────────────────────────────────────────────────────┤
 │ Application state                                   │
-│ selection, navigation, sync status, drafts          │
+│ selection, filters, theme, density, drafts, outbox  │
 ├─────────────────────────────────────────────────────┤
 │ Mail domain                                         │
-│ messages, threads, labels, contacts, search, rules  │
+│ accounts, labels, threads, messages, attachments    │
 ├─────────────────────────────────────────────────────┤
 │ Provider boundary                                   │
-│ Gmail API, IMAP/SMTP, mock provider, capability map │
+│ mock provider, future Gmail/IMAP adapters           │
 ├─────────────────────────────────────────────────────┤
 │ Local persistence                                   │
-│ cache, indexes, credentials references, preferences │
+│ UI preferences now; cache/index/queue planned       │
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -64,38 +104,36 @@ Detailed documentation lives in [`docs/`](docs/):
 - [Provider integration strategy](docs/providers.md)
 - [Gmail integration setup](docs/gmail-setup.md)
 - [Security and privacy model](docs/security.md)
+- [Performance and benchmark evidence](docs/performance.md)
+- [Linux native validation matrix](docs/validation-linux.md)
 - [Development guide](docs/development.md)
 - [Roadmap](docs/roadmap.md)
 
 ## Development
 
-BloodMail uses Blood `0.0.26`. Linux native UI development requires Clang 19 or newer, `wgpu-native` v29, a Vulkan driver, and the Wayland/XCB/xkbcommon/FreeType/HarfBuzz/Fontconfig development packages documented in `docs/development.md`.
+BloodMail uses Blood `0.0.26`. Linux native UI development requires Clang 19 or newer, `wgpu-native` v29, Vulkan, and the native window/text dependencies documented in [`docs/development.md`](docs/development.md).
 
 ```sh
-# Install Blood using the official instructions at https://blood-lang.org/
-export PATH="$HOME/.local/blood:$PATH"
-
 # Validate the package
-blood check
-blood lint
-blood test
-
-# Run the desktop application
-blood run
-```
-
-On machines where `clang` is not the default compiler, point Blood at a supported binary:
-
-```sh
+BLOOD_CC=/usr/bin/clang-19 blood check
+BLOOD_CC=/usr/bin/clang-19 blood lint
 BLOOD_CC=/usr/bin/clang-19 blood test
-BLOOD_CC=/usr/bin/clang-19 blood run
+
+# Run reproducible local model/projection benchmarks
+BLOOD_CC=/usr/bin/clang-19 blood bench
+
+# Run the deterministic native demo
+BLOOD_CC=/usr/bin/clang-19 blood build -o bloodmail
+./bloodmail
 ```
 
-See [docs/development.md](docs/development.md) for complete setup instructions.
+The current validation snapshot is `56/56` automated tests, zero lint findings, seven benchmark entry points, and a 128-check native Linux interaction matrix plus focused post-fix regression passes. See [`docs/performance.md`](docs/performance.md) for exact measurements and limitations.
 
-## Contributing
+## Security boundary
 
-The project is not yet open for external feature contributions because the architecture is still moving quickly. Issues describing desired workflows, interaction details, and provider compatibility requirements are welcome.
+No real mailbox, OAuth token, user secret, personal fixture, external content fetch, or live send is used. “Send demo” operations are local deterministic state transitions and are labeled as such. Remote images and external attachment content are blocked by design in the demo.
+
+Do not use this repository for production mail until the security checklist in [`docs/security.md`](docs/security.md) is complete.
 
 ## License
 

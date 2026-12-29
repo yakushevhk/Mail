@@ -1912,7 +1912,7 @@ priv fn draw_notice(s: AppState, p: Palette, mut v: ui.View<Msg>) {
         shadow_alpha: 0.18,
     })
     v.col("notice-layer", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, style: v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets.all(18.0) }) }) { mut v =>
-        v.row("notice", ui.Box { style: st, align: .Center, gap: 8.0 }) { mut v =>
+        v.row("notice", ui.Box { w: .Hug, max_w: 680.0, style: st, align: .Center, gap: 8.0 }) { mut v =>
             v.text("notice-copy", s.notice, st)
             if s.undo_available {
                 text_button(mut v, "undo", "Undo", p, false, false, false, .UndoBulk)

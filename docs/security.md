@@ -1,27 +1,37 @@
 # Security and privacy model
 
-BloodMail handles highly sensitive personal data. Security and privacy requirements are part of the architecture, not a later hardening pass.
+BloodMail handles a category of data that is often highly sensitive. Security and privacy constraints are therefore part of the product architecture, not a later hardening pass.
 
-## Current upstream limitation
+## Current hard boundary
 
-Blood is in early pre-alpha. The upstream project explicitly states that cryptography and TLS are unaudited and must not be used in production. Because mail retrieval and sending require transport security, **BloodMail must not be used with real accounts yet**.
+Blood is in early pre-alpha. The upstream project explicitly warns that cryptography and TLS are unaudited. Because mail retrieval and sending require transport security, **real Gmail, IMAP, SMTP, OAuth, and personal mailbox access are disabled in this repository**.
 
-This limitation is intentional and prominent so experimentation does not become accidental production use.
+The active application uses deterministic synthetic fixtures only:
 
-## Privacy commitments
+- no real user mailbox
+- no OAuth authorization flow
+- no access token, refresh token, password, or application secret
+- no personal mail export
+- no live network send
+- no external image, URL, attachment, or remote content fetch
 
-Planned product commitments:
+“Send demo” operations are local state transitions. They are labeled as demo operations and do not claim delivery.
 
-- no advertising or analytics tracker bundle
-- no message-content telemetry
-- local cache controlled by the user
-- explicit account deletion and cache deletion
-- secrets isolated from ordinary application data
-- remote image loading controlled by privacy-aware policy
+## What the demo does store
 
-## Credential handling
+The only implemented persistent application file is a small local UI-preferences file containing:
 
-Access tokens, refresh tokens, and passwords must not be stored beside mail cache data.
+- theme preference
+- density preference
+- thread-list width
+
+It does not contain mail content, recipients, account identifiers, credentials, or provider state. `BLOODMAIL_CONFIG` can redirect this file for deterministic tests.
+
+Drafts and outgoing operations are currently in-memory deterministic demo state and do not survive process restart.
+
+## Credential handling target
+
+When real providers become possible, access tokens, refresh tokens, and passwords must not be stored beside ordinary cache data.
 
 Target backends:
 
@@ -29,32 +39,55 @@ Target backends:
 - Windows Credential Manager
 - Linux Secret Service / desktop keyring
 
-A development-only token path may exist, but it must be clearly named and never enabled accidentally.
+Ordinary application state should store references to credential entries, not raw secrets. Logs and diagnostics must redact secrets by construction.
 
-## Remote content
+## Remote content policy
 
-Remote images and external resources can leak reading behavior and network metadata. Defaults should be conservative:
+Remote images and external resources can leak reading behavior and network metadata. The intended production default is conservative:
 
-- block remote content for unknown senders
-- remember per-sender user choices
-- proxying only if it does not centralize user mail data
+- block remote content by default
+- require explicit user action per message or sender
 - make link destinations visible before opening
+- never silently fetch attachment or image URLs
 
-## Data at rest
+The current demo goes further: it performs no remote fetch at all.
 
-The initial implementation may store cache data unencrypted for development transparency. Production hardening must evaluate platform-backed encryption and explicit key management. Until then, the README and first-run experience must describe cache behavior plainly.
+## Data-at-rest expectations
 
-## Error reporting
+Future local mail storage must document and test:
+
+- what metadata and bodies are cached
+- where attachments are stored
+- how cache deletion works
+- whether platform-backed encryption is available
+- how account removal removes credentials and cache references
+
+Until that exists, the application must not imply durable encrypted storage.
+
+## Provider safety requirements
+
+Before real account access is enabled, the following must be complete:
+
+- upstream TLS/cryptography audit status changes, or a reviewed external TLS boundary exists
+- platform credential storage implemented
+- OAuth configuration loading implemented without committed client secrets
+- token redaction covered by tests
+- provider fixture contract tests passing
+- first-run copy explains synchronization scope and local storage
+- outgoing queue retry/idempotency semantics reviewed against duplicate-send risk
+- remote-content policy implemented before HTML rendering is enabled
+
+## Diagnostics and error reporting
 
 Diagnostics must redact:
 
-- email addresses where not essential
 - authorization headers and tokens
-- message bodies and subjects
+- message bodies and subjects where not essential
 - attachment names when they may identify private data
+- account identifiers when exporting shared logs
 
-Crash reports should be opt-in.
+Crash reporting should be opt-in. No telemetry or analytics bundle is part of the current design.
 
 ## Supply chain
 
-The project should pin Blood toolchain versions, record dependency versions in lock files, avoid unnecessary dependencies, and document every external native library required by the UI stack.
+The project pins dependency content through `package.lock`, documents native dependencies, and avoids unnecessary packages. Blood and its native UI dependencies are themselves pre-alpha; platform validation and upstream security review remain part of the release risk.

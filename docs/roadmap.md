@@ -14,12 +14,15 @@
 - [x] keyboard navigation
 - [x] thread selection and reading state
 - [x] composer interaction model
-- [ ] local preferences
+- [x] local preferences for theme, density, and split width
 - [x] deterministic application interaction coverage
 
 ## Milestone 2 — local-first mail core
 
 - [ ] durable metadata cache
+- [ ] durable drafts and outgoing queue
+- [ ] full virtualized scrolling beyond 100-row pagination
+- [ ] complete composer selection/clipboard semantics
 - [x] outgoing queue model
 - [x] local search over thread metadata and message bodies
 - [x] label/folder abstractions

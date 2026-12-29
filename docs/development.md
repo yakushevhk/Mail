@@ -58,10 +58,11 @@ Before committing:
 blood check
 blood lint
 blood test
+blood bench --samples 5
 blood build
 ```
 
-The project intentionally keeps domain logic independent from native UI code so most regressions can be caught without opening a window.
+The project intentionally keeps domain logic independent from native UI code so most regressions can be caught without opening a window. Native interaction behavior still requires live-window validation; the current Linux matrix artifacts are summarized in `docs/performance.md`.
 
 ## Style expectations
 
