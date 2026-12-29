@@ -60,13 +60,14 @@ Detailed documentation lives in [`docs/`](docs/):
 
 - [Architecture](docs/architecture.md)
 - [Provider integration strategy](docs/providers.md)
+- [Gmail integration setup](docs/gmail-setup.md)
 - [Security and privacy model](docs/security.md)
 - [Development guide](docs/development.md)
 - [Roadmap](docs/roadmap.md)
 
 ## Development
 
-BloodMail uses Blood `0.0.26` and requires Clang 16 or newer.
+BloodMail uses Blood `0.0.26`. Linux native UI development requires Clang 19 or newer, `wgpu-native` v29, a Vulkan driver, and the Wayland/XCB/xkbcommon/FreeType/HarfBuzz/Fontconfig development packages documented in `docs/development.md`.
 
 ```sh
 # Install Blood using the official instructions at https://blood-lang.org/
@@ -84,8 +85,8 @@ blood run
 On machines where `clang` is not the default compiler, point Blood at a supported binary:
 
 ```sh
-BLOOD_CC=/usr/bin/clang-18 blood test
-BLOOD_CC=/usr/bin/clang-18 blood run
+BLOOD_CC=/usr/bin/clang-19 blood test
+BLOOD_CC=/usr/bin/clang-19 blood run
 ```
 
 See [docs/development.md](docs/development.md) for complete setup instructions.

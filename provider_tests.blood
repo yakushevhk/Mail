@@ -1,0 +1,73 @@
+namespace bloodmail
+
+test "gmail endpoint and scopes are explicit" {
+    let endpoint = gmail_api_endpoint()
+    assert endpoint.host == "gmail.googleapis.com"
+    assert endpoint.port == 443u64
+    assert endpoint.security is .Tls
+    let scopes = gmail_scopes()
+    assert scopes.len() == 3u64
+    assert scopes[0].contains("gmail.readonly")
+    assert scopes[1].contains("gmail.modify")
+    assert scopes[2].contains("gmail.send")
+}
+
+test "provider capabilities distinguish gmail labels from imap folders" {
+    let gmail = capabilities_for(.Gmail)
+    assert gmail.labels && !gmail.folders && gmail.incremental_history && gmail.snooze
+    let imap = capabilities_for(.Imap)
+    assert !imap.labels && imap.folders && !imap.incremental_history && imap.push_updates
+    let mock = capabilities_for(.Mock)
+    assert mock.labels && mock.folders && mock.send
+}
+
+test "gmail imap endpoints use direct tls" {
+    let config = gmail_imap_config("ada@example.com")
+    assert config.imap.host == "imap.gmail.com"
+    assert config.imap.port == 993u64
+    assert config.smtp.host == "smtp.gmail.com"
+    assert config.smtp.port == 465u64
+    assert imap_config_error(config) is .None
+}
+
+test "imap validation rejects missing usernames and insecure port combinations" {
+    let missing = gmail_imap_config("")
+    assert imap_config_error(missing) is .Some(_)
+    let wrong = ImapAccountConfig {
+        imap: ProviderEndpoint { host: "imap.example.com", port: 143u64, security: .Tls },
+        smtp: ProviderEndpoint { host: "smtp.example.com", port: 587u64, security: .StartTls },
+        username: "ada@example.com",
+    }
+    let .Some(error) = imap_config_error(wrong) else {
+        assert false
+        return
+    }
+    assert error.contains("IMAP")
+}
+
+test "checkpoints encode provider-specific incremental requirements" {
+    let gmail = SyncCheckpoint {
+        account_id: "acct",
+        provider: .Gmail,
+        history_id: "12345",
+    }
+    assert checkpoint_supports_incremental(gmail)
+    let empty_gmail = SyncCheckpoint { account_id: "acct", provider: .Gmail }
+    assert !checkpoint_supports_incremental(empty_gmail)
+    let imap = SyncCheckpoint {
+        account_id: "acct",
+        provider: .Imap,
+        uid_validity: 77u64,
+    }
+    assert checkpoint_supports_incremental(imap)
+}
+
+test "outgoing queue retries backoff and terminal states leave the queue" {
+    assert outgoing_retry_delay_seconds(0u64) == 30u64
+    assert outgoing_retry_delay_seconds(2u64) == 120u64
+    assert outgoing_retry_delay_seconds(9u64) == 900u64
+    assert outgoing_needs_queue(.Queued)
+    assert outgoing_needs_queue(.RetryScheduled)
+    assert !outgoing_needs_queue(.Sent)
+    assert !outgoing_needs_queue(.Draft)
+}

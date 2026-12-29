@@ -26,6 +26,7 @@ pub struct AppState {
     pub labels: Vec<Label>
     pub threads: Vec<ThreadSummary>
     pub messages: Vec<Message>
+    pub outgoing: Vec<OutgoingOperation> = []
     pub selected_label: u64 = 0u64
     pub selected_thread: str = "thr-001"
     pub search: str = ""
@@ -65,6 +66,36 @@ priv fn strong_text(t: ui.Theme, size: f32) -> ui.Style {
     }
 }
 
+priv fn outgoing_summary(s: AppState) -> str {
+    let active = 0u64
+    let attempts = 0u64
+    for op in s.outgoing {
+        if outgoing_needs_queue(op.state) {
+            active += 1u64
+            if op.attempts > attempts { attempts = op.attempts }
+        }
+    }
+    if active == 0u64 { return "Outgoing queue clear" }
+    "${active} outgoing queued · retry in ${outgoing_retry_delay_seconds(attempts)}s"
+}
+
+priv fn provider_diagnostic() -> str {
+    let endpoint = gmail_api_endpoint()
+    let scopes = gmail_scopes()
+    let imap = gmail_imap_config("ada@bloodmail.dev")
+    let checkpoint = SyncCheckpoint {
+        account_id: "acct-mock",
+        provider: .Gmail,
+        history_id: "mock-history",
+    }
+    let valid = imap_config_error(imap) is .None
+    if valid && checkpoint_supports_incremental(checkpoint) {
+        "Provider boundary active\nGmail target: ${endpoint.host} · ${scopes.len()} scopes"
+    } else {
+        "Provider configuration invalid"
+    }
+}
+
 priv fn draw_account_card(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
     let card = v.style(ui.Style {
         radius: 16.0,
@@ -84,7 +115,9 @@ priv fn draw_account_card(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
                 v.text("account-email", s.account.email, quiet)
             }
         }
-        ui.kit.badge(mut v, "sync-state", "Mock sync ready", .Ok, .Dark)
+        let badge_text = if account_needs_attention(s.account) { "Attention required" } else { "Mock sync ready" }
+        ui.kit.badge(mut v, "sync-state", badge_text, .Ok, .Dark)
+        v.text("outgoing-state", outgoing_summary(s), quiet)
     }
 }
 
@@ -102,9 +135,10 @@ priv fn draw_label_row(label: Label, selected: bool, index: u64, t: ui.Theme, mu
         font: ui.Font.sized(13.0, if selected { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }),
     })
     let count_style = v.style(quiet_text(t, 11.0))
+    let display_name = if label.name.is_empty() { label_kind_name(label.kind) } else { label.name.clone() }
     v.row("label-${index}", ui.Box { style: row_style, align: .Center }) { mut v =>
         v.on_click(Msg.SelectLabel(index))
-        v.text("name", label.name, name_style)
+        v.text("name", display_name, name_style)
         v.space()
         if label.unread > 0u64 {
             v.text("count", "${label.unread}", count_style)
@@ -130,7 +164,7 @@ priv fn draw_sidebar(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
         }
         v.space()
         let footer = v.style(quiet_text(t, 11.0))
-        v.text("provider-note", "Provider boundary active\nGmail sync is intentionally disabled", footer)
+        v.text("provider-note", provider_diagnostic(), footer)
     }
 }
 
@@ -193,12 +227,13 @@ priv fn draw_thread_list(s: AppState, query: str, t: ui.Theme, mut v: ui.View<Ms
     let panel = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(14.0) })
     let heading = v.style(strong_text(t, 16.0))
     let quiet = v.style(quiet_text(t, 12.0))
-    let visible = filter_threads(s.threads.clone(), query)
+    let visible = filter_threads(s.threads, query)
+    let unread_visible = unread_thread_count(visible)
     v.col("thread-panel", ui.Box { w: .Fixed { pt: 420.0 }, h: .Fill, style: panel, gap: 12.0 }) { mut v =>
         v.row("list-heading", ui.Box { align: .Center }) { mut v =>
             v.text("inbox-title", "Inbox", heading)
             v.space()
-            v.text("thread-count", "${visible.len()} conversations", quiet)
+            v.text("thread-count", "${visible.len()} conversations · ${unread_visible} unread", quiet)
         }
         v.scroll("thread-scroll", ui.Box { h: .Fill, gap: 8.0 }) { mut v =>
             v.col("thread-items", ui.Box { gap: 8.0 }) { mut v =>
@@ -224,7 +259,7 @@ priv fn selected_message(s: AppState) -> Option<Message> {
             return .Some(message.clone())
         }
     }
-    .None
+    mock_message_for_thread(s.selected_thread)
 }
 
 priv fn attachment_summary(message: Message) -> str {
@@ -237,6 +272,7 @@ priv fn attachment_summary(message: Message) -> str {
 }
 
 priv fn draw_reading_pane(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
+    let capabilities = capabilities_for(s.account.provider)
     let pane_style = v.style(ui.Style { bg: .Some(t.surface), pad: ui.Insets.all(24.0) })
     let subject = v.style(ui.Style { color: .Some(t.text), font: ui.Font.sized(22.0, ui.FACE_SEMIBOLD) })
     let from_style = v.style(strong_text(t, 13.0))
@@ -251,7 +287,9 @@ priv fn draw_reading_pane(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
                 ui.kit.button(mut v, "mark-read", "Mark read", ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 9.0, fill: false }, .Dark, .MarkRead)
                 ui.kit.button(mut v, "star", if message.starred { "Starred" } else { "Star" }, ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 9.0, fill: false }, .Dark, .ToggleStar)
                 v.space()
-                ui.kit.button(mut v, "archive", "Archive", ui.kit.ButtonStyle { kind: .Ghost, size: .Md, radius: 9.0, fill: false }, .Dark, .Archive)
+                if capabilities.labels || capabilities.folders {
+                    ui.kit.button(mut v, "archive", "Archive", ui.kit.ButtonStyle { kind: .Ghost, size: .Md, radius: 9.0, fill: false }, .Dark, .Archive)
+                }
             }
             v.text("subject", message.subject, subject)
             v.col("message-meta", ui.Box { gap: 3.0 }) { mut v =>
@@ -387,7 +425,6 @@ priv fn toggle_selected_star(mut s: AppState) {
 priv fn archive_selected(mut s: AppState) {
     let ix = thread_index(s.threads, s.selected_thread)
     if ix >= s.threads.len() { return }
-    let removed = s.threads[ix].clone()
     let next_id = if s.threads.len() <= 1u64 {
         ""
     } else if ix + 1u64 < s.threads.len() {
@@ -397,7 +434,7 @@ priv fn archive_selected(mut s: AppState) {
     } else {
         ""
     }
-    let _ = s.threads.remove(ix) catch { NotFound => removed.clone() }
+    let removed = s.threads.remove(ix) catch { NotFound => return }
     for i in 0..s.messages.len() {
         if s.messages[i].thread_id == removed.id {
             s.messages[i].read = true
@@ -408,7 +445,18 @@ priv fn archive_selected(mut s: AppState) {
 
 
 priv fn visible_threads(s: AppState) -> Vec<ThreadSummary> {
-    filter_threads(s.threads.clone(), s.search)
+    let out = filter_threads(s.threads, s.search)
+    if s.search.trim().is_empty() { return out }
+    for thread in s.threads {
+        if thread_index(out, thread.id) < out.len() { continue }
+        for message in s.messages {
+            if message.thread_id == thread.id && message_matches_query(message, s.search) {
+                out.push(thread.clone())
+                break
+            }
+        }
+    }
+    out
 }
 
 priv fn ensure_selection_visible(mut s: AppState) {
@@ -462,6 +510,13 @@ priv fn send_compose(mut s: AppState) {
         updated_at: 1767060000u64 + n,
     })
     s.threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
+    s.outgoing.push(OutgoingOperation {
+        id: "out-${n}",
+        account_id: s.account.id.clone(),
+        message_id: "msg-local-${n}",
+        state: .Sent,
+        created_at: 1767060000u64 + n,
+    })
     s.selected_thread = thread_id
     s.compose_to = ""
     s.compose_subject = ""

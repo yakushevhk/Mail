@@ -1,0 +1,233 @@
+namespace bloodmail
+
+/// Authentication mechanisms understood by provider adapters. The application
+/// never stores the secret material implied by these variants in ordinary mail cache files.
+@derive(Copy, Eq, Show)
+pub enum AuthMethod {
+    OAuth2BrowserLoopback
+    OAuth2Device
+    ImapPassword
+    ImapOAuth2
+    DevelopmentMock
+}
+
+/// TLS policy for a remote mail endpoint. Insecure transport is intentionally
+/// absent: account configuration cannot accidentally opt into cleartext mail.
+@derive(Copy, Eq, Show)
+pub enum TransportSecurity {
+    Tls
+    StartTls
+}
+
+/// A network endpoint without credentials.
+pub struct ProviderEndpoint {
+    pub host: str
+    pub port: u64
+    pub security: TransportSecurity
+}
+
+/// OAuth client configuration for Gmail. Client identifiers are configuration,
+/// not secrets; refresh tokens always live behind the credential backend.
+pub struct GmailOAuthConfig {
+    pub client_id: str
+    pub redirect_uri: str
+    pub scopes: Vec<str>
+    pub auth_method: AuthMethod = .OAuth2BrowserLoopback
+}
+
+/// IMAP account configuration. SMTP uses the same identity but is represented
+/// independently because servers and ports commonly differ.
+pub struct ImapAccountConfig {
+    pub imap: ProviderEndpoint
+    pub smtp: ProviderEndpoint
+    pub username: str
+    pub auth_method: AuthMethod = .ImapPassword
+}
+
+/// Provider feature surface consumed by the UI before enabling actions.
+@derive(Copy, Eq, Show)
+pub struct MailCapabilities {
+    pub labels: bool
+    pub folders: bool
+    pub server_threads: bool
+    pub server_search: bool
+    pub incremental_history: bool
+    pub push_updates: bool
+    pub send: bool
+    pub draft_sync: bool
+    pub attachments: bool
+    pub snooze: bool
+    pub mute: bool
+}
+
+/// Normalized provider authentication failure or success state.
+@derive(Copy, Eq, Show)
+pub enum ProviderAuthState {
+    NotConfigured
+    InteractiveRequired
+    Refreshable
+    Authenticated
+    Revoked
+}
+
+/// Checkpoint durable enough to resume provider synchronization.
+pub struct SyncCheckpoint {
+    pub account_id: str
+    pub provider: ProviderKind
+    pub history_id: str = ""
+    pub uid_validity: u64 = 0u64
+    pub updated_at: u64 = 0u64
+}
+
+/// Synchronization phases surfaced in diagnostics and future status UI.
+@derive(Copy, Eq, Show)
+pub enum SyncPhase {
+    Idle
+    Authenticating
+    DiscoveringMailboxes
+    InitialMetadata
+    FetchingBodies
+    IncrementalHistory
+    Backoff
+    Complete
+}
+
+/// Outgoing operation state for the durable send queue.
+@derive(Copy, Eq, Show)
+pub enum OutgoingState {
+    Draft
+    Queued
+    Sending
+    RetryScheduled
+    Failed
+    Sent
+}
+
+/// A provider-independent outgoing operation.
+pub struct OutgoingOperation {
+    pub id: str
+    pub account_id: str
+    pub message_id: str
+    pub state: OutgoingState
+    pub attempts: u64 = 0u64
+    pub created_at: u64
+    pub last_error: str = ""
+}
+
+/// Gmail API endpoint used by the native HTTPS adapter once upstream TLS is audited.
+pub fn gmail_api_endpoint() -> ProviderEndpoint {
+    ProviderEndpoint { host: "gmail.googleapis.com", port: 443u64, security: .Tls }
+}
+
+/// Gmail scopes required by the first development preview. They are deliberately
+/// scoped to mail metadata modification and sending rather than broad identity access.
+pub fn gmail_scopes() -> Vec<str> {
+    [
+        "https://www.googleapis.com/auth/gmail.readonly",
+        "https://www.googleapis.com/auth/gmail.modify",
+        "https://www.googleapis.com/auth/gmail.send",
+    ]
+}
+
+/// Standard Gmail IMAP/SMTP endpoints, retained for accounts that use OAuth2 over IMAP
+/// instead of the Gmail API. The Gmail API remains the preferred adapter.
+pub fn gmail_imap_config(username: str) -> ImapAccountConfig {
+    ImapAccountConfig {
+        imap: ProviderEndpoint { host: "imap.gmail.com", port: 993u64, security: .Tls },
+        smtp: ProviderEndpoint { host: "smtp.gmail.com", port: 465u64, security: .Tls },
+        username: username.clone(),
+        auth_method: .ImapOAuth2,
+    }
+}
+
+/// Feature map used by the application to decide which actions are meaningful.
+pub fn capabilities_for(provider: ProviderKind) -> MailCapabilities {
+    match provider {
+        .Gmail => MailCapabilities {
+            labels: true,
+            folders: false,
+            server_threads: true,
+            server_search: true,
+            incremental_history: true,
+            push_updates: false,
+            send: true,
+            draft_sync: true,
+            attachments: true,
+            snooze: true,
+            mute: true,
+        }
+        .Imap => MailCapabilities {
+            labels: false,
+            folders: true,
+            server_threads: false,
+            server_search: true,
+            incremental_history: false,
+            push_updates: true,
+            send: true,
+            draft_sync: true,
+            attachments: true,
+            snooze: false,
+            mute: false,
+        }
+        .Mock => MailCapabilities {
+            labels: true,
+            folders: true,
+            server_threads: true,
+            server_search: false,
+            incremental_history: true,
+            push_updates: false,
+            send: true,
+            draft_sync: true,
+            attachments: true,
+            snooze: true,
+            mute: true,
+        }
+    }
+}
+
+/// Whether an endpoint is acceptable for real account traffic. Port 465/993 imply
+/// direct TLS and 587/143 are valid only with StartTLS.
+pub fn valid_endpoint(endpoint: ProviderEndpoint) -> bool {
+    if endpoint.host.trim().is_empty() { return false }
+    match endpoint.security {
+        .Tls => endpoint.port == 443u64 || endpoint.port == 465u64 || endpoint.port == 993u64
+        .StartTls => endpoint.port == 587u64 || endpoint.port == 143u64
+    }
+}
+
+/// First validation failure for an IMAP account, or `.None` when configuration is usable.
+pub fn imap_config_error(config: ImapAccountConfig) -> Option<str> {
+    if config.username.trim().is_empty() {
+        return .Some("Username is required")
+    }
+    if !valid_endpoint(config.imap) {
+        return .Some("IMAP endpoint must use TLS on port 993 or StartTLS on port 143")
+    }
+    if !valid_endpoint(config.smtp) {
+        return .Some("SMTP endpoint must use TLS on port 465 or StartTLS on port 587")
+    }
+    .None
+}
+
+/// Whether a checkpoint can continue incremental synchronization for its provider.
+pub fn checkpoint_supports_incremental(checkpoint: SyncCheckpoint) -> bool {
+    if checkpoint.account_id.trim().is_empty() { return false }
+    match checkpoint.provider {
+        .Gmail => !checkpoint.history_id.trim().is_empty()
+        .Imap => checkpoint.uid_validity > 0u64
+        .Mock => true,
+    }
+}
+
+/// Conservative retry delay in seconds for a failed outgoing operation.
+pub fn outgoing_retry_delay_seconds(attempts: u64) -> u64 {
+    if attempts <= 1u64 { return 30u64 }
+    if attempts == 2u64 { return 120u64 }
+    if attempts == 3u64 { return 300u64 }
+    900u64
+}
+
+/// Whether an outgoing item should remain in the durable queue.
+pub fn outgoing_needs_queue(state: OutgoingState) -> bool {
+    state is .Queued || state is .Sending || state is .RetryScheduled || state is .Failed
+}

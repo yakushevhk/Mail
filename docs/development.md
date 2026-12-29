@@ -3,7 +3,9 @@
 ## Prerequisites
 
 - Blood `0.0.26`
-- Clang 16 or newer
+- Clang 19 or newer for Linux native UI builds
+- `wgpu-native` v29 when opening or rendering the Linux native UI
+- Vulkan driver support
 - Git
 
 Install Blood from the official instructions at <https://blood-lang.org/>. The compiler and standard library must remain together; use the official installer or verified release archive.
@@ -13,7 +15,7 @@ Install Blood from the official instructions at <https://blood-lang.org/>. The c
 Ubuntu 22.04 repositories may ship Clang 14, which is too old for Blood. A newer Clang can be installed from <https://apt.llvm.org/> and selected explicitly:
 
 ```sh
-export BLOOD_CC=/usr/bin/clang-18
+export BLOOD_CC=/usr/bin/clang-19
 ```
 
 Verify the toolchain with a scratch package before working on BloodMail:
@@ -26,6 +28,21 @@ blood check
 blood test
 blood run
 ```
+
+## Linux native UI dependencies
+
+Blood's Linux UI host uses native Wayland/XCB windowing, Vulkan through `wgpu-native`, FreeType, HarfBuzz, Fontconfig, and DBus. On Ubuntu the development packages are:
+
+```sh
+sudo apt-get install \
+  libwayland-dev libxcb1-dev libxcb-randr0-dev libxkbcommon-dev \
+  libfreetype-dev libharfbuzz-dev libfontconfig-dev libdbus-1-dev \
+  mesa-vulkan-drivers
+```
+
+Download the Linux x86_64 release archive for `wgpu-native` v29 and install it under `/usr/local` (the include layout must contain `include/webgpu/webgpu.h` and `include/webgpu/wgpu.h`, and the library path must contain `libwgpu_native.so`). Rebuild after changing these native dependencies; Blood intentionally treats them as part of the native link input.
+
+A build can still typecheck and run pure tests without the window renderer, but `ui.run` exits with status `2` when `wgpu-native` is absent.
 
 ## Repository workflow
 

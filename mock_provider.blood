@@ -127,7 +127,7 @@ pub fn mock_threads() -> Vec<ThreadSummary> {
             id: message.thread_id.clone(),
             account_id: message.account_id.clone(),
             subject: message.subject.clone(),
-            participants: participant_preview(message.clone()),
+            participants: participant_preview(message),
             snippet: message.snippet.clone(),
             message_count: 1u64,
             unread_count: if message.read { 0u64 } else { 1u64 },

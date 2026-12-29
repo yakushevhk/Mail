@@ -21,10 +21,10 @@ test "thread projections sort newest first" {
 
 test "local thread search is case-insensitive and covers participants" {
     let threads = mock_threads()
-    let design = filter_threads(threads.clone(), "CALMER")
+    let design = filter_threads(threads, "CALMER")
     assert design.len() == 1u64
     assert design[0].id == "thr-001"
-    let mina = filter_threads(threads.clone(), "mina hart")
+    let mina = filter_threads(threads, "mina hart")
     assert mina.len() == 1u64
     assert filter_threads(threads, "not-present-in-corpus").len() == 0u64
 }
@@ -34,7 +34,7 @@ test "message search includes body text" {
         assert false
         return
     }
-    assert message_matches_query(message.clone(), "metadata-only resync")
+    assert message_matches_query(message, "metadata-only resync")
     assert !message_matches_query(message, "calendar invite")
 }
 
