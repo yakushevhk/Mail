@@ -6,7 +6,7 @@ Config: `BLOODMAIL_CONFIG=/tmp/bloodmail-matrix.prefs`
 OS/display: Linux X11/VNC, physical display 2560x1920; computer-tool coordinate space 1024x768 (2.5x scale).  
 Primary maximized app viewport/window capture: 2560x1795 physical px. Compact capture: 900x1450 physical px (360x580 logical). Wide compact check: 2000x1450 physical px (800x580 logical).  
 Data: deterministic demo/mock fixture only. No real mailbox, OAuth, secrets, network send, or personal data used.  
-Automated validation at the time of the first matrix was 51/51. Current automated validation is 56/56 with zero lint findings.
+Automated validation at the time of the first matrix was 51/51. Current automated validation is 86/86 with zero lint findings.
 
 Screenshot filenames below are the raw evidence manifest from the validation workstation. The full 179-file raw capture bundle is not committed to keep the public repository small; representative final native captures are committed under `../assets/`. The original recording path was local to the validation workstation.
 
@@ -191,3 +191,39 @@ After the initial matrix above, these defects were corrected and rechecked in th
 | Draft autosave/recovery and send-idempotency paths remain deterministic | PASS |
 | Notice expiry after 4.5 seconds and Undo while visible | PASS |
 | Notice compact width | PASS in final live smoke capture; committed as `assets/linux-notice-toast.png` |
+
+
+The complete final 53-row matrix is in [`validation-final-linux.md`](validation-final-linux.md).
+
+## Continuous-virtualization final native matrix
+
+The exact prior 128-check matrix was first re-run against unchanged `a6a283bea48be6b8a947b79ef54ae2bbae406e92` before this continuation; it reproduced the documented baseline rather than reusing stale statuses. After the virtualization/editing/MIME/lifecycle implementation, a fresh focused native matrix ran against commit `bbd85913e8d8dd185ee0c1a95351a82b0ef0cad6` with binary SHA256 `53951c63908bdb4edc7b5ed20ce96c904b0d4d5632e1cc622541683649e3ae05`.
+
+That 53-check matrix produced **48 PASS, 2 FAIL, 2 BLOCKED, 1 UNSUPPORTED**. The two failures were real and were fixed rather than waived:
+
+1. recovered drafts were discarded when startup replaced the corpus with `BLOODMAIL_FIXTURE=10000`;
+2. malformed base64 MIME was imported as an empty message instead of producing an import error.
+
+The fixes landed in `63bf9d1b7bd2ca3ca3d93995944e1943c7a1bc24`. A focused live retest of that exact code revision, binary SHA256 `6c0761195166b291b2024024c6e7547542f64471ab8fd6fff24bf40efc2b5160`, produced **4 PASS, 0 FAIL, 0 BLOCKED**:
+
+| Final check | Result | Evidence |
+|---|---|---|
+| Corrupt primary state plus valid backup with `BLOODMAIL_FIXTURE=10000`; restart and edit recovered draft | PASS | `assets/linux-draft-recovery-10k.png` |
+| Import `fixtures/mime/malformed.eml` | PASS — exact notice `MIME import blocked: Malformed base64 plain-text body`; no malformed message is searchable/selectable | `assets/linux-mime-malformed-blocked.png` |
+| Import `fixtures/mime/multipart-safe.eml` | PASS — decoded subject/body and `mime-notes.txt` attachment render | `assets/linux-mime-safe-import-retest.png` |
+| Continuous 10k virtual scrolling after startup-order fix | PASS — wheel scroll advances continuously and selected reader remains stable offscreen | `assets/linux-virtual-scroll-10k.png` |
+
+The final application-code revision is `f827aa0cdc6b6adc57488c101372c96cbd69a53a` with native binary SHA256 `8aab04fdefeecbd6b914aee09dd74e82e5325a1c67c6c7bcdd5e0fffeb3661fd`. It adds stable thread-id scroll-anchor preservation, scrolls successful MIME imports to the selected imported conversation, removes the obsolete pagination facade, and enforces nested MIME part header bounds. Documentation/test-only commits after that revision do not change application code unless explicitly noted.
+
+The full 53-check matrix was then run again against final application-code revision `f827aa0cdc6b6adc57488c101372c96cbd69a53a`, binary SHA256 `8aab04fdefeecbd6b914aee09dd74e82e5325a1c67c6c7bcdd5e0fffeb3661fd`. Final result: **50 PASS, 0 FAIL, 2 BLOCKED, 1 UNSUPPORTED**. All feasible failures found during validation were fixed before that final run. The complete row-level matrix is committed in [`validation-final-linux.md`](validation-final-linux.md). Remaining explicitly non-pass items are platform/instrumentation limits rather than known product defects:
+
+| Area | Final status | Evidence/limit |
+|---|---|---|
+| Exact event-to-visible scroll latency decomposition | BLOCKED | VNC/computer harness has no correlated input/frame timestamps; immediate captures showed updated rows, but no millisecond paint claim is made |
+| Exact render-node/allocation counters | UNSUPPORTED | Blood 0.0.26 exposes no public frame-node/allocation diagnostic to application code; bounded logical realized rows are regression-tested instead |
+| Live IME/non-ASCII committed input | BLOCKED | available Linux VNC input injection cannot prove IME/non-ASCII committed input; composition/commit routing and Unicode editing logic are automated-tested but live IME is not claimed |
+| macOS native runtime | BLOCKED | no macOS machine available |
+| Windows native runtime | BLOCKED | no Windows machine available |
+| Real Gmail/IMAP/OAuth/send | UNSUPPORTED by design | upstream TLS/cryptography remain unaudited; no network account access is enabled |
+
+The final automated validation for the code revision is `blood check` pass, `blood lint` zero findings, `blood test` 86/86 pass, `blood build` pass, and `blood bench` ten benchmark entry points. Performance raw results and soak methodology are in `docs/performance.md` and `scripts/`.

@@ -20,14 +20,16 @@
 ## Milestone 2 — local-first mail core
 
 - [ ] durable metadata cache
-- [ ] durable drafts and outgoing queue
-- [ ] full virtualized scrolling beyond 100-row pagination
-- [ ] complete composer selection/clipboard semantics
+- [x] crash-recoverable local drafts
+- [ ] durable outgoing queue
+- [x] continuous virtualized scrolling at 100/1k/10k/50k fixture scales
+- [ ] native system clipboard integration (application-local copy/cut/paste exists; upstream application clipboard extraction is unavailable)
 - [x] outgoing queue model
 - [x] local search over thread metadata and message bodies
 - [x] label/folder abstractions
 - [x] account capability matrix
-- [ ] migration framework
+- [x] schema-versioned v1→v2 preference/state migration and corrupt-file backup recovery
+- [ ] broader mailbox/cache migration framework
 
 ## Milestone 3 — Gmail development preview
 

@@ -42,9 +42,9 @@ Important UI mechanisms:
 `AppState` is the single product state owner. It contains:
 
 - selected account, unified/per-account mode, label, thread, and multiselect set
-- search query, unread filter, sort mode, pagination, and fixture scale
+- search query, unread filter, sort mode, continuous virtual-list state, and fixture scale
 - thread-list width, sidebar collapse state, theme, and density
-- composer mode, recipient chips, subject/body/caret, attachments, validation, editing-draft identity, and discard confirmation
+- composer mode, recipient chips, subject/body/caret/selection anchor, application-local clipboard, undo/redo stacks, IME preedit state, attachments, validation, editing-draft identity, and discard confirmation
 - outgoing demo operations and pending-send identity
 - bulk undo snapshots, attachment preview state, notice generation, and sync status
 
@@ -73,11 +73,12 @@ Thread projection is deliberately fused into a single pass:
 3. apply search, including body and attachment metadata through a precomputed matching-thread set
 4. apply unread filtering
 5. sort deterministically
-6. render at most one 100-row page
+6. flatten grouped date headers and thread rows into virtual entries
+7. realize only the bounded upstream `ui.VList` window around the current scroll offset
 
-This replaced an earlier quadratic nested scan. Benchmarks are documented in [`performance.md`](performance.md).
+This replaced an earlier quadratic nested scan and then replaced the temporary 100-row pagination facade. Logical data can still be processed in pages where necessary, but the user-visible thread list is continuous. Regression tests cover exact duplicate/missing-free coverage at 100/1k/10k/50k scales, bounded realized windows, continuous scroll offsets, stable thread-id scroll anchors across model updates, and keyboard selection scroll-to-index behavior. Benchmarks are documented in [`performance.md`](performance.md).
 
-Pagination is not full virtualization. It bounds rendered row count and keeps the implementation honest, but does not yet provide continuous virtual scrolling over 10k rows.
+Row height is variable by row kind (date header versus thread row) and row text is UTF-8-safely ellipsized. Arbitrary measured variable-height thread rows are not claimed; thread rows are fixed-height within each density mode.
 
 ## Composer
 
@@ -90,7 +91,7 @@ The composer uses tokenized recipients:
 
 Drafts are local deterministic mail objects. Manual save and generation-guarded autosave update an existing draft rather than creating duplicates. A dirty close requires an explicit choice.
 
-The custom editor currently supports committed Unicode text input, Enter newlines, arrows, Home/End line navigation, Backspace, and Delete. It does **not** yet implement full text selection, copy/cut/select-all, or upstream clipboard integration.
+The custom editor supports committed Unicode text input, multiline Enter newlines, grapheme-aware Left/Right traversal, column-preserving Up/Down movement, Home/End line navigation, Backspace/Delete, anchored Shift-selection, Ctrl/Cmd+A select-all, application-local copy/cut/paste, undo/redo, and native composition/preedit event routing when the host supplies it. It does **not** claim native system clipboard integration because upstream `SharedDocument` does not expose clipboard/document extraction primitives to application code in Blood 0.0.26. Live IME remains unproven in the Linux VNC validation environment and is documented as blocked.
 
 ## Attachments and remote content safety
 
@@ -100,11 +101,17 @@ Attachments are synthetic metadata-only fixtures. Preview content is generated l
 
 Implemented now:
 
-- theme
-- density
-- thread-list width
+- schema-versioned theme, density, and thread-list width preferences
+- schema-versioned synthetic draft lifecycle state for crash/restart recovery
 
-Preferences are stored in a small local text file. `BLOODMAIL_CONFIG` overrides the path for deterministic validation; otherwise the user home is used when available. Mail, drafts, outgoing queue state, and indexes are not yet durable across process restarts.
+State is stored in small local text files. `BLOODMAIL_CONFIG` and `BLOODMAIL_STATE` override paths for deterministic validation; otherwise the user home is used when available. Writes create a backup and verified temporary file. Blood 0.0.26 exposes no filesystem rename operation in `std.sys.Fs`, so this is honest backup recovery rather than atomic rename durability. Corrupted/truncated primary files fall back to backups. Mail indexes, outgoing queue state, and provider cache are not yet durable across process restarts.
+
+
+## Offline MIME ingestion and fixture transport
+
+`mime_ingest.blood` is a pure-Blood local parser for generated `.eml` fixtures. It enforces bounded input, headers, parts, depth, and rendered body size; decodes UTF-8 encoded words, base64, and quoted-printable; handles multipart alternative/nested parts; normalizes attachment filenames; blocks unsupported previews; and converts HTML deterministically to plain text without links, scripts, forms, images, trackers, or remote fetching. Malformed base64/quoted-printable bodies are import-blocking errors.
+
+`provider.blood` also contains a fixture-only synchronization transport. It is deterministic and local: cursor pagination, cancellation, offline retry backoff, idempotent duplicate/out-of-order event application, reversible archive/delete tombstones, and a bounded cache. It performs no network I/O and is not a Gmail/IMAP implementation.
 
 ## Provider boundary
 
@@ -124,7 +131,7 @@ Demo states cover Ready, Syncing, Offline, Failed, and AuthRequired. The UI pres
 ## Testing architecture
 
 - deterministic model and reducer tests
-- interaction-relevant tests for search, projections, composer, validation, undo, idempotency, fixtures, width clamping, themes, density, attachment preview, and notice expiry
+- interaction-relevant tests for search, projections, virtualization, composer editing/IME events, MIME parsing, lifecycle recovery, validation, undo, idempotency, fixture sync, width clamping, themes, density, attachment preview, and notice expiry
 - native Linux interaction matrices with window-only screenshots
 - reproducible `blood bench` model/projection benchmarks
 

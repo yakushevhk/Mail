@@ -46,6 +46,14 @@ HTML is never rendered as HTML in the demo. It is deterministically converted to
 
 A source audit of `*.blood` in this repository finds no use of `std.net`, sockets, TLS APIs, OAuth clients, provider network calls, or subprocess execution (`std.sys.Process`) in production or test code. The only URL strings are provider endpoint/scopes documentation constants and malicious-fixture test strings that are parsed as data, never fetched. MIME import uses `std.sys.Fs` only for the explicitly selected local fixture path. This is a static source audit, not a kernel-level sandbox proof; the binary is not yet run under seccomp or an equivalent network deny policy.
 
+Reproducible audit command from the repository root:
+
+```sh
+grep -RInE 'std\.net|std\.sys\.Process|Tcp|Udp|Socket' -- *.blood
+```
+
+At the documented revision this command produces no matches. The audit covers application source, not upstream Blood/wgpu/platform libraries; those native dependencies may use network-capable OS facilities even though BloodMail does not call them for mail access.
+
 ## Native editing/platform gaps
 
 Upstream Blood 0.0.26 has a native retained editor with internal selection, undo, IME, and clipboard support, but `SharedDocument` does not expose document text extraction or clipboard access to application-level code. BloodMail therefore uses a custom multiline composer with documented application-local clipboard semantics. It does not claim native system clipboard integration. IME preedit and commit events are routed through native `InputKind.Composing`/`Text` events when the platform host supplies them; live Cyrillic/IME injection remains unproven in the Linux VNC environment and is not claimed as validated native IME.

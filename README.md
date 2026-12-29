@@ -63,6 +63,10 @@ All images are real native Linux window captures using synthetic fixtures; they 
 |---|---|---|
 | ![Fresh dark fixture](assets/linux-after-dark-100.png) | ![Fresh light fixture](assets/linux-after-light-100.png) | ![Offline MIME import](assets/linux-after-mime-import.png) |
 
+| Continuous 10k scrolling | Malformed MIME blocked | 10k draft recovery |
+|---|---|---|
+| ![Continuous virtual scrolling](assets/linux-virtual-scroll-10k.png) | ![Malformed MIME blocked](assets/linux-mime-malformed-blocked.png) | ![Draft recovery with 10k fixture](assets/linux-draft-recovery-10k.png) |
+
 ## Redesign evidence
 
 | Before (`d4ad08d`) | After |
@@ -108,6 +112,7 @@ Detailed documentation lives in [`docs/`](docs/):
 - [Security and privacy model](docs/security.md)
 - [Performance and benchmark evidence](docs/performance.md)
 - [Linux native validation matrix](docs/validation-linux.md)
+- [Final virtualization validation matrix](docs/validation-final-linux.md)
 - [Development guide](docs/development.md)
 - [Roadmap](docs/roadmap.md)
 
@@ -129,7 +134,7 @@ BLOOD_CC=/usr/bin/clang-19 blood build -o bloodmail
 ./bloodmail
 ```
 
-The current working validation snapshot is `82/82` automated tests, zero lint findings, ten benchmark entry points, and a prior 128-check native Linux interaction matrix plus focused post-fix regression passes. A fresh final matrix for this branch is documented in [`docs/validation-linux.md`](docs/validation-linux.md). See [`docs/performance.md`](docs/performance.md) for exact measurements and limitations.
+The current working validation snapshot is `86/86` automated tests, zero lint findings, ten benchmark entry points, and a prior 128-check native Linux interaction matrix plus focused post-fix regression passes. A fresh final matrix for this branch is documented in [`docs/validation-linux.md`](docs/validation-linux.md). See [`docs/performance.md`](docs/performance.md) for exact measurements and limitations.
 
 ## Security boundary
 
