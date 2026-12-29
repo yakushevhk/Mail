@@ -1,0 +1,52 @@
+namespace bloodmail
+
+test "archiving preserves local state and removes the thread from inbox" {
+    let s = AppState.mock()
+    assert visible_threads(s).len() == 5u64
+    archive_selected(mut s)
+    assert s.threads.len() == 7u64
+    let ix = thread_index(s.threads, "thr-001")
+    assert ix < s.threads.len()
+    assert s.threads[ix].mailbox is .Archive
+    assert visible_threads(s).len() == 4u64
+}
+
+test "sent and draft labels project their deterministic fixture threads" {
+    let s = AppState.mock()
+    s.selected_label = label_index_by_kind(s.labels, .Sent)
+    let sent = visible_threads(s)
+    assert sent.len() == 1u64
+    assert sent[0].id == "thr-006"
+    s.selected_label = label_index_by_kind(s.labels, .Drafts)
+    let drafts = visible_threads(s)
+    assert drafts.len() == 1u64
+    assert drafts[0].id == "thr-007"
+}
+
+test "body search can surface a thread whose metadata does not match" {
+    let s = AppState.mock()
+    s.search = "metadata-only resync"
+    let visible = visible_threads(s)
+    assert visible.len() == 1u64
+    assert visible[0].id == "thr-002"
+}
+
+test "editing and sending a draft converts the same thread to sent" {
+    let s = AppState.mock()
+    s.selected_label = label_index_by_kind(s.labels, .Drafts)
+    ensure_selection_visible(mut s)
+    assert s.selected_thread == "thr-007"
+    edit_selected_draft(mut s)
+    assert s.composer_open
+    assert s.editing_draft == "thr-007"
+    assert !s.compose_to.is_empty()
+    send_compose(mut s)
+    assert !s.composer_open
+    assert s.editing_draft.is_empty()
+    assert s.selected_label == label_index_by_kind(s.labels, .Sent)
+    let ix = thread_index(s.threads, "thr-007")
+    assert s.threads[ix].mailbox is .Sent
+    assert s.outgoing.len() == 1u64
+    s.selected_label = label_index_by_kind(s.labels, .Drafts)
+    assert visible_threads(s).len() == 0u64
+}

@@ -15,7 +15,7 @@
 - [x] thread selection and reading state
 - [x] composer interaction model
 - [ ] local preferences
-- [ ] headless UI smoke coverage
+- [x] deterministic application interaction coverage
 
 ## Milestone 2 — local-first mail core
 
