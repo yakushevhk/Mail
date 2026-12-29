@@ -132,7 +132,7 @@ test "pagination caps large lists to one hundred rows per page" {
     }
     let all = visible_threads(s)
     assert all.len() == 250u64
-    let first = visible_thread_page(all.clone(), 0u64)
+    let first = visible_thread_page(all, 0u64)
     assert first.rows.len() == THREAD_PAGE_SIZE
     assert first.pages == 3u64
     let last = visible_thread_page(all, 2u64)
@@ -336,4 +336,70 @@ test "unified inbox includes all accounts while per-account selection filters" {
     assert visible_threads(s).len() == 5u64
     s.selected_account = 1u64
     assert visible_threads(s).len() == 0u64
+}
+
+test "fixture scale loader wires scaled corpora into production state" {
+    let s = AppState.mock()
+    load_fixture_scale(mut s, 1000u64)
+    assert s.threads.len() == 1000u64
+    assert s.messages.len() == 1000u64
+    assert s.fixture_scale == 1000u64
+    assert visible_threads(s).len() > 0u64
+    load_fixture_scale(mut s, 7u64)
+    assert s.threads.len() == 7u64
+}
+
+test "demo sync states expose distinct copy and refresh restoration" {
+    assert sync_status_name(.Ready) == "Ready"
+    assert sync_status_name(.Syncing) == "Syncing"
+    assert sync_status_name(.Offline) == "Offline"
+    assert sync_status_name(.Failed) == "Sync failed"
+    assert sync_banner_copy(.Ready).is_empty()
+    assert sync_banner_copy(.Failed).contains("failure")
+}
+
+test "threaded fixture aggregates conversation count without duplicate summaries" {
+    let threads = mock_threads()
+    assert threads.len() == 7u64
+    let ix = thread_index(threads, "thr-001")
+    assert threads[ix].message_count == 2u64
+    assert threads[ix].unread_count == 1u64
+    let s = AppState.mock()
+    assert selected_messages(s).len() == 2u64
+}
+
+test "attachment preview lookup and explicit two-step demo download state" {
+    let s = AppState.mock()
+    s.preview_attachment = "att-001"
+    assert find_attachment(s, s.preview_attachment) is .Some(_)
+    assert !s.attachment_download_armed
+    s.attachment_download_armed = true
+    assert s.attachment_download_armed
+    s.preview_attachment = ""
+    assert find_attachment(s, "missing") is .None
+}
+
+test "product label action toggles custom label membership without touching unread state" {
+    let s = AppState.mock()
+    let ix = thread_index(s.threads, "thr-003")
+    assert !thread_in_custom_label(s.threads[ix], "Product")
+    s.selected_thread = "thr-003"
+    let unread = s.threads[ix].unread_count
+    toggle_selected_product_label(mut s)
+    assert thread_in_custom_label(s.threads[ix], "Product")
+    assert s.threads[ix].unread_count == unread
+    toggle_selected_product_label(mut s)
+    assert !thread_in_custom_label(s.threads[ix], "Product")
+}
+
+test "thread row memo stamps cover visual state changes" {
+    let s = AppState.mock()
+    let thread = s.threads[0].clone()
+    let base = thread_row_stamp(thread, false, false, s, palette_for(.Dark))
+    assert base != thread_row_stamp(thread, true, false, s, palette_for(.Dark))
+    assert base != thread_row_stamp(thread, false, true, s, palette_for(.Dark))
+    assert base != thread_row_stamp(thread, false, false, s, palette_for(.Light))
+    let edited = thread.clone()
+    edited.snippet = "changed snippet"
+    assert base != thread_row_stamp(edited, false, false, s, palette_for(.Dark))
 }

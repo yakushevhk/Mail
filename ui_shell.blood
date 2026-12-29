@@ -39,6 +39,12 @@ pub enum Msg {
     SendCompose
     SaveDraft
     EditDraft
+    ToggleConversation
+    ToggleProductLabel
+    PreviewAttachment(str)
+    CloseAttachmentPreview
+    ArmAttachmentDownload
+    ConfirmAttachmentDownload
     SelectNext
     SelectPrevious
     NextListPage
@@ -55,6 +61,7 @@ pub enum Msg {
     RefreshMock
     FinishRefresh
     CycleSyncState
+    CycleFixtureScale
     CycleTheme
     CycleDensity
     OpenSettings
@@ -80,7 +87,11 @@ pub struct AppState {
     pub unread_only: bool = false
     pub sort_mode: SortMode = .Newest
     pub list_page: u64 = 0u64
+    pub fixture_scale: u64 = 7u64
     pub thread_open: bool = false
+    pub conversation_expanded: bool = true
+    pub preview_attachment: str = ""
+    pub attachment_download_armed: bool = false
     pub list_width: f32 = 396.0
     pub sidebar_collapsed: bool = false
     pub mailboxes_expanded: bool = true
@@ -291,6 +302,33 @@ priv fn reader_font(s: AppState) -> f32 {
         .Comfortable => 16.0
         .Compact => 15.0
     }
+}
+
+priv fn fixture_scale_name(scale: u64) -> str {
+    match scale {
+        7u64 => "Core 7"
+        10u64 => "10 threads"
+        100u64 => "100 threads"
+        1000u64 => "1k threads"
+        _ => "10k threads"
+    }
+}
+
+priv fn load_fixture_scale(mut s: AppState, scale: u64) {
+    s.fixture_scale = scale
+    if scale == 7u64 {
+        s.threads = mock_threads()
+        s.messages = mock_messages()
+    } else {
+        s.threads = scaled_threads(scale)
+        s.messages = scaled_messages(scale)
+    }
+    s.checked_threads.clear()
+    s.undo_available = false
+    s.list_page = 0u64
+    s.thread_open = false
+    s.notice = "Loaded ${fixture_scale_name(scale)} deterministic fixture"
+    ensure_selection_visible(mut s)
 }
 
 priv fn sync_status_name(status: SyncStatus) -> str {
@@ -619,6 +657,7 @@ priv fn thread_time(updated_at: u64) -> str {
     if updated_at >= 1767060000u64 { return "Now" }
     match updated_at {
         1767051600u64 => "09:42"
+        1767055200u64 => "10:42"
         1767048000u64 => "08:15"
         1767044400u64 => "Yesterday"
         1767040800u64 => "Tue"
@@ -880,6 +919,34 @@ priv fn draw_thread_row(thread: ThreadSummary, selected: bool, checked: bool, s:
     }
 }
 
+priv fn stamp_mix(h: u64, x: u64) -> u64 {
+    ((h << 7u64) | (h >> 57u64)) ^ x
+}
+
+priv fn stamp_text(h: u64, text: str) -> u64 {
+    let out = h
+    for i in 0..text.len() {
+        out = stamp_mix(out, text.byte(i).to_u64())
+    }
+    stamp_mix(out, text.len())
+}
+
+priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s: AppState, p: Palette) -> u64 {
+    let h = 1469598103934665603u64
+    h = stamp_text(h, thread.participants)
+    h = stamp_text(h, thread.subject)
+    h = stamp_text(h, thread.snippet)
+    h = stamp_mix(h, thread.updated_at)
+    h = stamp_mix(h, thread.unread_count)
+    h = stamp_mix(h, thread.attachment_count)
+    h = stamp_mix(h, thread.message_count)
+    h = stamp_mix(h, if thread.starred { 1u64 } else { 0u64 })
+    h = stamp_mix(h, if selected { 1u64 } else { 0u64 })
+    h = stamp_mix(h, if checked { 1u64 } else { 0u64 })
+    h = stamp_mix(h, if p.dark { 1u64 } else { 0u64 })
+    stamp_mix(h, match s.density { .Compact => 1u64, .Comfortable => 2u64 })
+}
+
 priv fn draw_grouped_threads(visible: Vec<ThreadSummary>, group: u64, s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let rows: Vec<ThreadSummary> = []
     for thread in visible {
@@ -896,7 +963,13 @@ priv fn draw_grouped_threads(visible: Vec<ThreadSummary>, group: u64, s: AppStat
     v.text("group-${group}", date_group_name(group), head)
     for i in 0..rows.len() {
         let thread = rows[i].clone()
-        draw_thread_row(thread.clone(), thread.id == s.selected_thread, thread_checked(s, thread.id), s, p, mut v)
+        let selected = thread.id == s.selected_thread
+        let checked = thread_checked(s, thread.id)
+        let stamp = thread_row_stamp(thread, selected, checked, s, p)
+        if v.begin_memo("memo-${thread.id}", stamp) is .Some(memo) {
+            draw_thread_row(thread, selected, checked, s, p, mut v)
+            v.end_memo(move memo)
+        }
         if i + 1u64 < rows.len() {
             divider_h(mut v, "row-separator-${group}-${i}", p)
         }
@@ -931,6 +1004,22 @@ priv fn draw_thread_list(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 text_button(mut v, "bulk-read", "Read", p, false, false, false, .BulkMarkRead)
                 text_button(mut v, "bulk-star", "Star", p, false, false, false, .BulkStar)
                 text_button(mut v, "bulk-trash", "Trash", p, false, true, false, .BulkTrash)
+            }
+        }
+        if !s.search.trim().is_empty() {
+            v.row("query-chip-row", ui.Box { align: .Center, gap: 6.0, pad: ui.Insets.xy(10.0, 3.0) }) { mut v =>
+                let chip = v.style(ui.Style {
+                    bg: .Some(p.accent_soft),
+                    color: .Some(p.accent),
+                    radius: 6.0,
+                    corners: .Squircle,
+                    font: ui.Font.sized(11.0, ui.FACE_MEDIUM),
+                    pad: ui.Insets.xy(7.0, 4.0),
+                })
+                v.row("query-chip", ui.Box { w: .Hug, style: chip }) { mut v =>
+                    v.text("copy", "Search: ${s.search}", chip)
+                }
+                glyph_button(mut v, "clear-query-chip", "Clear search", "×", p, false, false, .ClearSearch)
             }
         }
         let banner = sync_banner_copy(s.account.status)
@@ -979,6 +1068,21 @@ priv fn selected_message(s: AppState) -> Option<Message> {
     mock_message_for_thread(s.selected_thread)
 }
 
+priv fn selected_messages(s: AppState) -> Vec<Message> {
+    let conversation: Vec<Message> = []
+    for message in s.messages {
+        if message.thread_id == s.selected_thread {
+            conversation.push(message.clone())
+        }
+    }
+    if conversation.len() == 0u64 {
+        if selected_message(s) is .Some(message) {
+            conversation.push(message)
+        }
+    }
+    conversation
+}
+
 priv fn attachment_summary(message: Message) -> str {
     if message.attachments.len() == 0u64 { return "No attachments" }
     let total = 0u64
@@ -990,6 +1094,18 @@ priv fn attachment_summary(message: Message) -> str {
 
 priv fn friendly_timestamp(message: Message) -> str {
     "29 Dec 2026 · ${thread_time(message.received_at)}"
+}
+
+priv fn find_attachment(s: AppState, id: str) -> Option<Attachment> {
+    for message in s.messages {
+        for attachment in message.attachments {
+            if attachment.id == id { return .Some(attachment.clone()) }
+        }
+    }
+    for attachment in s.compose_attachments {
+        if attachment.id == id { return .Some(attachment.clone()) }
+    }
+    .None
 }
 
 priv fn draw_attachment_card(attachment: Attachment, p: Palette, mut v: ui.View<Msg>) {
@@ -1010,7 +1126,7 @@ priv fn draw_attachment_card(attachment: Attachment, p: Palette, mut v: ui.View<
             v.text("meta", "${attachment.mime_type} · ${format_attachment_size(attachment.size_bytes)}", meta)
         }
         v.space()
-        text_button(mut v, "download", "Preview", p, false, false, false, .RefreshMock)
+        text_button(mut v, "download", "Preview", p, false, false, false, .PreviewAttachment(attachment.id.clone()))
     }
 }
 
@@ -1031,6 +1147,7 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                     }
                     glyph_button(mut v, "star-message", if message.starred { "Unstar" } else { "Star" }, if message.starred { "★" } else { "☆" }, p, message.starred, false, .ToggleStar)
                     text_button(mut v, "read-message", "Read", p, false, false, false, .MarkRead)
+                    text_button(mut v, "label-message", "Label", p, false, false, false, .ToggleProductLabel)
                     v.space()
                     glyph_button(mut v, "trash-message", "Move to trash", "×", p, false, true, .MoveToTrash)
                     glyph_button(mut v, "more-message", "More actions", "⋯", p, false, false, .OpenSettings)
@@ -1080,6 +1197,44 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                             }
                             for attachment in message.attachments {
                                 draw_attachment_card(attachment.clone(), p, mut v)
+                            }
+                        }
+                        let conversation = selected_messages(s)
+                        if conversation.len() > 1u64 {
+                            v.row("conversation-controls", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                                let convo_title = v.style(text_style(p, 13.0, ui.FACE_SEMIBOLD))
+                                v.text("conversation-title", "Conversation · ${conversation.len()} messages", convo_title)
+                                v.space()
+                                text_button(mut v, "toggle-conversation", if s.conversation_expanded { "Collapse" } else { "Expand" }, p, false, false, false, .ToggleConversation)
+                            }
+                            if s.conversation_expanded {
+                                for i in 1u64..conversation.len() {
+                                    let extra = conversation[i].clone()
+                                    let card = v.style(ui.Style {
+                                        bg: .Some(p.surface_alt),
+                                        border_w: 1.0,
+                                        border: .Some(p.border),
+                                        radius: 9.0,
+                                        corners: .Squircle,
+                                        pad: ui.Insets.all(12.0),
+                                    })
+                                    v.col("conversation-extra-${i}", ui.Box { style: card, gap: 8.0 }) { mut v =>
+                                        v.row("extra-head", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                                            let extra_from = v.style(text_style(p, 12.5, ui.FACE_SEMIBOLD))
+                                            let extra_time = v.style(subtle_style(p, 11.5))
+                                            v.text("from", "${extra.from_name} <${extra.from_email}>", extra_from)
+                                            v.space()
+                                            v.text("time", friendly_timestamp(extra.clone()), extra_time)
+                                        }
+                                        v.text("to", "to ${extra.to}", v.style(subtle_style(p, 11.5)))
+                                        v.text_box("body", extra.body_text.clone(), .Fill, .Hug, body_style)
+                                        for attachment in extra.attachments {
+                                            draw_attachment_card(attachment.clone(), p, mut v)
+                                        }
+                                    }
+                                }
+                            } else {
+                                v.text("conversation-collapsed", "${conversation.len() - 1u64} older messages hidden", v.style(subtle_style(p, 12.0)))
                             }
                         }
                         if message.mailbox is .Drafts {
@@ -1408,6 +1563,54 @@ priv fn setting_row(mut v: ui.View<Msg>, key: str, label: str, value: str, p: Pa
     }
 }
 
+priv fn draw_attachment_preview(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    if s.preview_attachment.is_empty() { return }
+    let .Some(attachment) = find_attachment(s, s.preview_attachment) else { return }
+    let card = v.style(ui.Style {
+        bg: .Some(p.surface),
+        border_w: 1.0,
+        border: .Some(p.border),
+        radius: 12.0,
+        corners: .Squircle,
+        shadow_blur: 24.0,
+        shadow_dy: 8.0,
+        shadow_alpha: 0.28,
+        pad: ui.Insets.all(18.0),
+    })
+    let title = v.style(text_style(p, 17.0, ui.FACE_SEMIBOLD))
+    let quiet = v.style(muted_style(p, 12.0))
+    let mono = v.style(ui.Style {
+        color: .Some(p.text),
+        bg: .Some(p.input),
+        border_w: 1.0,
+        border: .Some(p.border),
+        radius: 8.0,
+        pad: ui.Insets.all(10.0),
+        font: ui.Font { scale: 1.0, face: ui.FACE_TABULAR_MONO, line_height: 17.0, ..ui.Font.body() },
+    })
+    v.stack("attachment-preview-layer", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(p.overlay), pad: ui.Insets.all(72.0) }) }) { mut v =>
+        v.col("attachment-preview", ui.Box { w: .Fill, max_w: 560.0, h: .Hug, style: card, gap: 12.0 }) { mut v =>
+            v.row("preview-head", ui.Box { align: .Center }) { mut v =>
+                v.text("preview-title", attachment.filename.clone(), title)
+                v.space()
+                glyph_button(mut v, "close-preview", "Close attachment preview", "×", p, false, false, .CloseAttachmentPreview)
+            }
+            v.text("preview-meta", "${attachment.mime_type} · ${format_attachment_size(attachment.size_bytes)} · synthetic local fixture", quiet)
+            v.text("preview-safety", "Safe preview generated locally. Remote images and external content are blocked; no URL or real file is fetched.", quiet)
+            v.text_box("preview-body", "Synthetic attachment preview\n\nThis deterministic stand-in represents the file structure and size for layout validation only. It contains no personal data and no executable content.", .Fill, .Hug, mono)
+            v.row("preview-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                v.text("download-copy", if s.attachment_download_armed { "Confirm writing nothing: this is a demo fixture." } else { "Download requires explicit user confirmation." }, quiet)
+                v.space()
+                if s.attachment_download_armed {
+                    text_button(mut v, "confirm-download", "Confirm demo download", p, true, false, false, .ConfirmAttachmentDownload)
+                } else {
+                    text_button(mut v, "arm-download", "Download demo", p, false, false, false, .ArmAttachmentDownload)
+                }
+            }
+        }
+    }
+}
+
 priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     if !s.settings_open { return }
     let card = v.style(ui.Style {
@@ -1424,8 +1627,8 @@ priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let title = v.style(text_style(p, 20.0, ui.FACE_SEMIBOLD))
     let section = v.style(text_style(p, 13.0, ui.FACE_SEMIBOLD))
     let quiet = v.style(muted_style(p, 12.0))
-    v.stack("settings-overlay", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(p.overlay), pad: ui.Insets.all(72.0) }) }) { mut v =>
-        v.col("settings-card", ui.Box { w: .Fill, max_w: 680.0, h: .Fill, style: card, gap: 14.0 }) { mut v =>
+    v.stack("settings-overlay", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(p.overlay), pad: ui.Insets.all(72.0) }) }) { mut v =>
+        v.col("settings-card", ui.Box { w: .Fill, max_w: 680.0, h: .Fill, max_h: 640.0, style: card, gap: 14.0 }) { mut v =>
             v.row("settings-head", ui.Box { align: .Center }) { mut v =>
                 v.text("settings-title", "Settings", title)
                 v.space()
@@ -1441,6 +1644,7 @@ priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                     v.text("accounts", "Accounts and privacy", section)
                     v.text("account-copy", "Unified inbox is enabled. Gmail/IMAP fixtures are present for interaction design only; no OAuth flow, token, secret, or live mailbox is configured.", quiet)
                     setting_row(mut v, "sync-state-row", "Demo sync state", sync_status_name(s.account.status), p, .CycleSyncState)
+                    setting_row(mut v, "fixture-scale-row", "Fixture size", fixture_scale_name(s.fixture_scale), p, .CycleFixtureScale)
                     v.text("sync-copy", outgoing_summary(s), quiet)
                     divider_h(mut v, "settings-div-2", p)
                     v.text("shortcuts", "Keyboard shortcuts", section)
@@ -1470,6 +1674,7 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let quiet = v.style(muted_style(p, 11.5))
     v.row("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 52.0 }, align: .Center, gap: 10.0, style: bar }) { mut v =>
         text_button(mut v, "compose-top", "+ Compose", p, true, false, false, .Compose)
+        v.space()
         v.row("search-wrap", ui.Box { w: .Fill, max_w: 680.0, align: .Center, gap: 6.0 }) { mut v =>
             v.field("search", "Search mail, people, attachments", s.search,
                 ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
@@ -1478,6 +1683,7 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
             }
         }
+        v.space()
         v.text("sync-state", "Demo · ${sync_status_name(s.account.status)}", quiet)
         glyph_button(mut v, "refresh", "Refresh demo data", "↻", p, false, false, .RefreshMock)
         glyph_button(mut v, "settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
@@ -1570,8 +1776,26 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
         }
         draw_composer(s, p, mut v)
         draw_settings(s, p, mut v)
+        draw_attachment_preview(s, p, mut v)
         draw_notice(s, p, mut v)
     }
+}
+
+priv fn toggle_selected_product_label(mut s: AppState) {
+    let ix = thread_index(s.threads, s.selected_thread)
+    if ix >= s.threads.len() { return }
+    let found = false
+    let next: Vec<str> = []
+    for label in s.threads[ix].custom_labels {
+        if label == "Product" {
+            found = true
+        } else {
+            next.push(label.clone())
+        }
+    }
+    if !found { next.push("Product") }
+    s.threads[ix].custom_labels = next
+    s.notice = if found { "Product label removed locally" } else { "Product label applied locally" }
 }
 
 priv fn mark_selected_read(mut s: AppState) {
@@ -1958,6 +2182,15 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .FinishSend(operation_id) => finish_send(mut s, operation_id)
         .SaveDraft => save_compose_draft(mut s)
         .EditDraft => edit_selected_draft(mut s)
+        .ToggleConversation => s.conversation_expanded = !s.conversation_expanded
+        .ToggleProductLabel => toggle_selected_product_label(mut s)
+        .PreviewAttachment(id) => { s.preview_attachment = id.clone(); s.attachment_download_armed = false }
+        .CloseAttachmentPreview => { s.preview_attachment = ""; s.attachment_download_armed = false }
+        .ArmAttachmentDownload => s.attachment_download_armed = true
+        .ConfirmAttachmentDownload => {
+            s.attachment_download_armed = false
+            s.notice = "Demo download confirmed; no file was written"
+        }
         .SelectNext => select_boundary(mut s, true)
         .SelectPrevious => select_boundary(mut s, false)
         .NextListPage => {
@@ -1993,6 +2226,16 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                 .AuthRequired => .Ready
             }
             set_selected_sync_status(mut s, next)
+        }
+        .CycleFixtureScale => {
+            let next = match s.fixture_scale {
+                7u64 => 10u64
+                10u64 => 100u64
+                100u64 => 1000u64
+                1000u64 => 10000u64
+                _ => 7u64
+            }
+            load_fixture_scale(mut s, next)
         }
         .CycleTheme => {
             s.theme_mode = match s.theme_mode {

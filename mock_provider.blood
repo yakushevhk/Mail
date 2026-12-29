@@ -61,6 +61,19 @@ pub fn mock_messages() -> Vec<Message> {
             starred: true,
         },
         Message {
+            id: "msg-001-reply",
+            thread_id: "thr-001",
+            account_id: "acct-mock",
+            from_name: "Ada Lovelace",
+            from_email: "ada@bloodmail.dev",
+            to: "mina@anomaly.example",
+            subject: "Re: Design review: calmer unified inbox",
+            snippet: "The calmer hierarchy reads correctly in the narrow and wide layouts.",
+            body_text: "The calmer hierarchy reads correctly in the narrow and wide layouts. I would keep the accent restrained and let unread state carry the visual weight.",
+            received_at: 1767055200u64,
+            read: true,
+        },
+        Message {
             id: "msg-002",
             thread_id: "thr-002",
             account_id: "acct-mock",
@@ -167,22 +180,43 @@ pub fn mock_messages() -> Vec<Message> {
 
 /// Thread projections derived as a stable development fixture.
 pub fn mock_threads() -> Vec<ThreadSummary> {
+    let all = mock_messages()
     let threads: Vec<ThreadSummary> = []
-    for message in mock_messages() {
-        threads.push(ThreadSummary {
-            id: message.thread_id.clone(),
-            account_id: message.account_id.clone(),
-            subject: message.subject.clone(),
-            participants: participant_preview(message),
-            snippet: message.snippet.clone(),
-            message_count: 1u64,
-            unread_count: if message.read { 0u64 } else { 1u64 },
-            attachment_count: message.attachments.len(),
-            starred: message.starred,
-            mailbox: message.mailbox,
-            custom_labels: if message.thread_id == "thr-001" || message.thread_id == "thr-005" { ["Product"] } else if message.thread_id == "thr-002" || message.thread_id == "thr-004" { ["Operations"] } else { [] },
-            updated_at: message.received_at,
-        })
+    for message in all {
+        let seen = false
+        for existing in threads {
+            if existing.id == message.thread_id { seen = true }
+        }
+        if !seen {
+            let message_count = 0u64
+            let unread_count = 0u64
+            let attachment_count = 0u64
+            let starred = false
+            let latest = 0u64
+            for other in all {
+                if other.thread_id == message.thread_id {
+                    message_count += 1u64
+                    if !other.read { unread_count += 1u64 }
+                    attachment_count += other.attachments.len()
+                    if other.starred { starred = true }
+                    if other.received_at > latest { latest = other.received_at }
+                }
+            }
+            threads.push(ThreadSummary {
+                id: message.thread_id.clone(),
+                account_id: message.account_id.clone(),
+                subject: message.subject.clone(),
+                participants: participant_preview(message),
+                snippet: message.snippet.clone(),
+                message_count,
+                unread_count,
+                attachment_count,
+                starred,
+                mailbox: message.mailbox,
+                custom_labels: if message.thread_id == "thr-001" || message.thread_id == "thr-005" { ["Product"] } else if message.thread_id == "thr-002" || message.thread_id == "thr-004" { ["Operations"] } else { [] },
+                updated_at: latest,
+            })
+        }
     }
     sort_threads_newest_first(move threads)
 }
@@ -223,4 +257,38 @@ pub fn scaled_threads(count: u64) -> Vec<ThreadSummary> {
         })
     }
     threads
+}
+
+/// Deterministic messages matching `scaled_threads`, one per synthetic thread.
+pub fn scaled_messages(count: u64) -> Vec<Message> {
+    let messages: Vec<Message> = []
+    for i in 0..count {
+        let unread = i % 3u64 == 0u64
+        let mailbox = if i % 17u64 == 16u64 { MailboxKind.Archive } else if i % 29u64 == 28u64 { MailboxKind.Sent } else { MailboxKind.Inbox }
+        let attachments: Vec<Attachment> = if i % 11u64 == 0u64 {
+            [Attachment {
+                id: "scale-att-${i}",
+                filename: "scale-fixture-${i}.txt",
+                mime_type: "text/plain",
+                size_bytes: 1024u64 + i,
+            }]
+        } else { [] }
+        messages.push(Message {
+            id: "scale-msg-${i}",
+            thread_id: "scale-thr-${i}",
+            account_id: "acct-mock",
+            from_name: if i % 2u64 == 0u64 { "Mina Hart" } else { "Noah Chen" },
+            from_email: if i % 2u64 == 0u64 { "mina@anomaly.example" } else { "noah@syncsystems.example" },
+            to: "ada@bloodmail.dev",
+            subject: "Scaled conversation ${i}",
+            snippet: "Deterministic synthetic snippet ${i} for resize and search fixtures",
+            body_text: "Deterministic synthetic body ${i}. This corpus exists only for layout, search, pagination, and performance validation.",
+            received_at: 1767000000u64 + (count - i) * 60u64,
+            read: !unread,
+            starred: i % 13u64 == 0u64,
+            mailbox,
+            attachments,
+        })
+    }
+    messages
 }
