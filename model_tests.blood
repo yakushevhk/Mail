@@ -1,0 +1,58 @@
+namespace bloodmail
+
+test "labels expose stable user-facing names" {
+    assert label_kind_name(.Inbox) == "Inbox"
+    assert label_kind_name(.Starred) == "Starred"
+    assert label_kind_name(.Trash) == "Trash"
+}
+
+test "mock corpus has deterministic unread thread counts" {
+    let threads = mock_threads()
+    assert threads.len() == 5u64
+    assert unread_thread_count(threads) == 3u64
+}
+
+test "thread projections sort newest first" {
+    let threads = mock_threads()
+    assert threads[0].id == "thr-001"
+    assert threads[1].id == "thr-002"
+    assert threads[4].id == "thr-005"
+}
+
+test "local thread search is case-insensitive and covers participants" {
+    let threads = mock_threads()
+    let design = filter_threads(threads.clone(), "CALMER")
+    assert design.len() == 1u64
+    assert design[0].id == "thr-001"
+    let mina = filter_threads(threads.clone(), "mina hart")
+    assert mina.len() == 1u64
+    assert filter_threads(threads, "not-present-in-corpus").len() == 0u64
+}
+
+test "message search includes body text" {
+    let .Some(message) = mock_message_for_thread("thr-002") else {
+        assert false
+        return
+    }
+    assert message_matches_query(message.clone(), "metadata-only resync")
+    assert !message_matches_query(message, "calendar invite")
+}
+
+test "attachment sizes use compact decimal units" {
+    assert format_attachment_size(512u64) == "512 B"
+    assert format_attachment_size(2048u64) == "2 KB"
+    assert format_attachment_size(18219008u64) == "17 MB"
+}
+
+test "accounts in authentication failure need attention" {
+    let account = Account {
+        id: "acct-test",
+        email: "user@example.com",
+        display_name: "User",
+        provider: .Gmail,
+        credential_key: "credential",
+        status: .AuthRequired,
+    }
+    assert account_needs_attention(account)
+    assert !account_needs_attention(mock_account())
+}

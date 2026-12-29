@@ -1,0 +1,150 @@
+namespace bloodmail
+
+/// Deterministic development account used by the mock provider.
+pub fn mock_account() -> Account {
+    Account {
+        id: "acct-mock",
+        email: "ada@bloodmail.dev",
+        display_name: "Ada Lovelace",
+        provider: .Mock,
+        credential_key: "mock",
+        status: .Ready,
+    }
+}
+
+/// System labels shown by the development shell before real synchronization exists.
+pub fn mock_labels() -> Vec<Label> {
+    [
+        Label { id: "inbox", account_id: "acct-mock", kind: .Inbox, name: "Inbox", unread: 3u64 },
+        Label { id: "starred", account_id: "acct-mock", kind: .Starred, name: "Starred", unread: 0u64 },
+        Label { id: "sent", account_id: "acct-mock", kind: .Sent, name: "Sent", unread: 0u64 },
+        Label { id: "drafts", account_id: "acct-mock", kind: .Drafts, name: "Drafts", unread: 1u64 },
+        Label { id: "archive", account_id: "acct-mock", kind: .Archive, name: "Archive", unread: 0u64 },
+        Label { id: "spam", account_id: "acct-mock", kind: .Spam, name: "Spam", unread: 0u64 },
+        Label { id: "trash", account_id: "acct-mock", kind: .Trash, name: "Trash", unread: 0u64 },
+    ]
+}
+
+/// Deterministic message corpus with realistic variation for layout and search tests.
+pub fn mock_messages() -> Vec<Message> {
+    [
+        Message {
+            id: "msg-001",
+            thread_id: "thr-001",
+            account_id: "acct-mock",
+            from_name: "Mina Hart",
+            from_email: "mina@anomaly.example",
+            to: "ada@bloodmail.dev",
+            subject: "Design review: calmer unified inbox",
+            snippet: "I tightened the spacing scale and reduced the visual noise around read mail.",
+            body_text: "I tightened the spacing scale and reduced the visual noise around read mail. The important change is hierarchy: unread threads now carry the weight, while read threads recede without becoming unreadable.",
+            received_at: 1767051600u64,
+            read: false,
+            starred: true,
+        },
+        Message {
+            id: "msg-002",
+            thread_id: "thr-002",
+            account_id: "acct-mock",
+            from_name: "Noah Chen",
+            from_email: "noah@syncsystems.example",
+            to: "ada@bloodmail.dev",
+            subject: "Gmail history checkpoints",
+            snippet: "The safest migration path is to persist the last validated history id with each batch.",
+            body_text: "The safest migration path is to persist the last validated history id with each batch. If the checkpoint expires, fall back to a metadata-only resync and preserve local outgoing queue entries.",
+            received_at: 1767048000u64,
+            read: false,
+            attachments: [
+                Attachment {
+                    id: "att-001",
+                    filename: "sync-plan.pdf",
+                    mime_type: "application/pdf",
+                    size_bytes: 481234u64,
+                },
+            ],
+        },
+        Message {
+            id: "msg-003",
+            thread_id: "thr-003",
+            account_id: "acct-mock",
+            from_name: "Sofia Petrova",
+            from_email: "sofia@example.net",
+            to: "ada@bloodmail.dev",
+            subject: "Windows shell verification notes",
+            snippet: "DirectWrite metrics line up now; the remaining issue is focus restoration after the composer closes.",
+            body_text: "DirectWrite metrics line up now; the remaining issue is focus restoration after the composer closes. I would not block the Linux shell work on this.",
+            received_at: 1767044400u64,
+            read: true,
+        },
+        Message {
+            id: "msg-004",
+            thread_id: "thr-004",
+            account_id: "acct-mock",
+            from_name: "GitHub",
+            from_email: "notifications@github.example",
+            to: "ada@bloodmail.dev",
+            subject: "Nightly dependency audit passed",
+            snippet: "No new vulnerabilities were detected in the pinned development toolchain.",
+            body_text: "No new vulnerabilities were detected in the pinned development toolchain. This notification is intentionally long enough to verify muted metadata, wrapping, and list-row truncation behavior in narrow windows.",
+            received_at: 1767040800u64,
+            read: true,
+        },
+        Message {
+            id: "msg-005",
+            thread_id: "thr-005",
+            account_id: "acct-mock",
+            from_name: "Elena Vasquez",
+            from_email: "elena@studio.example",
+            to: "ada@bloodmail.dev",
+            subject: "Illustrations for empty states",
+            snippet: "Attached are three directions for the empty inbox and offline sync states.",
+            body_text: "Attached are three directions for the empty inbox and offline sync states. My preference is the quieter geometric version because it does not compete with message content.",
+            received_at: 1767037200u64,
+            read: false,
+            attachments: [
+                Attachment {
+                    id: "att-002",
+                    filename: "empty-states.sketch",
+                    mime_type: "application/octet-stream",
+                    size_bytes: 18219008u64,
+                },
+                Attachment {
+                    id: "att-003",
+                    filename: "palette.png",
+                    mime_type: "image/png",
+                    size_bytes: 228096u64,
+                },
+            ],
+        },
+    ]
+}
+
+/// Thread projections derived as a stable development fixture.
+pub fn mock_threads() -> Vec<ThreadSummary> {
+    let threads: Vec<ThreadSummary> = []
+    for message in mock_messages() {
+        threads.push(ThreadSummary {
+            id: message.thread_id.clone(),
+            account_id: message.account_id.clone(),
+            subject: message.subject.clone(),
+            participants: participant_preview(message.clone()),
+            snippet: message.snippet.clone(),
+            message_count: 1u64,
+            unread_count: if message.read { 0u64 } else { 1u64 },
+            attachment_count: message.attachments.len(),
+            starred: message.starred,
+            updated_at: message.received_at,
+        })
+    }
+    sort_threads_newest_first(move threads)
+}
+
+/// Resolve the first message for a thread in the deterministic corpus.
+pub fn mock_message_for_thread(thread_id: str) -> Option<Message> {
+    for message in mock_messages() {
+        if message.thread_id == thread_id {
+            return .Some(message.clone())
+        }
+    }
+    .None
+}

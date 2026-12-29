@@ -1,0 +1,6 @@
+Package {
+    name: "bloodmail"
+    version: "0.1.0"
+    src: "."
+    entry: "bloodmail.main"
+}

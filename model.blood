@@ -1,0 +1,183 @@
+namespace bloodmail
+
+/// Mail provider families supported by the application boundary.
+@derive(Copy, Eq, Show)
+pub enum ProviderKind {
+    Gmail
+    Imap
+    Mock
+}
+
+/// Stable synchronization state for an account.
+@derive(Copy, Eq, Show)
+pub enum SyncStatus {
+    Offline
+    Ready
+    Syncing
+    AuthRequired
+    Failed
+}
+
+/// System label semantics understood by the normalized domain.
+@derive(Copy, Eq, Show)
+pub enum LabelKind {
+    Inbox
+    Starred
+    Sent
+    Drafts
+    Archive
+    Spam
+    Trash
+    Custom
+}
+
+/// A mail account. Secrets are deliberately absent: providers resolve credentials
+/// through a platform credential backend by referencing `credential_key`.
+pub struct Account {
+    pub id: str
+    pub email: str
+    pub display_name: str
+    pub provider: ProviderKind
+    pub credential_key: str
+    pub status: SyncStatus = .Offline
+}
+
+/// A folder or Gmail-style label after normalization.
+pub struct Label {
+    pub id: str
+    pub account_id: str
+    pub kind: LabelKind
+    pub name: str
+    pub unread: u64 = 0u64
+}
+
+/// Attachment metadata. Content is intentionally outside this object so list
+/// rendering and synchronization planning do not require payload bytes.
+pub struct Attachment {
+    pub id: str
+    pub filename: str
+    pub mime_type: str
+    pub size_bytes: u64
+    pub inline: bool = false
+}
+
+/// A normalized message independent of Gmail API or IMAP wire representations.
+pub struct Message {
+    pub id: str
+    pub thread_id: str
+    pub account_id: str
+    pub from_name: str
+    pub from_email: str
+    pub to: str
+    pub subject: str
+    pub snippet: str
+    pub body_text: str
+    pub received_at: u64
+    pub read: bool = false
+    pub starred: bool = false
+    pub attachments: Vec<Attachment> = []
+}
+
+/// List-oriented thread projection used by the three-pane UI.
+pub struct ThreadSummary {
+    pub id: str
+    pub account_id: str
+    pub subject: str
+    pub participants: str
+    pub snippet: str
+    pub message_count: u64
+    pub unread_count: u64
+    pub attachment_count: u64 = 0u64
+    pub starred: bool = false
+    pub updated_at: u64
+}
+
+/// User-facing display name for a system label.
+pub fn label_kind_name(kind: LabelKind) -> str {
+    match kind {
+        .Inbox => "Inbox"
+        .Starred => "Starred"
+        .Sent => "Sent"
+        .Drafts => "Drafts"
+        .Archive => "Archive"
+        .Spam => "Spam"
+        .Trash => "Trash"
+        .Custom => "Label"
+    }
+}
+
+/// Count unread threads in a projected mailbox list.
+pub fn unread_thread_count(threads: Vec<ThreadSummary>) -> u64 {
+    let total = 0u64
+    for thread in threads {
+        if thread.unread_count > 0u64 {
+            total += 1u64
+        }
+    }
+    total
+}
+
+/// Conservative attachment size formatter for list and detail surfaces.
+pub fn format_attachment_size(size_bytes: u64) -> str {
+    if size_bytes >= 1048576u64 {
+        let whole = size_bytes / 1048576u64
+        return "${whole} MB"
+    }
+    if size_bytes >= 1024u64 {
+        let whole = size_bytes / 1024u64
+        return "${whole} KB"
+    }
+    "$size_bytes B"
+}
+
+/// Whether a message matches a lowercase-insensitive local search query.
+pub fn message_matches_query(message: Message, query: str) -> bool {
+    let q = std.text.ascii_lower_str(query.trim())
+    if q.is_empty() { return true }
+    std.text.ascii_lower_str(message.subject).contains(q)
+        || std.text.ascii_lower_str(message.from_name).contains(q)
+        || std.text.ascii_lower_str(message.from_email).contains(q)
+        || std.text.ascii_lower_str(message.snippet).contains(q)
+        || std.text.ascii_lower_str(message.body_text).contains(q)
+}
+
+/// Whether a thread projection matches a lowercase-insensitive local search query.
+pub fn thread_matches_query(thread: ThreadSummary, query: str) -> bool {
+    let q = std.text.ascii_lower_str(query.trim())
+    if q.is_empty() { return true }
+    std.text.ascii_lower_str(thread.subject).contains(q)
+        || std.text.ascii_lower_str(thread.participants).contains(q)
+        || std.text.ascii_lower_str(thread.snippet).contains(q)
+}
+
+/// Filter thread projections without changing their current ordering.
+pub fn filter_threads(threads: Vec<ThreadSummary>, query: str) -> Vec<ThreadSummary> {
+    let out: Vec<ThreadSummary> = []
+    for thread in threads {
+        if thread_matches_query(thread.clone(), query) {
+            out.push(thread.clone())
+        }
+    }
+    out
+}
+
+/// Sort thread projections newest first. Ties are stable enough for interface use
+/// because Gmail and IMAP identifiers are unique opaque strings rather than timestamps.
+pub fn sort_threads_newest_first(move threads: Vec<ThreadSummary>) -> Vec<ThreadSummary> {
+    threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
+    threads
+}
+
+/// Derive a compact participant preview for a message list.
+pub fn participant_preview(message: Message) -> str {
+    if !message.from_name.is_empty() {
+        message.from_name.clone()
+    } else {
+        message.from_email.clone()
+    }
+}
+
+/// Whether an account currently requires interactive user attention before sync.
+pub fn account_needs_attention(account: Account) -> bool {
+    account.status is .AuthRequired || account.status is .Failed
+}
