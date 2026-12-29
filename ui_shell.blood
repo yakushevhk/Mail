@@ -53,8 +53,6 @@ pub enum Msg {
     ConfirmAttachmentDownload
     SelectNext
     SelectPrevious
-    NextListPage
-    PreviousListPage
     ToggleStar
     MarkRead
     Archive
@@ -105,7 +103,6 @@ pub struct AppState {
     pub search: str = ""
     pub unread_only: bool = false
     pub sort_mode: SortMode = .Newest
-    pub list_page: u64 = 0u64
     pub thread_vlist: ui.VList
     pub thread_entries: Vec<ThreadListEntry> = []
     pub fixture_sync: FixtureSyncState = FixtureSyncState {}
@@ -454,7 +451,6 @@ priv fn load_fixture_scale(mut s: AppState, scale: u64) {
     }
     s.checked_threads.clear()
     s.undo_available = false
-    s.list_page = 0u64
     s.thread_open = false
     s.notice = "Loaded ${fixture_scale_name(scale)} deterministic fixture"
     if !s.editing_draft.is_empty() {
@@ -854,29 +850,6 @@ priv fn thread_id_in(threads: Vec<ThreadSummary>, id: str) -> bool {
         if thread.id == id { return true }
     }
     false
-}
-
-priv const THREAD_PAGE_SIZE: u64 = 100u64
-
-priv struct ThreadPage {
-    rows: Vec<ThreadSummary>
-    total: u64
-    page: u64
-    pages: u64
-}
-
-priv fn visible_thread_page(all: Vec<ThreadSummary>, requested_page: u64) -> ThreadPage {
-    let total = all.len()
-    let max_page = if total == 0u64 { 0u64 } else { (total - 1u64) / THREAD_PAGE_SIZE }
-    let page = if requested_page > max_page { max_page } else { requested_page }
-    let start = page * THREAD_PAGE_SIZE
-    let rows: Vec<ThreadSummary> = []
-    for i in 0..all.len() {
-        if i >= start && i < start + THREAD_PAGE_SIZE {
-            rows.push(all[i].clone())
-        }
-    }
-    ThreadPage { rows, total, page, pages: max_page + 1u64 }
 }
 
 priv fn visible_threads(s: AppState) -> Vec<ThreadSummary> {
@@ -3178,18 +3151,17 @@ priv fn dismiss_notice(mut s: AppState, generation: u64) {
 priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { std.sys.Fs, std.sys.Env } {
     let initial_notice = s.notice.clone()
     match msg {
-        .SelectLabel(i) => { s.selected_label = i; s.list_page = 0u64; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
+        .SelectLabel(i) => { s.selected_label = i; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
         .SelectThread(id) => { s.selected_thread = id.clone(); s.thread_open = true }
         .ToggleThreadCheck(id) => toggle_thread_check(mut s, id.clone())
-        .SelectUnified => { s.unified_inbox = true; s.list_page = 0u64; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
-        .SelectAccount(i) => { s.selected_account = i; s.unified_inbox = false; s.list_page = 0u64; if i < s.accounts.len() { s.account = s.accounts[i].clone() }; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
+        .SelectUnified => { s.unified_inbox = true; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
+        .SelectAccount(i) => { s.selected_account = i; s.unified_inbox = false; if i < s.accounts.len() { s.account = s.accounts[i].clone() }; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
         .ToggleSidebar => s.sidebar_collapsed = !s.sidebar_collapsed
         .ToggleMailboxes => s.mailboxes_expanded = !s.mailboxes_expanded
         .ToggleLabels => s.labels_expanded = !s.labels_expanded
-        .ToggleUnreadOnly => { s.unread_only = !s.unread_only; s.list_page = 0u64; rebuild_thread_vlist(mut s, false) }
+        .ToggleUnreadOnly => { s.unread_only = !s.unread_only; rebuild_thread_vlist(mut s, false) }
         .CycleSortMode => {
-            s.list_page = 0u64
-            s.sort_mode = match s.sort_mode {
+                    s.sort_mode = match s.sort_mode {
                 .Newest => .Oldest
                 .Oldest => .Priority
                 .Priority => .Newest
@@ -3210,8 +3182,8 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .CloseComposer => request_close_composer(mut s)
         .DiscardComposer => { clear_composer(mut s); let _ = persist_empty_lifecycle(s) }
         .CancelDiscard => s.confirm_discard = false
-        .SetSearch(text) => { s.search = text.clone(); s.list_page = 0u64; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
-        .ClearSearch => { s.search = ""; s.list_page = 0u64; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
+        .SetSearch(text) => { s.search = text.clone(); ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
+        .ClearSearch => { s.search = ""; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
         .SetComposeTo(text) => { s.compose_to = absorb_completed_recipients(mut s.compose_to_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
         .SetComposeCc(text) => { s.compose_cc = absorb_completed_recipients(mut s.compose_cc_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
         .SetComposeBcc(text) => { s.compose_bcc = absorb_completed_recipients(mut s.compose_bcc_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
@@ -3268,12 +3240,6 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         }
         .SelectNext => { select_boundary(mut s, true); scroll_selected_into_view(mut s) }
         .SelectPrevious => { select_boundary(mut s, false); scroll_selected_into_view(mut s) }
-        .NextListPage => {
-            let total = visible_threads(s).len()
-            let max_page = if total == 0u64 { 0u64 } else { (total - 1u64) / THREAD_PAGE_SIZE }
-            if s.list_page < max_page { s.list_page += 1u64 }
-        }
-        .PreviousListPage => if s.list_page > 0u64 { s.list_page -= 1u64 }
         .ToggleStar => { toggle_selected_star(mut s); rebuild_thread_vlist(mut s, true) }
         .MarkRead => { mark_selected_read(mut s); rebuild_thread_vlist(mut s, true) }
         .Archive => { archive_selected(mut s); rebuild_thread_vlist(mut s, true) }
@@ -3441,13 +3407,13 @@ pub fn bench_search_projection_10000(mut b: std.perf.Bencher) -> u64 {
     acc
 }
 
-pub fn bench_page_slice_10000(mut b: std.perf.Bencher) -> u64 {
-    let s = fixture_state(10000u64)
-    let rows = visible_threads(s)
+pub fn bench_virtual_search_50000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(50000u64)
+    s.search = "Scaled conversation 49999"
     let acc = 0u64
     while b.step() {
-        let page = visible_thread_page(rows, 3u64)
-        acc = acc.wrapping_add(page.rows.len().black_box())
+        let rows = visible_threads(s)
+        acc = acc.wrapping_add(rows.len().black_box())
     }
     acc
 }
