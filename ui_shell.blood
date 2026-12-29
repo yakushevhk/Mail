@@ -1,12 +1,19 @@
 namespace bloodmail
 
 /// Interaction events reduced by the native shell.
-@derive(Copy, Eq)
+@derive(Eq)
 pub enum Msg {
     SelectLabel(u64)
-    SelectThread(u64)
+    SelectThread(str)
     Compose
     CloseComposer
+    SetSearch(str)
+    SetComposeTo(str)
+    SetComposeSubject(str)
+    SetComposeBody(str)
+    SendCompose
+    SelectNext
+    SelectPrevious
     ToggleStar
     MarkRead
     Archive
@@ -20,8 +27,12 @@ pub struct AppState {
     pub threads: Vec<ThreadSummary>
     pub messages: Vec<Message>
     pub selected_label: u64 = 0u64
-    pub selected_thread: u64 = 0u64
+    pub selected_thread: str = "thr-001"
+    pub search: str = ""
     pub composer_open: bool = false
+    pub compose_to: str = ""
+    pub compose_subject: str = ""
+    pub compose_body: str = ""
 }
 
 pub fn AppState.mock() -> AppState {
@@ -123,12 +134,13 @@ priv fn draw_sidebar(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
     }
 }
 
-priv fn thread_time(index: u64) -> str {
-    match index {
-        0u64 => "09:42"
-        1u64 => "08:15"
-        2u64 => "Yesterday"
-        3u64 => "Tuesday"
+priv fn thread_time(updated_at: u64) -> str {
+    if updated_at >= 1767060000u64 { return "Now" }
+    match updated_at {
+        1767051600u64 => "09:42"
+        1767048000u64 => "08:15"
+        1767044400u64 => "Yesterday"
+        1767040800u64 => "Tuesday"
         _ => "Monday"
     }
 }
@@ -163,14 +175,14 @@ priv fn draw_thread_row(thread: ThreadSummary, selected: bool, index: u64, t: ui
     let snippet_style = v.style(quiet_text(t, 12.0))
     let meta_style = v.style(quiet_text(t, 11.0))
     v.col("thread-${index}", ui.Box { style: row_style, gap: 4.0 }) { mut v =>
-        v.on_click(Msg.SelectThread(index))
+        v.on_click(Msg.SelectThread(thread.id.clone()))
         v.row("topline", ui.Box { align: .Center }) { mut v =>
             v.text("participants", thread.participants, participant_style)
             v.space()
             if thread.attachment_count > 0u64 {
                 v.text("attachment-count", "⌘ ${thread.attachment_count}", meta_style)
             }
-            v.text("time", thread_time(index), meta_style)
+            v.text("time", thread_time(thread.updated_at), meta_style)
         }
         v.text("subject", thread.subject, subject_style)
         v.text("snippet", thread.snippet, snippet_style)
@@ -192,18 +204,23 @@ priv fn draw_thread_list(s: AppState, query: str, t: ui.Theme, mut v: ui.View<Ms
             v.col("thread-items", ui.Box { gap: 8.0 }) { mut v =>
                 for i in 0..visible.len() {
                     let original = i
-                    draw_thread_row(visible[i].clone(), original == s.selected_thread, original, t, mut v)
+                    draw_thread_row(visible[i].clone(), visible[i].id == s.selected_thread, original, t, mut v)
                 }
             }
         }
     }
 }
 
+priv fn thread_index(threads: Vec<ThreadSummary>, id: str) -> u64 {
+    for i in 0..threads.len() {
+        if threads[i].id == id { return i }
+    }
+    threads.len()
+}
+
 priv fn selected_message(s: AppState) -> Option<Message> {
-    if s.selected_thread >= s.threads.len() { return .None }
-    let thread_id = s.threads[s.selected_thread].id.clone()
     for message in s.messages {
-        if message.thread_id == thread_id {
+        if message.thread_id == s.selected_thread {
             return .Some(message.clone())
         }
     }
@@ -267,6 +284,18 @@ priv fn draw_composer(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
     })
     let title = v.style(strong_text(t, 16.0))
     let quiet = v.style(quiet_text(t, 12.0))
+    let label_style = v.style(ui.Style { color: .Some(t.subtle), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
+    let field_style = v.style(ui.Style {
+        color: .Some(t.text),
+        caret_ink: .Some(t.accent),
+        font: ui.Font.sized(13.0, ui.FACE_REGULAR),
+        bg: .Some(t.bg),
+        border_w: 1.0,
+        border: .Some(t.border),
+        radius: 10.0,
+        corners: .Squircle,
+        pad: ui.Insets { left: 11.0, top: 8.0, right: 11.0, bottom: 8.0, specified: true },
+    })
     v.stack("composer-overlay", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, 0.32)), pad: ui.Insets.all(56.0) }) }) { mut v =>
         v.col("composer-card", ui.Box { style: card, gap: 12.0 }) { mut v =>
             v.row("composer-head", ui.Box { align: .Center }) { mut v =>
@@ -274,9 +303,21 @@ priv fn draw_composer(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
                 v.space()
                 ui.kit.button(mut v, "close-composer", "Close", ui.kit.ButtonStyle { kind: .Ghost, size: .Sm, radius: 8.0, fill: false }, .Dark, .CloseComposer)
             }
-            v.text("composer-hint", "Composer editing lands with the synchronization queue in Milestone 2.", quiet)
+            v.text("composer-hint", "Mock provider: sending writes to the local outgoing conversation set.", quiet)
             ui.kit.divider_h(mut v, "composer-divider", .Dark)
-            v.text("composer-body", "A native composer workspace will appear here with recipients, subject, rich text, attachments, drafts, and send-later controls.", quiet)
+            v.col("composer-form", ui.Box { gap: 9.0 }) { mut v =>
+                v.text("to-label", "TO", label_style)
+                v.field("to-field", "name@example.com", s.compose_to, ui.FieldSpec { w: .Fill, h: .Fixed(36.0), style: field_style }, |move text| .SetComposeTo(move text))
+                v.text("subject-label", "SUBJECT", label_style)
+                v.field("subject-field", "Subject", s.compose_subject, ui.FieldSpec { w: .Fill, h: .Fixed(36.0), style: field_style }, |move text| .SetComposeSubject(move text))
+                v.text("body-label", "MESSAGE", label_style)
+                v.field("body-field", "Write a concise, thoughtful reply…", s.compose_body, ui.FieldSpec { w: .Fill, h: .Fixed(112.0), style: field_style }, |move text| .SetComposeBody(move text))
+            }
+            v.row("composer-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                v.text("composer-note", "Drafts and attachments are planned in Milestone 2", quiet)
+                v.space()
+                ui.kit.button(mut v, "send-compose", "Send", ui.kit.ButtonStyle { kind: .Primary, size: .Md, radius: 10.0, fill: false, disabled: s.compose_to.trim().is_empty() || s.compose_body.trim().is_empty() }, .Dark, .SendCompose)
+            }
         }
     }
 }
@@ -295,30 +336,35 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
         corners: .Squircle,
         pad: ui.Insets { left: 12.0, top: 8.0, right: 12.0, bottom: 8.0, specified: true },
     })
-    v.col("root", ui.Box { w: .Fill, h: .Fill, style: root }) { mut v =>
+    v.stack("root", ui.Box { w: .Fill, h: .Fill, style: root }) { mut v =>
         v.key(ui.KeyIn.Escape, ui.Mods {}, Msg.Quit)
+        v.key(ui.KeyIn.Down, ui.Mods {}, Msg.SelectNext)
+        v.key(ui.KeyIn.Up, ui.Mods {}, Msg.SelectPrevious)
+        v.col("base", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         v.row("titlebar", ui.Box { align: .Center, pad: ui.Insets { left: 20.0, top: 14.0, right: 20.0, bottom: 12.0, specified: true } }) { mut v =>
             v.text("app-title", "BloodMail", title)
             v.space()
-            v.text("search-shell", "Search mail  ·  local index pending", search_style)
+            v.field("search", "Search mail", s.search, ui.FieldSpec { w: .Fixed(280.0), h: .Fixed(34.0), style: search_style }, |move text| .SetSearch(move text))
             v.space()
             ui.kit.button(mut v, "compose", "Compose", ui.kit.ButtonStyle { kind: .Primary, size: .Md, radius: 10.0, fill: false }, .Dark, .Compose)
         }
         v.row("workspace", ui.Box { w: .Fill, h: .Fill }) { mut v =>
             draw_sidebar(s, t, mut v)
             ui.kit.divider_v(mut v, "sidebar-divider", .Dark)
-            draw_thread_list(s, "", t, mut v)
+            draw_thread_list(s, s.search, t, mut v)
             ui.kit.divider_v(mut v, "reader-divider", .Dark)
             draw_reading_pane(s, t, mut v)
+        }
         }
         draw_composer(s, t, mut v)
     }
 }
 
 priv fn mark_selected_read(mut s: AppState) {
-    if s.selected_thread >= s.threads.len() { return }
-    let thread_id = s.threads[s.selected_thread].id.clone()
-    s.threads[s.selected_thread].unread_count = 0u64
+    let ix = thread_index(s.threads, s.selected_thread)
+    if ix >= s.threads.len() { return }
+    let thread_id = s.threads[ix].id.clone()
+    s.threads[ix].unread_count = 0u64
     for i in 0..s.messages.len() {
         if s.messages[i].thread_id == thread_id {
             s.messages[i].read = true
@@ -327,35 +373,115 @@ priv fn mark_selected_read(mut s: AppState) {
 }
 
 priv fn toggle_selected_star(mut s: AppState) {
-    if s.selected_thread >= s.threads.len() { return }
-    let thread_id = s.threads[s.selected_thread].id.clone()
-    s.threads[s.selected_thread].starred = !s.threads[s.selected_thread].starred
+    let ix = thread_index(s.threads, s.selected_thread)
+    if ix >= s.threads.len() { return }
+    let thread_id = s.threads[ix].id.clone()
+    s.threads[ix].starred = !s.threads[ix].starred
     for i in 0..s.messages.len() {
         if s.messages[i].thread_id == thread_id {
-            s.messages[i].starred = s.threads[s.selected_thread].starred
+            s.messages[i].starred = s.threads[ix].starred
         }
     }
 }
 
 priv fn archive_selected(mut s: AppState) {
-    if s.selected_thread >= s.threads.len() { return }
-    let removed = s.threads.remove(s.selected_thread) ?? s.threads[0].clone()
+    let ix = thread_index(s.threads, s.selected_thread)
+    if ix >= s.threads.len() { return }
+    let removed = s.threads[ix].clone()
+    let next_id = if s.threads.len() <= 1u64 {
+        ""
+    } else if ix + 1u64 < s.threads.len() {
+        s.threads[ix + 1u64].id.clone()
+    } else if ix > 0u64 {
+        s.threads[ix - 1u64].id.clone()
+    } else {
+        ""
+    }
+    let _ = s.threads.remove(ix) catch { NotFound => removed.clone() }
     for i in 0..s.messages.len() {
         if s.messages[i].thread_id == removed.id {
             s.messages[i].read = true
         }
     }
-    if s.selected_thread >= s.threads.len() && s.selected_thread > 0u64 {
-        s.selected_thread -= 1u64
+    s.selected_thread = next_id
+}
+
+
+priv fn visible_threads(s: AppState) -> Vec<ThreadSummary> {
+    filter_threads(s.threads.clone(), s.search)
+}
+
+priv fn ensure_selection_visible(mut s: AppState) {
+    let visible = visible_threads(s)
+    if visible.len() == 0u64 { return }
+    if thread_index(visible, s.selected_thread) >= visible.len() {
+        s.selected_thread = visible[0].id.clone()
     }
+}
+
+priv fn select_boundary(mut s: AppState, forward: bool) {
+    let visible = visible_threads(s)
+    if visible.len() == 0u64 { return }
+    let ix = thread_index(visible, s.selected_thread)
+    if forward {
+        let next = if ix >= visible.len() { 0u64 } else if ix + 1u64 < visible.len() { ix + 1u64 } else { ix }
+        s.selected_thread = visible[next].id.clone()
+    } else {
+        let next = if ix >= visible.len() { 0u64 } else if ix > 0u64 { ix - 1u64 } else { 0u64 }
+        s.selected_thread = visible[next].id.clone()
+    }
+}
+
+priv fn send_compose(mut s: AppState) {
+    if s.compose_to.trim().is_empty() || s.compose_body.trim().is_empty() { return }
+    let n = s.messages.len() + 1u64
+    let thread_id = "thr-local-${n}"
+    let subject = if s.compose_subject.trim().is_empty() { "(No subject)" } else { s.compose_subject.clone() }
+    let message = Message {
+        id: "msg-local-${n}",
+        thread_id: thread_id.clone(),
+        account_id: s.account.id.clone(),
+        from_name: s.account.display_name.clone(),
+        from_email: s.account.email.clone(),
+        to: s.compose_to.clone(),
+        subject: subject.clone(),
+        snippet: s.compose_body.clone(),
+        body_text: s.compose_body.clone(),
+        received_at: 1767060000u64 + n,
+        read: true,
+    }
+    s.messages.push(message)
+    s.threads.push(ThreadSummary {
+        id: thread_id.clone(),
+        account_id: s.account.id.clone(),
+        subject,
+        participants: s.compose_to.clone(),
+        snippet: s.compose_body.clone(),
+        message_count: 1u64,
+        unread_count: 0u64,
+        updated_at: 1767060000u64 + n,
+    })
+    s.threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
+    s.selected_thread = thread_id
+    s.compose_to = ""
+    s.compose_subject = ""
+    s.compose_body = ""
+    s.composer_open = false
 }
 
 priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg {
         .SelectLabel(i) => s.selected_label = i
-        .SelectThread(i) => s.selected_thread = i
+        .SelectThread(id) => s.selected_thread = id.clone()
         .Compose => s.composer_open = true
         .CloseComposer => s.composer_open = false
+        .SetSearch(text) => { s.search = text.clone(); ensure_selection_visible(mut s) }
+        .SetComposeTo(text) => s.compose_to = text.clone()
+        .SetComposeSubject(text) => s.compose_subject = text.clone()
+        .SetComposeBody(text) => s.compose_body = text.clone()
+        .SendCompose => send_compose(mut s)
+        .SelectNext => select_boundary(mut s, true)
+        .SelectPrevious => select_boundary(mut s, false)
         .ToggleStar => toggle_selected_star(mut s)
         .MarkRead => mark_selected_read(mut s)
         .Archive => archive_selected(mut s)
