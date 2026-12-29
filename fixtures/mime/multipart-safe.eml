@@ -1,0 +1,26 @@
+From: =?UTF-8?Q?Mina_H?= <mina@example.com>
+To: ada@bloodmail.dev
+Subject: =?UTF-8?B?T2ZmbGluZSBNSU1FIXRlc3Q=?= import fixture
+Date: Tue, 29 Dec 2026 12:00:00 +0000
+Content-Type: multipart/mixed; boundary=outer-fixture
+
+--outer-fixture
+Content-Type: multipart/alternative; boundary=inner-fixture
+
+--inner-fixture
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+This is a deterministic local MIME fixture.=0AIt is generated, synthetic, and safe for offline import testing.
+--inner-fixture
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>This is a deterministic local MIME fixture.</p><script>alert('never rendered')</script><img src="https://tracker.invalid/pixel"></body></html>
+--inner-fixture--
+--outer-fixture
+Content-Type: text/plain
+Content-Disposition: attachment; filename="mime-notes.txt"
+Content-Transfer-Encoding: base64
+
+U3ludGhldGljIGF0dGFjaG1lbnQgZGF0YSBmb3IgbG9jYWwgZml4dHVyZSB2YWxpZGF0aW9uLg==
+--outer-fixture--

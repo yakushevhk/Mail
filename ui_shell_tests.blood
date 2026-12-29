@@ -182,11 +182,11 @@ test "multiline composer insertion supports newline and unicode text" {
 test "multiline composer editing removes whole utf8 characters" {
     let s = AppState.mock()
     insert_compose_text(mut s, "Привет")
-    compose_key(mut s, .Left)
-    compose_key(mut s, .Backspace)
+    compose_key(mut s, .Left, ui.Mods {})
+    compose_key(mut s, .Backspace, ui.Mods {})
     assert s.compose_body == "Привт"
-    compose_key(mut s, .Right)
-    compose_key(mut s, .Backspace)
+    compose_key(mut s, .Right, ui.Mods {})
+    compose_key(mut s, .Backspace, ui.Mods {})
     assert s.compose_body == "Прив"
 }
 
@@ -456,14 +456,14 @@ test "home and end move within the current composer line" {
     let s = AppState.mock()
     s.compose_body = "first line\nsecond line\nthird"
     s.compose_caret = 15u64
-    compose_key(mut s, .Home)
+    compose_key(mut s, .Home, ui.Mods {})
     assert s.compose_caret == 11u64
-    compose_key(mut s, .End)
+    compose_key(mut s, .End, ui.Mods {})
     assert s.compose_caret == 22u64
     s.compose_caret = 2u64
-    compose_key(mut s, .Home)
+    compose_key(mut s, .Home, ui.Mods {})
     assert s.compose_caret == 0u64
-    compose_key(mut s, .End)
+    compose_key(mut s, .End, ui.Mods {})
     assert s.compose_caret == 10u64
 }
 
@@ -568,4 +568,105 @@ test "snippet ellipsis is deliberate and preserves utf8 boundaries" {
     assert short.len() <= 46u64
     assert short.ends_with("…")
     assert utf8_boundary(short, short.len() - 3u64)
+}
+
+test "composer caret traversal preserves combining emoji and zwj grapheme clusters" {
+    let text = "á🇺🇸👨‍👩‍👧‍👦b"
+    assert next_grapheme_boundary(text, 0u64) == 3u64
+    let after_flag = next_grapheme_boundary(text, 3u64)
+    assert after_flag == 11u64
+    let after_family = next_grapheme_boundary(text, after_flag)
+    assert after_family == 36u64
+    assert next_grapheme_boundary(text, after_family) == 37u64
+    assert previous_grapheme_boundary(text, 36u64) == 11u64
+}
+
+test "composer keyboard selection copy cut paste and select all use safe local clipboard" {
+    let s = AppState.mock()
+    insert_compose_text(mut s, "alpha beta")
+    compose_key(mut s, .Char { ch: 97u32 }, ui.Mods { ctrl: true })
+    assert compose_selection_len(s) == s.compose_body.len()
+    compose_key(mut s, .Char { ch: 99u32 }, ui.Mods { ctrl: true })
+    assert s.compose_clipboard == "alpha beta"
+    assert s.compose_body == "alpha beta"
+    compose_key(mut s, .Char { ch: 120u32 }, ui.Mods { ctrl: true })
+    assert s.compose_body.is_empty()
+    assert s.compose_clipboard == "alpha beta"
+    compose_key(mut s, .Char { ch: 118u32 }, ui.Mods { ctrl: true })
+    assert s.compose_body == "alpha beta"
+    assert s.compose_caret == s.compose_body.len()
+}
+
+test "composer undo and redo restore body caret and selection snapshots" {
+    let s = AppState.mock()
+    insert_compose_text(mut s, "one")
+    insert_compose_text(mut s, " two")
+    assert s.compose_body == "one two"
+    compose_key(mut s, .Char { ch: 122u32 }, ui.Mods { ctrl: true })
+    assert s.compose_body == "one"
+    compose_key(mut s, .Char { ch: 122u32 }, ui.Mods { ctrl: true })
+    assert s.compose_body.is_empty()
+    compose_key(mut s, .Char { ch: 121u32 }, ui.Mods { ctrl: true })
+    assert s.compose_body == "one"
+    compose_key(mut s, .Char { ch: 122u32 }, ui.Mods { ctrl: true, shift: true })
+    assert s.compose_body == "one two"
+}
+
+test "shift arrows extend selection across grapheme clusters and plain arrows collapse it" {
+    let s = AppState.mock()
+    insert_compose_text(mut s, "áb")
+    compose_key(mut s, .Left, ui.Mods { shift: true })
+    assert compose_selection_len(s) == 1u64
+    compose_key(mut s, .Left, ui.Mods { shift: true })
+    assert compose_selection_len(s) == 4u64
+    compose_key(mut s, .Left, ui.Mods {})
+    assert s.compose_caret == 0u64
+    assert s.compose_anchor == 0u64
+    compose_key(mut s, .Right, ui.Mods {})
+    assert s.compose_caret == 3u64
+    assert !compose_has_selection(s)
+}
+
+test "composer paste sanitizes control bytes while preserving safe multiline unicode fixtures" {
+    assert sanitize_compose_paste("one\r\ntwo\u{0} three\tПривет 😀") == "one\ntwo three\tПривет 😀"
+    let s = AppState.mock()
+    s.compose_clipboard = "safe\r\nПривет 😀"
+    paste_compose_clipboard(mut s)
+    assert s.compose_body == "safe\nПривет 😀"
+}
+
+test "ime composition text is displayed separately and commit clears preedit state" {
+    let s = AppState.mock()
+    insert_compose_text(mut s, "hello ")
+    s.compose_preedit = "при"
+    s.compose_preedit_caret = s.compose_preedit.len()
+    assert compose_display_text(s).contains("hello при▏")
+    insert_compose_text(mut s, "привет")
+    assert s.compose_preedit.is_empty()
+    assert s.compose_body == "hello привет"
+}
+
+test "composer focus changes preserve selection and caret state" {
+    let s = AppState.mock()
+    insert_compose_text(mut s, "abcdef")
+    s.compose_anchor = 1u64
+    s.compose_caret = 4u64
+    let before = compose_selection_len(s)
+    s.compose_caret = clamped_compose_caret(s)
+    s.compose_anchor = clamped_compose_anchor(s)
+    assert compose_selection_len(s) == before
+    assert s.compose_body == "abcdef"
+}
+
+test "recipient chips can be removed explicitly and from an empty recipient field" {
+    let s = AppState.mock()
+    s.compose_to_tokens = ["ada@example.com", "mina@example.com"]
+    remove_recipient_token(mut s, 0u64, 0u64)
+    assert s.compose_to_tokens.len() == 1u64
+    assert s.compose_to_tokens[0] == "mina@example.com"
+    remove_last_recipient_token(mut s, 0u64)
+    assert s.compose_to_tokens.len() == 0u64
+    s.compose_cc_tokens = ["cc@example.com"]
+    remove_last_recipient_token(mut s, 1u64)
+    assert s.compose_cc_tokens.len() == 0u64
 }

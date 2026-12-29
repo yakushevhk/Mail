@@ -31,7 +31,8 @@ pub enum Msg {
     SetComposeBody(str)
     ComposerFocus
     ComposerText(str)
-    ComposerKey(ui.KeyIn)
+    ComposerComposition(str, u64)
+    ComposerKey(ui.KeyIn, ui.Mods)
     FinishSend(str)
     DismissNotice(u64)
     AutosaveDraft(u64)
@@ -39,6 +40,8 @@ pub enum Msg {
     CancelDiscard
     AddComposeAttachment
     RemoveComposeAttachment(u64)
+    RemoveRecipientToken(u64, u64)
+    RemoveLastRecipientToken(u64)
     SendCompose
     SaveDraft
     EditDraft
@@ -65,6 +68,7 @@ pub enum Msg {
     FinishRefresh
     CycleSyncState
     CycleFixtureScale
+    ImportMimeFixture
     CycleTheme
     CycleDensity
     OpenSettings
@@ -77,6 +81,12 @@ pub enum Msg {
 pub enum ThreadListEntry {
     Header(u64)
     Thread(u64)
+}
+
+pub struct ComposeSnapshot {
+    pub body: str
+    pub caret: u64
+    pub anchor: u64
 }
 
 /// Application state consumed by the declarative native interface.
@@ -121,6 +131,12 @@ pub struct AppState {
     pub compose_subject: str = ""
     pub compose_body: str = ""
     pub compose_caret: u64 = 0u64
+    pub compose_anchor: u64 = 0u64
+    pub compose_clipboard: str = ""
+    pub compose_preedit: str = ""
+    pub compose_preedit_caret: u64 = 0u64
+    pub compose_undo: Vec<ComposeSnapshot> = []
+    pub compose_redo: Vec<ComposeSnapshot> = []
     pub compose_attachments: Vec<Attachment> = []
     pub compose_validation: str = ""
     pub editing_draft: str = ""
@@ -1595,7 +1611,7 @@ priv fn all_composer_recipients(s: AppState) -> str {
     all
 }
 
-priv fn draw_recipient_chips(mut v: ui.View<Msg>, key: str, tokens: Vec<str>, p: Palette) {
+priv fn draw_recipient_chips(mut v: ui.View<Msg>, key: str, field_ix: u64, tokens: Vec<str>, p: Palette) {
     if tokens.len() == 0u64 { return }
     let chip = v.style(ui.Style {
         bg: .Some(p.surface_alt),
@@ -1620,8 +1636,9 @@ priv fn draw_recipient_chips(mut v: ui.View<Msg>, key: str, tokens: Vec<str>, p:
     v.row(key, ui.Box { gap: 4.0, pad: ui.Insets { left: 56.0, top: 0.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
         for i in 0..tokens.len() {
             let style = if valid_recipient(tokens[i]) { chip } else { invalid }
-            v.row("chip-${i}", ui.Box { w: .Hug, style }) { mut v =>
+            v.row("chip-${i}", ui.Box { w: .Hug, style, align: .Center, gap: 3.0 }) { mut v =>
                 v.text("name", tokens[i].clone(), style)
+                glyph_button(mut v, "remove-chip-${i}", "Remove recipient ${tokens[i]}", "×", p, false, true, .RemoveRecipientToken(field_ix, i))
             }
         }
     }
@@ -1639,6 +1656,65 @@ priv fn clamped_compose_caret(s: AppState) -> u64 {
     s.compose_body.floor_char_boundary(caret)
 }
 
+priv fn clamped_compose_anchor(s: AppState) -> u64 {
+    let len = s.compose_body.len()
+    let anchor = if s.compose_anchor > len { len } else { s.compose_anchor }
+    s.compose_body.floor_char_boundary(anchor)
+}
+
+priv fn compose_selection_range(s: AppState) -> (u64, u64) {
+    let caret = clamped_compose_caret(s)
+    let anchor = clamped_compose_anchor(s)
+    if anchor < caret { (anchor, caret) } else { (caret, anchor) }
+}
+
+priv fn compose_has_selection(s: AppState) -> bool {
+    clamped_compose_anchor(s) != clamped_compose_caret(s)
+}
+
+priv fn compose_snapshot(s: AppState) -> ComposeSnapshot {
+    ComposeSnapshot { body: s.compose_body.clone(), caret: clamped_compose_caret(s), anchor: clamped_compose_anchor(s) }
+}
+
+priv fn restore_compose_snapshot(mut s: AppState, snap: ComposeSnapshot) {
+    s.compose_body = snap.body.clone()
+    s.compose_caret = snap.caret
+    s.compose_anchor = snap.anchor
+    s.confirm_discard = false
+}
+
+priv fn push_compose_undo(mut s: AppState) {
+    if s.compose_undo.len() >= 128u64 {
+        let kept: Vec<ComposeSnapshot> = []
+        for i in 1u64..s.compose_undo.len() { kept.push(s.compose_undo[i].clone()) }
+        s.compose_undo = kept
+    }
+    s.compose_undo.push(compose_snapshot(s))
+    s.compose_redo.clear()
+}
+
+priv fn undo_compose_edit(mut s: AppState) {
+    if s.compose_undo.len() == 0u64 { return }
+    let current = compose_snapshot(s)
+    let snap = s.compose_undo[s.compose_undo.len() - 1u64].clone()
+    let undo: Vec<ComposeSnapshot> = []
+    for i in 0..(s.compose_undo.len() - 1u64) { undo.push(s.compose_undo[i].clone()) }
+    s.compose_undo = undo
+    s.compose_redo.push(current)
+    restore_compose_snapshot(mut s, snap)
+}
+
+priv fn redo_compose_edit(mut s: AppState) {
+    if s.compose_redo.len() == 0u64 { return }
+    let current = compose_snapshot(s)
+    let snap = s.compose_redo[s.compose_redo.len() - 1u64].clone()
+    let redo: Vec<ComposeSnapshot> = []
+    for i in 0..(s.compose_redo.len() - 1u64) { redo.push(s.compose_redo[i].clone()) }
+    s.compose_redo = redo
+    s.compose_undo.push(current)
+    restore_compose_snapshot(mut s, snap)
+}
+
 priv fn next_char_boundary(text: str, caret: u64) -> u64 {
     if caret >= text.len() { return text.len() }
     let next = caret + 1u64
@@ -1648,7 +1724,70 @@ priv fn next_char_boundary(text: str, caret: u64) -> u64 {
     next
 }
 
-priv fn replace_compose_range(mut s: AppState, start: u64, end: u64, insert: str) {
+priv fn grapheme_extend_char(c: u32) -> bool {
+    (c >= 0x0300u32 && c <= 0x036fu32)
+        || (c >= 0x0483u32 && c <= 0x0489u32)
+        || (c >= 0x0591u32 && c <= 0x05bdu32)
+        || (c >= 0x0610u32 && c <= 0x061au32)
+        || (c >= 0x064bu32 && c <= 0x065fu32)
+        || (c >= 0x1ab0u32 && c <= 0x1affu32)
+        || (c >= 0x1dc0u32 && c <= 0x1dffu32)
+        || (c >= 0x20d0u32 && c <= 0x20ffu32)
+        || (c >= 0xfe00u32 && c <= 0xfe0fu32)
+        || (c >= 0xfe20u32 && c <= 0xfe2fu32)
+        || (c >= 0x1f3fbu32 && c <= 0x1f3ffu32)
+        || (c >= 0xe0100u32 && c <= 0xe01efu32)
+}
+
+priv fn regional_indicator(c: u32) -> bool {
+    c >= 0x1f1e6u32 && c <= 0x1f1ffu32
+}
+
+/// Returns the next extended-grapheme-ish boundary used by the demo composer.
+/// This covers combining marks, variation selectors, emoji modifiers, regional-indicator
+/// pairs, and zero-width-joiner sequences without splitting UTF-8 scalar values.
+pub fn next_grapheme_boundary(text: str, caret: u64) -> u64 {
+    if caret >= text.len() { return text.len() }
+    let pos = text.floor_char_boundary(caret)
+    let first = std.text.decode_char(text, pos)
+    if first.len == 0u64 { return text.len() }
+    pos += first.len
+    if regional_indicator(first.c) && pos < text.len() {
+        let second = std.text.decode_char(text, pos)
+        if regional_indicator(second.c) { pos += second.len }
+    }
+    while pos < text.len() {
+        let d = std.text.decode_char(text, pos)
+        if d.len == 0u64 { break }
+        if grapheme_extend_char(d.c) {
+            pos += d.len
+        } else if d.c == 0x200du32 {
+            pos += d.len
+            if pos < text.len() {
+                let joined = std.text.decode_char(text, pos)
+                pos += joined.len
+            }
+        } else {
+            break
+        }
+    }
+    pos
+}
+
+pub fn previous_grapheme_boundary(text: str, caret: u64) -> u64 {
+    let target = if caret > text.len() { text.len() } else { text.floor_char_boundary(caret) }
+    if target == 0u64 { return 0u64 }
+    let prev = 0u64
+    let pos = 0u64
+    while pos < target {
+        prev = pos
+        pos = next_grapheme_boundary(text, pos)
+        if pos >= target { break }
+    }
+    prev
+}
+
+priv fn replace_compose_range_raw(mut s: AppState, start: u64, end: u64, insert: str) {
     let len = s.compose_body.len()
     if start > end || end > len { return }
     let next = s.compose_body[0..start].clone()
@@ -1656,13 +1795,57 @@ priv fn replace_compose_range(mut s: AppState, start: u64, end: u64, insert: str
     next.push(s.compose_body[end..len])
     s.compose_body = next
     s.compose_caret = start + insert.len()
+    s.compose_anchor = s.compose_caret
+    s.compose_preedit = ""
     s.confirm_discard = false
+}
+
+priv fn replace_compose_range(mut s: AppState, start: u64, end: u64, insert: str) {
+    if start == end && insert.is_empty() { return }
+    push_compose_undo(mut s)
+    replace_compose_range_raw(mut s, start, end, insert)
+}
+
+priv fn replace_compose_selection(mut s: AppState, insert: str) {
+    let (start, end) = compose_selection_range(s)
+    replace_compose_range(mut s, start, end, insert)
+}
+
+priv fn sanitize_compose_paste(text: str) -> str {
+    let out = ""
+    let i = 0u64
+    while i < text.len() {
+        let b = text.byte(i)
+        if b == 13u8 {
+            if i + 1u64 < text.len() && text.byte(i + 1u64) == 10u8 { i += 1u64 }
+            out.push("\n")
+        } else if b == 10u8 || b == 9u8 || b >= 32u8 {
+            let d = std.text.decode_char(text, i)
+            if d.len > 0u64 {
+                out.push(text[i..i + d.len])
+                i += d.len - 1u64
+            }
+        }
+        i += 1u64
+    }
+    out
 }
 
 priv fn insert_compose_text(mut s: AppState, text: str) {
     if text.is_empty() { return }
-    let caret = clamped_compose_caret(s)
-    replace_compose_range(mut s, caret, caret, text)
+    replace_compose_selection(mut s, text)
+}
+
+priv fn copy_compose_selection(mut s: AppState, cut: bool) {
+    if !compose_has_selection(s) { return }
+    let (start, end) = compose_selection_range(s)
+    s.compose_clipboard = s.compose_body[start..end].clone()
+    if cut { replace_compose_range(mut s, start, end, "") }
+}
+
+priv fn paste_compose_clipboard(mut s: AppState) {
+    if s.compose_clipboard.is_empty() { return }
+    replace_compose_selection(mut s, sanitize_compose_paste(s.compose_clipboard))
 }
 
 priv fn compose_line_start(text: str, caret: u64) -> u64 {
@@ -1683,38 +1866,117 @@ priv fn compose_line_end(text: str, caret: u64) -> u64 {
     text.len()
 }
 
-priv fn compose_key(mut s: AppState, key: ui.KeyIn) {
+priv fn move_compose_caret(mut s: AppState, next: u64, extend: bool) {
+    let bounded = if next > s.compose_body.len() { s.compose_body.len() } else { s.compose_body.floor_char_boundary(next) }
+    if extend {
+        s.compose_caret = bounded
+    } else {
+        s.compose_caret = bounded
+        s.compose_anchor = bounded
+    }
+}
+
+priv fn collapse_compose_left(mut s: AppState) {
+    if compose_has_selection(s) {
+        let (start, _) = compose_selection_range(s)
+        move_compose_caret(mut s, start, false)
+    } else {
+        move_compose_caret(mut s, previous_grapheme_boundary(s.compose_body, clamped_compose_caret(s)), false)
+    }
+}
+
+priv fn collapse_compose_right(mut s: AppState) {
+    if compose_has_selection(s) {
+        let (_, end) = compose_selection_range(s)
+        move_compose_caret(mut s, end, false)
+    } else {
+        move_compose_caret(mut s, next_grapheme_boundary(s.compose_body, clamped_compose_caret(s)), false)
+    }
+}
+
+priv fn composer_shortcut_char(ch: u32, lower: u32) -> bool {
+    ch == lower || ch == lower - 32u32
+}
+
+priv fn compose_key(mut s: AppState, key: ui.KeyIn, mods: ui.Mods) {
     let caret = clamped_compose_caret(s)
+    let command = mods.cmd || mods.ctrl
+    if command {
+        if key is .Char { ch } {
+            if composer_shortcut_char(ch, 97u32) {
+                s.compose_anchor = 0u64
+                s.compose_caret = s.compose_body.len()
+                return
+            }
+            if composer_shortcut_char(ch, 99u32) { copy_compose_selection(mut s, false); return }
+            if composer_shortcut_char(ch, 120u32) { copy_compose_selection(mut s, true); return }
+            if composer_shortcut_char(ch, 118u32) { paste_compose_clipboard(mut s); return }
+            if composer_shortcut_char(ch, 121u32) { redo_compose_edit(mut s); return }
+            if composer_shortcut_char(ch, 122u32) {
+                if mods.shift { redo_compose_edit(mut s) } else { undo_compose_edit(mut s) }
+                return
+            }
+        }
+    }
     match key {
         .Space => insert_compose_text(mut s, " ")
         .Enter => insert_compose_text(mut s, "\n")
         .Backspace => {
-            if caret > 0u64 {
-                let start = s.compose_body.floor_char_boundary(caret - 1u64)
+            if compose_has_selection(s) {
+                let (start, end) = compose_selection_range(s)
+                replace_compose_range(mut s, start, end, "")
+            } else if caret > 0u64 {
+                let start = previous_grapheme_boundary(s.compose_body, caret)
                 replace_compose_range(mut s, start, caret, "")
             }
         }
         .Delete => {
-            if caret < s.compose_body.len() {
-                let end = next_char_boundary(s.compose_body, caret)
+            if compose_has_selection(s) {
+                let (start, end) = compose_selection_range(s)
+                replace_compose_range(mut s, start, end, "")
+            } else if caret < s.compose_body.len() {
+                let end = next_grapheme_boundary(s.compose_body, caret)
                 replace_compose_range(mut s, caret, end, "")
             }
         }
-        .Left => s.compose_caret = if caret == 0u64 { 0u64 } else { s.compose_body.floor_char_boundary(caret - 1u64) }
-        .Right => s.compose_caret = next_char_boundary(s.compose_body, caret)
-        .Home => s.compose_caret = compose_line_start(s.compose_body, caret)
-        .End => s.compose_caret = compose_line_end(s.compose_body, caret)
+        .Left => {
+            if mods.shift {
+                move_compose_caret(mut s, previous_grapheme_boundary(s.compose_body, caret), true)
+            } else {
+                collapse_compose_left(mut s)
+            }
+        }
+        .Right => {
+            if mods.shift {
+                move_compose_caret(mut s, next_grapheme_boundary(s.compose_body, caret), true)
+            } else {
+                collapse_compose_right(mut s)
+            }
+        }
+        .Home => move_compose_caret(mut s, compose_line_start(s.compose_body, caret), mods.shift)
+        .End => move_compose_caret(mut s, compose_line_end(s.compose_body, caret), mods.shift)
         _ => ()
     }
 }
-
 priv fn compose_display_text(s: AppState) -> str {
-    if s.compose_body.is_empty() { return "▏" }
+    if s.compose_body.is_empty() && s.compose_preedit.is_empty() { return "▏" }
     let caret = clamped_compose_caret(s)
     let shown = s.compose_body[0..caret].clone()
-    shown.push("▏")
+    if s.compose_preedit.is_empty() {
+        shown.push("▏")
+    } else {
+        let preedit_caret = if s.compose_preedit_caret > s.compose_preedit.len() { s.compose_preedit.len() } else { s.compose_preedit.floor_char_boundary(s.compose_preedit_caret) }
+        shown.push(s.compose_preedit[0..preedit_caret])
+        shown.push("▏")
+        shown.push(s.compose_preedit[preedit_caret..s.compose_preedit.len()])
+    }
     shown.push(s.compose_body[caret..s.compose_body.len()])
     shown
+}
+
+priv fn compose_selection_len(s: AppState) -> u64 {
+    let (start, end) = compose_selection_range(s)
+    end - start
 }
 
 priv fn composer_validation(s: AppState) -> str {
@@ -1730,7 +1992,7 @@ priv struct ComposerFieldCopy {
     placeholder: str
 }
 
-priv fn draw_composer_field(mut v: ui.View<Msg>, key: str, copy: ComposerFieldCopy, value: str, p: Palette, msg: |move str| -> Msg) {
+priv fn draw_composer_field(mut v: ui.View<Msg>, key: str, copy: ComposerFieldCopy, value: str, p: Palette, recipient_field: u64, msg: |move str| -> Msg) {
     let label_style = v.style(ui.Style { color: .Some(p.subtle), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
     let field_style = v.style(ui.Style {
         color: .Some(p.text),
@@ -1751,6 +2013,13 @@ priv fn draw_composer_field(mut v: ui.View<Msg>, key: str, copy: ComposerFieldCo
             ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: field_style },
             msg)
     }
+    let empty = value.is_empty()
+    v.on_input(|move e| {
+        match e.kind {
+            .Key { key: .Backspace, .. } => if empty && recipient_field < 3u64 { .Send(Msg.RemoveLastRecipientToken(recipient_field)) } else { .Pass }
+            _ => .Pass
+        }
+    })
 }
 
 priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
@@ -1777,13 +2046,13 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 text_button(mut v, "save-draft", "Save draft", p, false, false, false, .SaveDraft)
                 glyph_button(mut v, "close-composer", "Close composer", "×", p, false, false, .CloseComposer)
             }
-            draw_composer_field(mut v, "to-row", ComposerFieldCopy { label: "To", placeholder: "recipient@example.com" }, s.compose_to, p, |move text| .SetComposeTo(move text))
-            draw_recipient_chips(mut v, "to-chips", s.compose_to_tokens, p)
-            draw_composer_field(mut v, "cc-row", ComposerFieldCopy { label: "Cc", placeholder: "Optional" }, s.compose_cc, p, |move text| .SetComposeCc(move text))
-            draw_recipient_chips(mut v, "cc-chips", s.compose_cc_tokens, p)
-            draw_composer_field(mut v, "bcc-row", ComposerFieldCopy { label: "Bcc", placeholder: "Optional" }, s.compose_bcc, p, |move text| .SetComposeBcc(move text))
-            draw_recipient_chips(mut v, "bcc-chips", s.compose_bcc_tokens, p)
-            draw_composer_field(mut v, "subject-row", ComposerFieldCopy { label: "Subject", placeholder: "Subject" }, s.compose_subject, p, |move text| .SetComposeSubject(move text))
+            draw_composer_field(mut v, "to-row", ComposerFieldCopy { label: "To", placeholder: "recipient@example.com" }, s.compose_to, p, 0u64, |move text| .SetComposeTo(move text))
+            draw_recipient_chips(mut v, "to-chips", 0u64, s.compose_to_tokens, p)
+            draw_composer_field(mut v, "cc-row", ComposerFieldCopy { label: "Cc", placeholder: "Optional" }, s.compose_cc, p, 1u64, |move text| .SetComposeCc(move text))
+            draw_recipient_chips(mut v, "cc-chips", 1u64, s.compose_cc_tokens, p)
+            draw_composer_field(mut v, "bcc-row", ComposerFieldCopy { label: "Bcc", placeholder: "Optional" }, s.compose_bcc, p, 2u64, |move text| .SetComposeBcc(move text))
+            draw_recipient_chips(mut v, "bcc-chips", 2u64, s.compose_bcc_tokens, p)
+            draw_composer_field(mut v, "subject-row", ComposerFieldCopy { label: "Subject", placeholder: "Subject" }, s.compose_subject, p, 99u64, |move text| .SetComposeSubject(move text))
             let body_label = v.style(ui.Style { color: .Some(p.subtle), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
             v.text("body-label", "Message", body_label)
             let body_style = v.style(ui.Style {
@@ -1800,10 +2069,17 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
             v.col("compose-body-editor", ui.Box { w: .Fill, h: .Fill, min_h: 150.0, style: body_style }) { mut v =>
                 v.describe_label("Multiline message body editor. Text input, Enter for a new line, arrows, Home, End, Backspace, and Delete are supported in the demo editor.")
                 v.scroll("compose-body-scroll", ui.Box { h: .Fill }) { mut v =>
-                    if s.compose_body.is_empty() {
+                    if s.compose_body.is_empty() && s.compose_preedit.is_empty() {
                         v.text_box("compose-body-placeholder", "Write a demo message…", .Fill, .Hug, v.style(muted_style(p, 13.0)))
                     } else {
                         v.text_box("compose-body-text", compose_display_text(s), .Fill, .Hug, v.style(text_style(p, 13.0, ui.FACE_REGULAR)))
+                    }
+                    if !s.compose_preedit.is_empty() {
+                        v.text("compose-editing-status", "IME composition active", v.style(subtle_style(p, 10.5)))
+                    } else if compose_has_selection(s) {
+                        v.text("compose-editing-status", "Selection · ${compose_selection_len(s)} bytes · Ctrl/Cmd+C/X/V, Shift+arrows", v.style(subtle_style(p, 10.5)))
+                    } else {
+                        v.text("compose-editing-status", "Ctrl/Cmd+A select all · Ctrl/Cmd+Z undo · Shift+arrows select", v.style(subtle_style(p, 10.5)))
                     }
                 }
             }
@@ -1812,9 +2088,10 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 match e.kind {
                     .Down { .. } => .Send(Msg.ComposerFocus)
                     .Text { text } => .Send(Msg.ComposerText(move text))
+                    .Composing { text, caret } => .Send(Msg.ComposerComposition(move text, caret))
                     .Key { key, .. } => {
                         match key {
-                            .Space | .Enter | .Backspace | .Delete | .Left | .Right | .Home | .End => .Send(Msg.ComposerKey(key))
+                            .Space | .Enter | .Backspace | .Delete | .Left | .Right | .Home | .End | .Char { .. } => .Send(Msg.ComposerKey(key, e.mods))
                             _ => .Pass
                         }
                     }
@@ -1911,6 +2188,136 @@ priv fn draw_attachment_preview(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     }
 }
 
+priv fn read_text_or_none(path: str) -> Option<str> needs { std.sys.Fs } {
+    try {
+        .Some(std.sys.Fs.read_text(path)?)
+    } catch {
+        std.sys.IoError { .. } => .None
+        std.Malformed { .. } => .None
+    }
+}
+
+priv fn mime_fixture_path() -> str needs { std.sys.Env } {
+    if std.sys.Env.var("BLOODMAIL_MIME_FIXTURE") is .Some(path) { return path }
+    "fixtures/mime/multipart-safe.eml"
+}
+
+priv fn email_address_from_header(value: str) -> str {
+    let open = find_sub(value, "<")
+    let close = find_sub(value, ">")
+    if open < value.len() && close > open { return value[open + 1u64..close].trim().clone() }
+    value.trim().clone()
+}
+
+priv fn display_name_from_header(value: str) -> str {
+    let open = find_sub(value, "<")
+    if open < value.len() {
+        let name = value[0..open].trim().trim_matches("\"").trim().clone()
+        if !name.is_empty() { return name }
+    }
+    let email = email_address_from_header(value)
+    let at = find_sub(email, "@")
+    if at < email.len() && at > 0u64 { return email[0..at].clone() }
+    if email.is_empty() { "Unknown sender" } else { email }
+}
+
+priv fn stable_text_hash(text: str) -> u64 {
+    let h = 14695981039346656037u64
+    for i in 0..text.len() {
+        h = (h ^ text.byte(i).to_u64()).wrapping_mul(1099511628211u64)
+    }
+    h
+}
+
+priv fn import_mime_fixture(mut s: AppState) needs { std.sys.Fs, std.sys.Env } {
+    let path = mime_fixture_path()
+    let .Some(raw) = read_text_or_none(path) else {
+        s.notice = "MIME fixture unavailable at ${path}"
+        s.undo_available = false
+        return
+    }
+    let result = parse_eml_fixture(raw)
+    if !result.error.is_empty() {
+        s.notice = "MIME import blocked: ${result.error}"
+        s.undo_available = false
+        return
+    }
+    let .Some(imported) = result.message else {
+        s.notice = "MIME import produced no message"
+        s.undo_available = false
+        return
+    }
+    let stable = stable_text_hash("${imported.from}|${imported.subject}|${imported.date}")
+    let thread_id = "mime-thread-${stable}"
+    let message_id = "mime-message-${stable}"
+    let body = if !imported.plain_text.is_empty() { imported.plain_text.clone() } else { imported.html_text.clone() }
+    let snippet_end = if body.len() > 150u64 { body.floor_char_boundary(150u64) } else { body.len() }
+    let snippet = body[0..snippet_end].clone()
+    let email = email_address_from_header(imported.from)
+    let name = display_name_from_header(imported.from)
+    let attachments: Vec<Attachment> = []
+    for i in 0..imported.attachments.len() {
+        attachments.push(Attachment {
+            id: "mime-att-${stable}-${i}",
+            filename: imported.attachments[i].filename.clone(),
+            mime_type: imported.attachments[i].mime_type.clone(),
+            size_bytes: imported.attachments[i].size_bytes,
+        })
+    }
+    let message = Message {
+        id: message_id.clone(),
+        thread_id: thread_id.clone(),
+        account_id: s.account.id.clone(),
+        from_name: name.clone(),
+        from_email: email,
+        to: imported.to.clone(),
+        subject: imported.subject.clone(),
+        snippet: snippet.clone(),
+        body_text: body,
+        received_at: 1767096000u64,
+        read: false,
+        starred: false,
+        mailbox: .Inbox,
+        attachments: attachments.clone(),
+    }
+    let thread = ThreadSummary {
+        id: thread_id.clone(),
+        account_id: s.account.id.clone(),
+        subject: imported.subject.clone(),
+        participants: name,
+        snippet,
+        message_count: 1u64,
+        unread_count: 1u64,
+        attachment_count: attachments.len(),
+        starred: false,
+        mailbox: .Inbox,
+        custom_labels: ["Imported"],
+        updated_at: 1767096000u64,
+    }
+    let replaced_thread = false
+    for i in 0..s.threads.len() {
+        if s.threads[i].id == thread_id {
+            s.threads[i] = thread.clone()
+            replaced_thread = true
+        }
+    }
+    if !replaced_thread { s.threads.push(thread) }
+    let replaced_message = false
+    for i in 0..s.messages.len() {
+        if s.messages[i].id == message_id {
+            s.messages[i] = message.clone()
+            replaced_message = true
+        }
+    }
+    if !replaced_message { s.messages.push(message) }
+    s.threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
+    s.selected_label = 0u64
+    s.selected_thread = thread_id
+    rebuild_thread_vlist(mut s, false)
+    s.notice = if imported.warnings.len() == 0u64 { "Imported local MIME fixture offline" } else { "Imported MIME fixture with ${imported.warnings.len()} safety warnings" }
+    s.undo_available = false
+}
+
 priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     if !s.settings_open { return }
     let card = v.style(ui.Style {
@@ -1946,6 +2353,11 @@ priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                     v.text("account-copy", "Unified inbox is enabled. Gmail/IMAP fixtures are present for interaction design only; no OAuth flow, token, secret, or live mailbox is configured.", quiet)
                     setting_row(mut v, "sync-state-row", "Demo sync state", sync_status_name(s.account.status), p, .CycleSyncState)
                     setting_row(mut v, "fixture-scale-row", "Fixture size", fixture_scale_name(s.fixture_scale), p, .CycleFixtureScale)
+                    v.row("mime-import-row", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                        v.text("mime-copy", "Offline MIME ingestion", quiet)
+                        v.space()
+                        text_button(mut v, "import-mime", "Import local fixture", p, false, false, false, .ImportMimeFixture)
+                    }
                     v.text("sync-copy", outgoing_summary(s), quiet)
                     divider_h(mut v, "settings-div-2", p)
                     v.text("shortcuts", "Keyboard shortcuts", section)
@@ -2285,6 +2697,15 @@ priv fn schedule_draft_autosave(mut s: AppState, mut cmds: ui.Cmds<Msg>) {
     cmds.after(std.time.millis(800), .AutosaveDraft(s.draft_autosave_generation))
 }
 
+priv fn reset_composer_edit_state(mut s: AppState) {
+    s.compose_caret = s.compose_body.len()
+    s.compose_anchor = s.compose_caret
+    s.compose_preedit = ""
+    s.compose_preedit_caret = 0u64
+    s.compose_undo.clear()
+    s.compose_redo.clear()
+}
+
 priv fn clear_composer(mut s: AppState) {
     s.compose_to = ""
     s.compose_cc = ""
@@ -2297,7 +2718,9 @@ priv fn clear_composer(mut s: AppState) {
     s.compose_attachments.clear()
     s.compose_validation = ""
     s.editing_draft = ""
+    reset_composer_edit_state(mut s)
     s.compose_caret = 0u64
+    s.compose_anchor = 0u64
     s.confirm_discard = false
     s.composer_open = false
 }
@@ -2391,7 +2814,7 @@ priv fn edit_selected_draft(mut s: AppState) {
     s.compose_attachments = message.attachments.clone()
     s.editing_draft = message.thread_id.clone()
     s.composer_mode = .New
-    s.compose_caret = s.compose_body.len()
+    reset_composer_edit_state(mut s)
     s.confirm_discard = false
     s.composer_open = true
 }
@@ -2409,7 +2832,7 @@ priv fn prepare_reply(mut s: AppState, all: bool) {
     s.compose_attachments.clear()
     s.editing_draft = ""
     s.composer_mode = if all { .ReplyAll } else { .Reply }
-    s.compose_caret = s.compose_body.len()
+    reset_composer_edit_state(mut s)
     s.confirm_discard = false
     s.composer_open = true
 }
@@ -2427,9 +2850,30 @@ priv fn prepare_forward(mut s: AppState) {
     s.compose_attachments = message.attachments.clone()
     s.editing_draft = ""
     s.composer_mode = .Forward
-    s.compose_caret = s.compose_body.len()
+    reset_composer_edit_state(mut s)
     s.confirm_discard = false
     s.composer_open = true
+}
+
+priv fn remove_recipient_token_at(tokens: Vec<str>, ix: u64) -> Vec<str> {
+    let next: Vec<str> = []
+    for i in 0..tokens.len() {
+        if i != ix { next.push(tokens[i].clone()) }
+    }
+    next
+}
+
+priv fn remove_recipient_token(mut s: AppState, field_ix: u64, ix: u64) {
+    if field_ix == 0u64 && ix < s.compose_to_tokens.len() { s.compose_to_tokens = remove_recipient_token_at(s.compose_to_tokens, ix) }
+    if field_ix == 1u64 && ix < s.compose_cc_tokens.len() { s.compose_cc_tokens = remove_recipient_token_at(s.compose_cc_tokens, ix) }
+    if field_ix == 2u64 && ix < s.compose_bcc_tokens.len() { s.compose_bcc_tokens = remove_recipient_token_at(s.compose_bcc_tokens, ix) }
+    s.confirm_discard = false
+}
+
+priv fn remove_last_recipient_token(mut s: AppState, field_ix: u64) {
+    if field_ix == 0u64 && s.compose_to_tokens.len() > 0u64 { remove_recipient_token(mut s, field_ix, s.compose_to_tokens.len() - 1u64) }
+    if field_ix == 1u64 && s.compose_cc_tokens.len() > 0u64 { remove_recipient_token(mut s, field_ix, s.compose_cc_tokens.len() - 1u64) }
+    if field_ix == 2u64 && s.compose_bcc_tokens.len() > 0u64 { remove_recipient_token(mut s, field_ix, s.compose_bcc_tokens.len() - 1u64) }
 }
 
 priv fn close_or_escape(mut s: AppState) {
@@ -2493,10 +2937,11 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .SetComposeCc(text) => { s.compose_cc = absorb_completed_recipients(mut s.compose_cc_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
         .SetComposeBcc(text) => { s.compose_bcc = absorb_completed_recipients(mut s.compose_bcc_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
         .SetComposeSubject(text) => { s.compose_subject = text.clone(); schedule_draft_autosave(mut s, mut cmds) }
-        .SetComposeBody(text) => { s.compose_body = text.clone(); s.compose_caret = s.compose_body.len(); s.confirm_discard = false; schedule_draft_autosave(mut s, mut cmds) }
-        .ComposerFocus => s.compose_caret = clamped_compose_caret(s)
-        .ComposerText(text) => { insert_compose_text(mut s, text); schedule_draft_autosave(mut s, mut cmds) }
-        .ComposerKey(key) => { compose_key(mut s, key); schedule_draft_autosave(mut s, mut cmds) }
+        .SetComposeBody(text) => { s.compose_body = text.clone(); reset_composer_edit_state(mut s); s.confirm_discard = false; schedule_draft_autosave(mut s, mut cmds) }
+        .ComposerFocus => { s.compose_caret = clamped_compose_caret(s); s.compose_anchor = clamped_compose_anchor(s) }
+        .ComposerText(text) => { s.compose_preedit = ""; insert_compose_text(mut s, text); schedule_draft_autosave(mut s, mut cmds) }
+        .ComposerComposition(text, caret) => { s.compose_preedit = text.clone(); s.compose_preedit_caret = caret }
+        .ComposerKey(key, mods) => { compose_key(mut s, key, mods); schedule_draft_autosave(mut s, mut cmds) }
         .AddComposeAttachment => {
             let n = s.compose_attachments.len() + 1u64
             s.compose_attachments.push(Attachment {
@@ -2507,6 +2952,8 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             })
             schedule_draft_autosave(mut s, mut cmds)
         }
+        .RemoveRecipientToken(field_ix, ix) => { remove_recipient_token(mut s, field_ix, ix); schedule_draft_autosave(mut s, mut cmds) }
+        .RemoveLastRecipientToken(field_ix) => { remove_last_recipient_token(mut s, field_ix); schedule_draft_autosave(mut s, mut cmds) }
         .RemoveComposeAttachment(i) => {
             if i < s.compose_attachments.len() {
                 let next: Vec<Attachment> = []
@@ -2575,6 +3022,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             }
             set_selected_sync_status(mut s, next)
         }
+        .ImportMimeFixture => import_mime_fixture(mut s)
         .CycleFixtureScale => {
             let next = match s.fixture_scale {
                 7u64 => 10u64

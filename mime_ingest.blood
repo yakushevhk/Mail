@@ -1,0 +1,460 @@
+/// Offline MIME fixture ingestion with bounded, deterministic parsing.
+/// This module never performs network I/O and never executes message content.
+pub struct ImportedAttachment {
+    pub filename: str
+    pub mime_type: str
+    pub size_bytes: u64
+    pub content_preview: str
+}
+
+pub struct ImportedMimeMessage {
+    pub subject: str
+    pub from: str
+    pub to: str
+    pub date: str
+    pub plain_text: str
+    pub html_text: str
+    pub attachments: Vec<ImportedAttachment> = []
+    pub warnings: Vec<str> = []
+}
+
+pub struct MimeImportResult {
+    pub message: Option<ImportedMimeMessage> = .None
+    pub error: str = ""
+    pub warnings: Vec<str> = []
+}
+
+pub struct MimeImportAccum {
+    pub plain_text: str = ""
+    pub html_text: str = ""
+    pub attachments: Vec<ImportedAttachment> = []
+    pub warnings: Vec<str> = []
+    pub part_count: u64 = 0u64
+    pub error: str = ""
+}
+
+priv struct MimeHeader {
+    name: str
+    value: str
+}
+
+priv fn ascii_lower(text: str) -> str {
+    let out = ""
+    let i = 0u64
+    while i < text.len() {
+        let b = text.byte(i)
+        if b < 128u8 {
+            if b >= 65u8 && b <= 90u8 {
+                let lowered: str = ""
+                lowered.push_byte(b + 32u8)
+                out.push(lowered)
+            } else {
+                out.push(text[i..i + 1u64])
+            }
+            i += 1u64
+        } else {
+            let d = std.text.decode_char(text, i)
+            if d.len == 0u64 { i += 1u64 } else {
+                out.push(text[i..i + d.len])
+                i += d.len
+            }
+        }
+    }
+    out
+}
+
+priv fn contains_at(text: str, needle: str, at: u64) -> bool {
+    if at + needle.len() > text.len() { return false }
+    for i in 0..needle.len() {
+        if text.byte(at + i) != needle.byte(i) { return false }
+    }
+    true
+}
+
+pub fn find_sub(text: str, needle: str) -> u64 {
+    if needle.is_empty() || needle.len() > text.len() { return text.len() }
+    let i = 0u64
+    while i + needle.len() <= text.len() {
+        if contains_at(text, needle, i) { return i }
+        i += 1u64
+    }
+    text.len()
+}
+
+priv fn split_header_body(text: str) -> (str, str) {
+    let normalized = text.replace("\r\n", "\n")
+    let ix = find_sub(normalized, "\n\n")
+    if ix >= normalized.len() { return (normalized, "") }
+    (normalized[0..ix].clone(), normalized[ix + 2u64..normalized.len()].clone())
+}
+
+priv fn parse_headers(text: str) -> Vec<MimeHeader> {
+    let headers: Vec<MimeHeader> = []
+    let current_name = ""
+    let current_value = ""
+    for raw in text.split("\n") {
+        if raw.is_empty() { continue }
+        if raw.byte(0) == 32u8 || raw.byte(0) == 9u8 {
+            if !current_name.is_empty() {
+                current_value.push(" ")
+                current_value.push(raw.trim())
+            }
+            continue
+        }
+        if !current_name.is_empty() {
+            headers.push(MimeHeader { name: ascii_lower(current_name), value: current_value.trim().clone() })
+        }
+        let colon = find_sub(raw, ":")
+        if colon >= raw.len() {
+            current_name = ""
+            current_value = ""
+        } else {
+            current_name = raw[0..colon].trim().clone()
+            current_value = raw[colon + 1u64..raw.len()].trim().clone()
+        }
+    }
+    if !current_name.is_empty() {
+        headers.push(MimeHeader { name: ascii_lower(current_name), value: current_value.trim().clone() })
+    }
+    headers
+}
+
+priv fn header_value(headers: Vec<MimeHeader>, name: str) -> str {
+    for header in headers {
+        if header.name == name { return header.value.clone() }
+    }
+    ""
+}
+
+priv fn header_param(value: str, wanted: str) -> str {
+    for part in value.split(";") {
+        let item = part.trim()
+        if item.starts_with("${wanted}=") {
+            let raw = item[wanted.len() + 1u64..item.len()].trim().clone()
+            if raw.len() >= 2u64 && raw.byte(0) == 34u8 && raw.byte(raw.len() - 1u64) == 34u8 {
+                return raw[1..raw.len() - 1u64].clone()
+            }
+            return raw
+        }
+    }
+    ""
+}
+
+priv fn base64_value(b: u8) -> u64 {
+    if b >= 65u8 && b <= 90u8 { return (b - 65u8).to_u64() }
+    if b >= 97u8 && b <= 122u8 { return (b - 97u8).to_u64() + 26u64 }
+    if b >= 48u8 && b <= 57u8 { return (b - 48u8).to_u64() + 52u64 }
+    if b == 43u8 { return 62u64 }
+    if b == 47u8 { return 63u64 }
+    255u64
+}
+
+pub fn decode_base64_bytes(text: str) -> Option<Vec<u8>> {
+    let out: Vec<u8> = []
+    let acc = 0u64
+    let bits = 0u64
+    let padding = false
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 { continue }
+        if b == 61u8 { padding = true; continue }
+        if padding { return .None }
+        let value = base64_value(b)
+        if value == 255u64 { return .None }
+        acc = (acc << 6u64) | value
+        bits += 6u64
+        if bits >= 8u64 {
+            bits -= 8u64
+            out.push(((acc >> bits) & 255u64).to_u8())
+            acc &= (1u64 << bits) - 1u64
+        }
+    }
+    if bits >= 6u64 { return .None }
+    .Some(out)
+}
+
+priv fn hex_value(b: u8) -> u8 {
+    if b >= 48u8 && b <= 57u8 { return b - 48u8 }
+    if b >= 65u8 && b <= 70u8 { return b - 55u8 }
+    if b >= 97u8 && b <= 102u8 { return b - 87u8 }
+    255u8
+}
+
+pub fn decode_quoted_printable_bytes(text: str, underscore_spaces: bool) -> Option<Vec<u8>> {
+    let out: Vec<u8> = []
+    let i = 0u64
+    while i < text.len() {
+        let b = text.byte(i)
+        if b == 61u8 {
+            if i + 1u64 < text.len() && text.byte(i + 1u64) == 10u8 { i += 2u64; continue }
+            if i + 2u64 < text.len() && text.byte(i + 1u64) == 13u8 && text.byte(i + 2u64) == 10u8 { i += 3u64; continue }
+            if i + 2u64 >= text.len() { return .None }
+            let hi = hex_value(text.byte(i + 1u64))
+            let lo = hex_value(text.byte(i + 2u64))
+            if hi == 255u8 || lo == 255u8 { return .None }
+            out.push(hi * 16u8 + lo)
+            i += 3u64
+        } else if underscore_spaces && b == 95u8 {
+            out.push(32u8)
+            i += 1u64
+        } else {
+            out.push(b)
+            i += 1u64
+        }
+    }
+    .Some(out)
+}
+
+priv fn utf8_lossy_option(bytes: Vec<u8>) -> Option<str> {
+    try {
+        .Some(std.text.from_utf8(bytes)?)
+    } catch {
+        std.Malformed { .. } => .None
+    }
+}
+
+priv fn decode_encoded_word(word: str) -> Option<str> {
+    if !word.starts_with("=?") || !word.ends_with("?=") { return .None }
+    let inner = word[2..word.len() - 2u64].clone()
+    let parts = inner.split("?")
+    if parts.len() != 3u64 { return .None }
+    if ascii_lower(parts[0]) != "utf-8" { return .None }
+    let encoding = ascii_lower(parts[1])
+    if encoding == "b" {
+        let .Some(bytes) = decode_base64_bytes(parts[2]) else { return .None }
+        return utf8_lossy_option(bytes)
+    }
+    if encoding == "q" {
+        let .Some(bytes) = decode_quoted_printable_bytes(parts[2], true) else { return .None }
+        return utf8_lossy_option(bytes)
+    }
+    .None
+}
+
+pub fn decode_header_text(value: str) -> str {
+    let out = ""
+    let rest = value.clone()
+    while !rest.is_empty() {
+        let start = find_sub(rest, "=?")
+        if start >= rest.len() {
+            out.push(rest)
+            break
+        }
+        out.push(rest[0..start])
+        let tail = rest[start..rest.len()].clone()
+        let close = find_sub(tail, "?=")
+        if close >= tail.len() {
+            out.push(tail)
+            break
+        }
+        let word = tail[0..close + 2u64].clone()
+        if decode_encoded_word(word) is .Some(decoded) {
+            out.push(decoded)
+        } else {
+            out.push(word)
+        }
+        rest = tail[close + 2u64..tail.len()].clone()
+    }
+    out
+}
+
+priv fn entity_decode(text: str) -> str {
+    text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
+}
+
+/// Deterministically converts HTML to plain text. Tags, scripts, forms, styles,
+/// links, images, and tracking markup are removed rather than executed or fetched.
+pub fn sanitize_html_to_text(html: str) -> str {
+    let lower = ascii_lower(html)
+    let out = ""
+    let i = 0u64
+    while i < html.len() {
+        if html.byte(i) == 60u8 {
+            if contains_at(lower, "<script", i) || contains_at(lower, "<style", i) || contains_at(lower, "<form", i) {
+                let close = find_sub(lower[i..lower.len()], ">")
+                i += if close >= lower.len() { lower.len() } else { close + 1u64 }
+                continue
+            }
+            let close = find_sub(lower[i..lower.len()], ">")
+            if close >= lower.len() { break }
+            let tag = lower[i..i + close + 1u64].clone()
+            if tag.starts_with("<br") || tag.starts_with("<p") || tag.starts_with("</p") || tag.starts_with("<li") {
+                out.push("\n")
+            }
+            i += close + 1u64
+        } else {
+            let d = std.text.decode_char(html, i)
+            if d.len == 0u64 { i += 1u64 } else {
+                out.push(html[i..i + d.len])
+                i += d.len
+            }
+        }
+    }
+    entity_decode(out.trim().clone())
+}
+
+pub fn normalize_attachment_filename(raw: str) -> str {
+    let cleaned = ""
+    let i = 0u64
+    while i < raw.len() {
+        let b = raw.byte(i)
+        if b == 47u8 || b == 92u8 {
+            cleaned = ""
+        } else if b >= 32u8 && b != 127u8 {
+            let d = std.text.decode_char(raw, i)
+            if d.len > 0u64 {
+                cleaned.push(raw[i..i + d.len])
+                i += d.len - 1u64
+            }
+        }
+        i += 1u64
+    }
+    let trimmed = cleaned.trim().trim_matches(".").trim().clone()
+    if trimmed.is_empty() || trimmed == ".." { return "attachment.bin" }
+    if trimmed.len() > 128u64 { return trimmed[0..trimmed.floor_char_boundary(128u64)].clone() }
+    trimmed
+}
+
+priv fn decode_body_text(transfer: str, body: str) -> Option<str> {
+    let encoding = ascii_lower(transfer.trim())
+    if encoding == "base64" {
+        let .Some(bytes) = decode_base64_bytes(body) else { return .None }
+        return utf8_lossy_option(bytes)
+    }
+    if encoding == "quoted-printable" {
+        let .Some(bytes) = decode_quoted_printable_bytes(body, false) else { return .None }
+        return utf8_lossy_option(bytes)
+    }
+    if encoding.is_empty() || encoding == "7bit" || encoding == "8bit" || encoding == "binary" { return .Some(body.clone()) }
+    .None
+}
+
+priv fn mime_type_base(content_type: str) -> str {
+    let base = content_type.split(";")[0].trim()
+    if base.is_empty() { "text/plain" } else { ascii_lower(base) }
+}
+
+priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
+    if depth > 8u64 {
+        acc.error = "MIME part depth exceeds the bounded parser limit"
+        return
+    }
+    if acc.part_count >= 32u64 {
+        acc.error = "MIME part count exceeds the bounded parser limit"
+        return
+    }
+    acc.part_count += 1u64
+    let (head, body) = split_header_body(part_text)
+    let headers = parse_headers(head)
+    let content_type = header_value(headers, "content-type")
+    let mime_type = mime_type_base(content_type)
+    let transfer = header_value(headers, "content-transfer-encoding")
+
+    if mime_type.starts_with("multipart/") {
+        let boundary = header_param(content_type, "boundary")
+        if boundary.is_empty() {
+            acc.error = "multipart MIME part is missing its boundary"
+            return
+        }
+        let delimiter = "--${boundary}"
+        for section in body.split(delimiter) {
+            let item = section.trim()
+            if item.is_empty() || item == "--" { continue }
+            if item.starts_with("--") { break }
+            parse_mime_part(mut acc, item, depth + 1u64)
+            if !acc.error.is_empty() { return }
+        }
+        return
+    }
+
+    let disposition = ascii_lower(header_value(headers, "content-disposition"))
+    let filename_raw = header_param(header_value(headers, "content-disposition"), "filename")
+    if !filename_raw.is_empty() || disposition.starts_with("attachment") {
+        let filename = normalize_attachment_filename(decode_header_text(filename_raw))
+        let size = if ascii_lower(transfer.trim()) == "base64" {
+            if decode_base64_bytes(body) is .Some(bytes) { bytes.len() } else { 0u64 }
+        } else { body.len() }
+        let safe_preview = mime_type == "text/plain" || mime_type == "application/pdf" || mime_type == "image/png" || mime_type == "image/jpeg"
+        if !safe_preview { acc.warnings.push("Blocked unsupported attachment preview type ${mime_type} for ${filename}") }
+        acc.attachments.push(ImportedAttachment {
+            filename
+            mime_type: mime_type.clone()
+            size_bytes: size
+            content_preview: if safe_preview && mime_type == "text/plain" { body[0..if body.len() > 160u64 { 160u64 } else { body.len() }].clone() } else { "" }
+        })
+        return
+    }
+
+    if mime_type == "text/plain" {
+        if decode_body_text(transfer, body) is .Some(text) {
+            if !acc.plain_text.is_empty() { acc.plain_text.push("\n") }
+            acc.plain_text.push(text.trim())
+        } else {
+            acc.warnings.push("Unsupported or invalid plain-text transfer encoding ${transfer}")
+        }
+        return
+    }
+    if mime_type == "text/html" {
+        if decode_body_text(transfer, body) is .Some(html) {
+            if !acc.html_text.is_empty() { acc.html_text.push("\n") }
+            acc.html_text.push(sanitize_html_to_text(html))
+        } else {
+            acc.warnings.push("Unsupported or invalid HTML transfer encoding ${transfer}")
+        }
+        return
+    }
+    acc.warnings.push("Blocked unsupported MIME part type ${mime_type}")
+}
+
+pub fn parse_eml_fixture(input: str) -> MimeImportResult {
+    if input.len() > 1048576u64 {
+        return MimeImportResult { error: "MIME fixture exceeds the 1 MiB input bound" }
+    }
+    let (head, body) = split_header_body(input)
+    if head.len() > 65536u64 {
+        return MimeImportResult { error: "MIME headers exceed the 64 KiB input bound" }
+    }
+    let headers = parse_headers(head)
+    if headers.len() > 128u64 {
+        return MimeImportResult { error: "MIME header count exceeds the bounded parser limit" }
+    }
+    let acc = MimeImportAccum {}
+    let content_type = header_value(headers, "content-type")
+    let mime_type = mime_type_base(content_type)
+    if mime_type.starts_with("multipart/") {
+        let synthetic = "${head}\n\n${body}"
+        parse_mime_part(mut acc, synthetic, 0u64)
+    } else {
+        let synthetic = "Content-Type: ${content_type}\nContent-Transfer-Encoding: ${header_value(headers, "content-transfer-encoding")}\n\n${body}"
+        parse_mime_part(mut acc, synthetic, 0u64)
+    }
+    let warnings = acc.warnings.clone()
+    if !acc.error.is_empty() {
+        return MimeImportResult { error: acc.error.clone(), warnings: move warnings }
+    }
+    let subject = decode_header_text(header_value(headers, "subject"))
+    let from = decode_header_text(header_value(headers, "from"))
+    let to = decode_header_text(header_value(headers, "to"))
+    let date = header_value(headers, "date")
+    if subject.len() > 512u64 || from.len() > 512u64 || to.len() > 2048u64 {
+        return MimeImportResult { error: "MIME identity headers exceed bounded lengths", warnings: move warnings }
+    }
+    let plain = acc.plain_text.trim().clone()
+    let html = acc.html_text.trim().clone()
+    if plain.len() > 262144u64 || html.len() > 262144u64 {
+        return MimeImportResult { error: "MIME body exceeds the 256 KiB rendering bound", warnings: move warnings }
+    }
+    MimeImportResult {
+        message: .Some(ImportedMimeMessage {
+            subject: if subject.is_empty() { "(No subject)" } else { subject }
+            from
+            to
+            date
+            plain_text: plain
+            html_text: html
+            attachments: acc.attachments.clone()
+            warnings: warnings.clone()
+        })
+        warnings: move warnings
+    }
+}

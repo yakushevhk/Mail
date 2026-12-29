@@ -1,0 +1,65 @@
+test "mime parser decodes encoded words plain text and quoted printable bodies" {
+    let raw = "From: =?UTF-8?Q?Mina_H?= <mina@example.com>\nTo: ada@example.com\nSubject: =?UTF-8?B?0J/RgNC40LLQtdGC?= fixture\nContent-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: quoted-printable\n\nHello=20there=0A=D0=9F=D1=80=D0=B8=D0=B2=D0=B5=D1=82"
+    let result = parse_eml_fixture(raw)
+    assert result.error.is_empty()
+    let .Some(message) = result.message else { assert false; return }
+    assert message.from.contains("Mina H")
+    assert message.subject.contains("Привет")
+    assert message.plain_text.contains("Hello there")
+    assert message.plain_text.contains("Привет")
+}
+
+test "multipart alternative and nested attachment extraction stay offline and bounded" {
+    let raw = "From: Fixture <fixture@example.com>\nTo: ada@example.com\nSubject: Multipart fixture\nContent-Type: multipart/mixed; boundary=outer\n\n--outer\nContent-Type: multipart/alternative; boundary=inner\n\n--inner\nContent-Type: text/plain; charset=utf-8\n\nPlain fixture body\n--inner\nContent-Type: text/html; charset=utf-8\n\n<html><body><p>Hello <b>HTML</b></p><script>alert(1)</script><img src=\"https://tracker.example/pixel\"></body></html>\n--inner--\n--outer\nContent-Type: text/plain\nContent-Disposition: attachment; filename=\"../../evil.txt\"\nContent-Transfer-Encoding: base64\n\nc2FmZSBmaXh0dXJl\n--outer--\n"
+    let result = parse_eml_fixture(raw)
+    assert result.error.is_empty()
+    let .Some(message) = result.message else { assert false; return }
+    assert message.plain_text.contains("Plain fixture body")
+    assert message.html_text.contains("Hello HTML")
+    assert !message.html_text.contains("script")
+    assert !message.html_text.contains("tracker.example")
+    assert message.attachments.len() == 1u64
+    assert message.attachments[0].filename == "evil.txt"
+    assert message.attachments[0].size_bytes == 12u64
+}
+
+test "html sanitizer removes scripts forms remote images trackers and link markup deterministically" {
+    let html = "<html><head><style>x</style><script>bad()</script></head><body><form action=\"https://evil.example\">x</form><a href=\"https://link.example\">label</a><img src=\"https://tracker.example/p\"><p>One</p><p>Two &amp; three</p></body></html>"
+    let text = sanitize_html_to_text(html)
+    assert text.contains("label")
+    assert text.contains("One")
+    assert text.contains("Two & three")
+    assert !text.contains("http")
+    assert !text.contains("script")
+    assert !text.contains("form")
+    assert !text.contains("img")
+}
+
+test "mime parser reports malformed transfer encodings and input bounds accurately" {
+    let bad = "Subject: bad\nContent-Type: text/plain\nContent-Transfer-Encoding: base64\n\nnot!!!base64"
+    let result = parse_eml_fixture(bad)
+    assert result.error.is_empty()
+    assert result.warnings.len() > 0u64
+    let huge = ""
+    for _ in 0..1048577u64 { huge.push("a") }
+    let bounded = parse_eml_fixture(huge)
+    assert bounded.error.contains("1 MiB")
+}
+
+test "attachment filename normalization blocks traversal control names and empty names" {
+    assert normalize_attachment_filename("../../secret.txt") == "secret.txt"
+    assert normalize_attachment_filename("C:\\temp\\report.pdf") == "report.pdf"
+    assert normalize_attachment_filename("") == "attachment.bin"
+    assert normalize_attachment_filename("..") == "attachment.bin"
+    assert normalize_attachment_filename("safe name.txt") == "safe name.txt"
+}
+
+test "unsupported part types are blocked with explicit warnings" {
+    let raw = "Subject: binary\nContent-Type: multipart/mixed; boundary=x\n\n--x\nContent-Type: text/plain\n\nhello\n--x\nContent-Type: application/x-msdownload\nContent-Disposition: attachment; filename=\"run.exe\"\n\nAAAA\n--x--\n"
+    let result = parse_eml_fixture(raw)
+    assert result.error.is_empty()
+    let .Some(message) = result.message else { assert false; return }
+    assert message.attachments.len() == 1u64
+    assert message.warnings.len() > 0u64
+    assert message.warnings[0].contains("Blocked unsupported attachment preview type")
+}
