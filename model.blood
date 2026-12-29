@@ -102,6 +102,7 @@ pub struct ThreadSummary {
     pub attachment_count: u64 = 0u64
     pub starred: bool = false
     pub mailbox: MailboxKind = .Inbox
+    pub custom_labels: Vec<str> = []
     pub updated_at: u64
 }
 
@@ -120,6 +121,14 @@ pub fn label_kind_name(kind: LabelKind) -> str {
 }
 
 /// Whether a thread belongs in a system label projection.
+/// Whether a thread carries a user label by exact normalized label name.
+pub fn thread_in_custom_label(thread: ThreadSummary, name: str) -> bool {
+    for label in thread.custom_labels {
+        if label == name { return true }
+    }
+    false
+}
+
 pub fn thread_in_label(thread: ThreadSummary, kind: LabelKind) -> bool {
     match kind {
         .Inbox => thread.mailbox is .Inbox
@@ -161,11 +170,19 @@ pub fn format_attachment_size(size_bytes: u64) -> str {
 pub fn message_matches_query(message: Message, query: str) -> bool {
     let q = std.text.ascii_lower_str(query.trim())
     if q.is_empty() { return true }
-    std.text.ascii_lower_str(message.subject).contains(q)
+    let metadata = std.text.ascii_lower_str(message.subject).contains(q)
         || std.text.ascii_lower_str(message.from_name).contains(q)
         || std.text.ascii_lower_str(message.from_email).contains(q)
         || std.text.ascii_lower_str(message.snippet).contains(q)
         || std.text.ascii_lower_str(message.body_text).contains(q)
+    if metadata { return true }
+    for attachment in message.attachments {
+        if std.text.ascii_lower_str(attachment.filename).contains(q)
+            || std.text.ascii_lower_str(attachment.mime_type).contains(q) {
+            return true
+        }
+    }
+    false
 }
 
 /// Whether a thread projection matches a lowercase-insensitive local search query.

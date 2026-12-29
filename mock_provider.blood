@@ -12,6 +12,22 @@ pub fn mock_account() -> Account {
     }
 }
 
+
+/// Deterministic account list for switcher and unified-inbox interaction design.
+pub fn mock_accounts() -> Vec<Account> {
+    [
+        mock_account(),
+        Account {
+            id: "acct-mock-work",
+            email: "ada@work.example",
+            display_name: "Ada Work",
+            provider: .Mock,
+            credential_key: "mock-work",
+            status: .Ready,
+        },
+    ]
+}
+
 /// System labels shown by the development shell before real synchronization exists.
 pub fn mock_labels() -> Vec<Label> {
     [
@@ -22,6 +38,8 @@ pub fn mock_labels() -> Vec<Label> {
         Label { id: "archive", account_id: "acct-mock", kind: .Archive, name: "Archive", unread: 0u64 },
         Label { id: "spam", account_id: "acct-mock", kind: .Spam, name: "Spam", unread: 0u64 },
         Label { id: "trash", account_id: "acct-mock", kind: .Trash, name: "Trash", unread: 0u64 },
+        Label { id: "label-product", account_id: "acct-mock", kind: .Custom, name: "Product", unread: 0u64 },
+        Label { id: "label-operations", account_id: "acct-mock", kind: .Custom, name: "Operations", unread: 0u64 },
     ]
 }
 
@@ -162,6 +180,7 @@ pub fn mock_threads() -> Vec<ThreadSummary> {
             attachment_count: message.attachments.len(),
             starred: message.starred,
             mailbox: message.mailbox,
+            custom_labels: if message.thread_id == "thr-001" || message.thread_id == "thr-005" { ["Product"] } else if message.thread_id == "thr-002" || message.thread_id == "thr-004" { ["Operations"] } else { [] },
             updated_at: message.received_at,
         })
     }

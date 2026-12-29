@@ -5,12 +5,31 @@ namespace bloodmail
 pub enum Msg {
     SelectLabel(u64)
     SelectThread(str)
+    ToggleThreadCheck(str)
+    SelectUnified
+    SelectAccount(u64)
+    ToggleSidebar
+    ToggleMailboxes
+    ToggleLabels
+    ToggleUnreadOnly
+    CycleSortMode
+    ResizeList(f32)
+    OpenSelected
+    BackToList
     Compose
+    Reply
+    ReplyAll
+    Forward
     CloseComposer
     SetSearch(str)
+    ClearSearch
     SetComposeTo(str)
+    SetComposeCc(str)
+    SetComposeBcc(str)
     SetComposeSubject(str)
     SetComposeBody(str)
+    AddComposeAttachment
+    RemoveComposeAttachment(u64)
     SendCompose
     SaveDraft
     EditDraft
@@ -19,70 +38,264 @@ pub enum Msg {
     ToggleStar
     MarkRead
     Archive
+    MoveToTrash
+    BulkArchive
+    BulkMarkRead
+    BulkStar
+    BulkTrash
+    UndoBulk
+    RefreshMock
+    CycleTheme
+    CycleDensity
+    OpenSettings
+    CloseSettings
+    EscapePressed
     Quit
 }
 
 /// Application state consumed by the declarative native interface.
 pub struct AppState {
     pub account: Account
+    pub accounts: Vec<Account>
     pub labels: Vec<Label>
     pub threads: Vec<ThreadSummary>
     pub messages: Vec<Message>
     pub outgoing: Vec<OutgoingOperation> = []
+    pub selected_account: u64 = 0u64
+    pub unified_inbox: bool = true
     pub selected_label: u64 = 0u64
     pub selected_thread: str = "thr-001"
+    pub checked_threads: Vec<str> = []
     pub search: str = ""
+    pub unread_only: bool = false
+    pub sort_mode: SortMode = .Newest
+    pub thread_open: bool = true
+    pub list_width: f32 = 396.0
+    pub sidebar_collapsed: bool = false
+    pub mailboxes_expanded: bool = true
+    pub labels_expanded: bool = true
+    pub theme_mode: ThemeMode = .System
+    pub density: DensityMode = .Comfortable
+    pub settings_open: bool = false
     pub composer_open: bool = false
+    pub composer_mode: ComposerMode = .New
     pub compose_to: str = ""
+    pub compose_cc: str = ""
+    pub compose_bcc: str = ""
     pub compose_subject: str = ""
     pub compose_body: str = ""
+    pub compose_attachments: Vec<Attachment> = []
+    pub compose_validation: str = ""
     pub editing_draft: str = ""
+    pub send_in_progress: bool = false
+    pub undo_available: bool = false
+    pub undo_threads: Vec<ThreadSummary> = []
+    pub undo_messages: Vec<Message> = []
+    pub notice: str = ""
+}
+
+@derive(Copy, Eq, Show)
+pub enum ThemeMode { System, Light, Dark }
+
+@derive(Copy, Eq, Show)
+pub enum DensityMode { Comfortable, Compact }
+
+@derive(Copy, Eq, Show)
+pub enum SortMode { Newest, Oldest, Priority }
+
+@derive(Copy, Eq, Show)
+pub enum ComposerMode { New, Reply, ReplyAll, Forward }
+
+pub struct Palette {
+    pub dark: bool
+    pub bg: ui.Color
+    pub surface: ui.Color
+    pub surface_alt: ui.Color
+    pub input: ui.Color
+    pub border: ui.Color
+    pub divider: ui.Color
+    pub text: ui.Color
+    pub muted: ui.Color
+    pub subtle: ui.Color
+    pub accent: ui.Color
+    pub accent_soft: ui.Color
+    pub accent_text: ui.Color
+    pub unread: ui.Color
+    pub danger: ui.Color
+    pub warning: ui.Color
+    pub success: ui.Color
+    pub overlay: ui.Color
+}
+
+/// Restrained light theme: white work surfaces, warm neutral chrome, one blue accent.
+pub fn palette_light() -> Palette {
+    Palette {
+        dark: false,
+        bg: ui.Color.from_rgb(0xf6f6f4u32, 1.0),
+        surface: ui.Color.from_rgb(0xffffffu32, 1.0),
+        surface_alt: ui.Color.from_rgb(0xeeeeecu32, 1.0),
+        input: ui.Color.from_rgb(0xffffffu32, 1.0),
+        border: ui.Color.from_rgb(0xd9d9d6u32, 1.0),
+        divider: ui.Color.from_rgb(0xe5e5e2u32, 1.0),
+        text: ui.Color.from_rgb(0x1c1c1eu32, 1.0),
+        muted: ui.Color.from_rgb(0x5f6065u32, 1.0),
+        subtle: ui.Color.from_rgb(0x8d8e93u32, 1.0),
+        accent: ui.Color.from_rgb(0x3457d5u32, 1.0),
+        accent_soft: ui.Color.srgb(52u8, 87u8, 213u8, 0.085),
+        accent_text: ui.Color.from_rgb(0xffffffu32, 1.0),
+        unread: ui.Color.from_rgb(0x3457d5u32, 1.0),
+        danger: ui.Color.from_rgb(0xb3261eu32, 1.0),
+        warning: ui.Color.from_rgb(0x9a6700u32, 1.0),
+        success: ui.Color.from_rgb(0x18744bu32, 1.0),
+        overlay: ui.Color.srgb(0u8, 0u8, 0u8, 0.34),
+    }
+}
+
+/// Charcoal dark theme with parity to light: same layout, hierarchy, and accent use.
+pub fn palette_dark() -> Palette {
+    Palette {
+        dark: true,
+        bg: ui.Color.from_rgb(0x0b0b0cu32, 1.0),
+        surface: ui.Color.from_rgb(0x131315u32, 1.0),
+        surface_alt: ui.Color.from_rgb(0x1b1b1eu32, 1.0),
+        input: ui.Color.from_rgb(0x171719u32, 1.0),
+        border: ui.Color.from_rgb(0x2b2b30u32, 1.0),
+        divider: ui.Color.from_rgb(0x232326u32, 1.0),
+        text: ui.Color.from_rgb(0xf4f4f2u32, 1.0),
+        muted: ui.Color.from_rgb(0xa7a7adu32, 1.0),
+        subtle: ui.Color.from_rgb(0x73737bu32, 1.0),
+        accent: ui.Color.from_rgb(0x8796f0u32, 1.0),
+        accent_soft: ui.Color.srgb(135u8, 150u8, 240u8, 0.11),
+        accent_text: ui.Color.from_rgb(0x0b0b0cu32, 1.0),
+        unread: ui.Color.from_rgb(0x9aa7f6u32, 1.0),
+        danger: ui.Color.from_rgb(0xf07d72u32, 1.0),
+        warning: ui.Color.from_rgb(0xe2b34cu32, 1.0),
+        success: ui.Color.from_rgb(0x66c18cu32, 1.0),
+        overlay: ui.Color.srgb(0u8, 0u8, 0u8, 0.52),
+    }
+}
+
+pub fn palette_for(mode: ThemeMode) -> Palette {
+    match mode {
+        .Light => palette_light()
+        .Dark => palette_dark()
+        .System => palette_dark()
+    }
+}
+
+priv fn kit_theme(p: Palette) -> ui.tokens.Theme {
+    if p.dark { .Dark } else { .Light }
+}
+
+priv fn theme_mode_name(mode: ThemeMode) -> str {
+    match mode {
+        .System => "System"
+        .Light => "Light"
+        .Dark => "Dark"
+    }
+}
+
+priv fn density_name(density: DensityMode) -> str {
+    match density {
+        .Comfortable => "Comfortable"
+        .Compact => "Compact"
+    }
+}
+
+priv fn sort_mode_name(mode: SortMode) -> str {
+    match mode {
+        .Newest => "Newest"
+        .Oldest => "Oldest"
+        .Priority => "Priority"
+    }
+}
+
+priv fn composer_mode_name(mode: ComposerMode) -> str {
+    match mode {
+        .New => "New message"
+        .Reply => "Reply"
+        .ReplyAll => "Reply all"
+        .Forward => "Forward"
+    }
 }
 
 pub fn AppState.mock() -> AppState {
+    let account = mock_account()
     AppState {
-        account: mock_account(),
+        account: account.clone(),
+        accounts: mock_accounts(),
         labels: mock_labels(),
         threads: mock_threads(),
         messages: mock_messages(),
     }
 }
 
-priv fn sidebar_style(t: ui.Theme) -> ui.Style {
+priv fn text_style(p: Palette, size: f32, face: u8) -> ui.Style {
     ui.Style {
-        bg: .Some(t.surface),
-        pad: ui.Insets.all(18.0),
+        color: .Some(p.text),
+        font: ui.Font.sized(size, face),
     }
 }
 
-priv fn quiet_text(t: ui.Theme, size: f32) -> ui.Style {
+priv fn muted_style(p: Palette, size: f32) -> ui.Style {
     ui.Style {
-        color: .Some(t.muted),
+        color: .Some(p.muted),
         font: ui.Font.sized(size, ui.FACE_REGULAR),
     }
 }
 
-priv fn strong_text(t: ui.Theme, size: f32) -> ui.Style {
+priv fn subtle_style(p: Palette, size: f32) -> ui.Style {
     ui.Style {
-        color: .Some(t.text),
-        font: ui.Font.sized(size, ui.FACE_SEMIBOLD),
+        color: .Some(p.subtle),
+        font: ui.Font.sized(size, ui.FACE_REGULAR),
+    }
+}
+
+priv fn accent_style(p: Palette, size: f32, face: u8) -> ui.Style {
+    ui.Style {
+        color: .Some(p.accent),
+        font: ui.Font.sized(size, face),
+    }
+}
+
+priv fn row_pad(s: AppState) -> f32 {
+    match s.density {
+        .Comfortable => 10.0
+        .Compact => 7.0
+    }
+}
+
+priv fn list_font(s: AppState) -> f32 {
+    match s.density {
+        .Comfortable => 13.0
+        .Compact => 12.0
+    }
+}
+
+priv fn reader_font(s: AppState) -> f32 {
+    match s.density {
+        .Comfortable => 16.0
+        .Compact => 15.0
     }
 }
 
 priv fn outgoing_summary(s: AppState) -> str {
     let active = 0u64
+    let sent = 0u64
+    let failed = 0u64
     let attempts = 0u64
     for op in s.outgoing {
         if outgoing_needs_queue(op.state) {
             active += 1u64
             if op.attempts > attempts { attempts = op.attempts }
         }
+        if op.state is .Sent { sent += 1u64 }
+        if op.state is .Failed { failed += 1u64 }
     }
-    if active == 0u64 {
-        if s.outgoing.len() == 0u64 { return "Outgoing queue clear" }
-        return "${s.outgoing.len()} outgoing sent"
-    }
-    "${active} outgoing queued · retry in ${outgoing_retry_delay_seconds(attempts)}s"
+    if active > 0u64 { return "${active} outgoing queued · retry in ${outgoing_retry_delay_seconds(attempts)}s" }
+    if failed > 0u64 { return "${failed} outgoing need attention" }
+    if sent > 0u64 { return "${sent} outgoing sent" }
+    "Outgoing queue clear"
 }
 
 priv fn provider_diagnostic() -> str {
@@ -96,93 +309,268 @@ priv fn provider_diagnostic() -> str {
     }
     let valid = imap_config_error(imap) is .None
     if valid && checkpoint_supports_incremental(checkpoint) {
-        "Provider boundary active\nGmail target: ${endpoint.host} · ${scopes.len()} scopes"
+        "Demo provider boundary\nGmail target: ${endpoint.host} · ${scopes.len()} scopes\nReal OAuth and sync are disabled until Blood TLS/crypto is audited."
     } else {
         "Provider configuration invalid"
     }
 }
 
-priv fn draw_account_card(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
-    let card = v.style(ui.Style {
-        radius: 16.0,
-        corners: .Squircle,
-        bg: .Some(t.bg),
-        border_w: 1.0,
-        border: .Some(t.border),
-        pad: ui.Insets.all(14.0),
-    })
-    let title = v.style(strong_text(t, 15.0))
-    let quiet = v.style(quiet_text(t, 12.0))
-    v.col("account-card", ui.Box { style: card, gap: 8.0 }) { mut v =>
-        v.row("account-head", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
-            ui.kit.avatar_initials(mut v, "avatar", "AL", 38.0, t.accent, t.bg, .Circle)
-            v.col("account-copy", ui.Box { gap: 2.0 }) { mut v =>
-                v.text("account-name", s.account.display_name, title)
-                v.text("account-email", s.account.email, quiet)
-            }
-        }
-        let badge_text = if account_needs_attention(s.account) { "Attention required" } else { "Mock sync ready" }
-        ui.kit.badge(mut v, "sync-state", badge_text, .Ok, .Dark)
-        v.text("outgoing-state", outgoing_summary(s), quiet)
-    }
-}
-
-priv fn draw_label_row(label: Label, selected: bool, index: u64, t: ui.Theme, mut v: ui.View<Msg>) {
-    let bg = if selected { ui.Color.srgb(72u8, 104u8, 214u8, 0.22) } else { ui.Color.clear() }
-    let row_style = v.style(ui.Style {
-        radius: 10.0,
-        corners: .Squircle,
+priv fn glyph_button(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Palette, active: bool, danger: bool, move msg: Msg) {
+    let bg = ui.Color.clear()
+    let fg = if danger { p.danger } else if active { p.accent } else { p.muted }
+    let st = v.style(ui.Style {
         bg: .Some(bg),
-        hover_bg: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 0.055)),
-        pad: ui.Insets { left: 10.0, top: 8.0, right: 10.0, bottom: 8.0, specified: true },
+        hover_bg: .Some(if p.dark { ui.Color.srgb(255u8, 255u8, 255u8, 0.07) } else { ui.Color.srgb(0u8, 0u8, 0u8, 0.055) }),
+        pressed_bg: .Some(p.accent_soft),
+        radius: 7.0,
+        corners: .Squircle,
+        color: .Some(fg),
+        font: ui.Font.sized(15.0, ui.FACE_MEDIUM),
     })
-    let name_style = v.style(ui.Style {
-        color: .Some(if selected { t.text } else { t.muted }),
-        font: ui.Font.sized(13.0, if selected { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }),
-    })
-    let count_style = v.style(quiet_text(t, 11.0))
-    let display_name = if label.name.is_empty() { label_kind_name(label.kind) } else { label.name.clone() }
-    v.row("label-${index}", ui.Box { style: row_style, align: .Center }) { mut v =>
-        v.on_click(Msg.SelectLabel(index))
-        v.text("name", display_name, name_style)
-        v.space()
-        if label.unread > 0u64 {
-            v.text("count", "${label.unread}", count_style)
-        }
+    v.row(key, ui.Box { w: .Fixed { pt: 34.0 }, h: .Fixed { pt: 34.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+        v.on_click(move msg)
+        v.describe_label(label)
+        v.text("glyph", glyph, st)
     }
 }
 
-priv fn unread_count_for_label(s: AppState, kind: LabelKind) -> u64 {
+priv fn text_button(mut v: ui.View<Msg>, key: str, label: str, p: Palette, primary: bool, danger: bool, disabled: bool, move msg: Msg) {
+    let bg = if primary { p.accent } else if danger { ui.Color.over_srgb(p.surface, p.danger, 0.10) } else { p.surface_alt }
+    let fg = if primary { p.accent_text } else if danger { p.danger } else { p.text }
+    let st = v.style(ui.Style {
+        bg: .Some(bg),
+        hover_bg: .Some(if primary { bg } else { ui.Color.over_srgb(bg, p.text, 0.05) }),
+        pressed_bg: .Some(ui.Color.over_srgb(bg, p.text, 0.10)),
+        border_w: if primary { 0.0 } else { 1.0 },
+        border: .Some(p.border),
+        radius: 7.0,
+        corners: .Squircle,
+        color: .Some(fg),
+        font: ui.Font.sized(12.5, ui.FACE_MEDIUM),
+        pad: ui.Insets.xy(11.0, 6.0),
+        opacity: if disabled { 0.45 } else { 1.0 },
+    })
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 32.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+        if !disabled { v.on_click(move msg) }
+        v.describe_label(label)
+        v.text("label", label, st)
+    }
+}
+
+priv fn tiny_action(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Palette, active: bool, move msg: Msg) {
+    let st = v.style(ui.Style {
+        color: .Some(if active { p.accent } else { p.subtle }),
+        hover_bg: .Some(p.accent_soft),
+        radius: 6.0,
+        font: ui.Font.sized(13.0, ui.FACE_MEDIUM),
+        pad: ui.Insets.all(3.0),
+    })
+    v.row(key, ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+        v.on_click(move msg)
+        v.describe_label(label)
+        v.text("glyph", glyph, st)
+    }
+}
+
+priv fn divider_h(mut v: ui.View<Msg>, key: str, p: Palette) {
+    let st = v.style(ui.Style { bg: .Some(p.divider) })
+    v.rect(key, ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: st })
+}
+
+priv fn divider_v(mut v: ui.View<Msg>, key: str, p: Palette) {
+    let st = v.style(ui.Style { bg: .Some(p.divider) })
+    v.rect(key, ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: st })
+}
+
+priv fn section_header(mut v: ui.View<Msg>, key: str, title: str, expanded: bool, p: Palette, move msg: Msg) {
+    let st = v.style(ui.Style {
+        color: .Some(p.subtle),
+        font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD),
+        pad: ui.Insets.xy(8.0, 5.0),
+        hover_bg: .Some(p.surface_alt),
+        radius: 6.0,
+    })
+    v.row(key, ui.Box { align: .Center, style: st }) { mut v =>
+        v.on_click(move msg)
+        v.text("title", title, st)
+        v.space()
+        v.text("chevron", if expanded { "▾" } else { "▸" }, st)
+    }
+}
+
+priv fn account_avatar_label(name: str) -> str {
+    if name.is_empty() { return "·" }
+    let first = name.byte(0u64)
+    if first >= 65u8 && first <= 90u8 {
+        name[0..1]
+    } else {
+        "·"
+    }
+}
+
+priv fn unread_count_for_label(s: AppState, label: Label) -> u64 {
     let count = 0u64
     for thread in s.threads {
-        if thread_in_label(thread, kind) && thread.unread_count > 0u64 {
+        let in_projection = if label.kind is .Custom { thread_in_custom_label(thread, label.name) } else { thread_in_label(thread, label.kind) }
+        if in_projection && thread.unread_count > 0u64 {
             count += 1u64
         }
     }
     count
 }
 
-priv fn draw_sidebar(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
-    let side = v.style(sidebar_style(t))
-    let section = v.style(ui.Style {
-        color: .Some(t.subtle),
-        font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD),
+priv fn draw_account_card(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    let muted = v.style(muted_style(p, 11.5))
+    let name_style = v.style(text_style(p, 13.0, ui.FACE_SEMIBOLD))
+    let badge_style = v.style(ui.Style {
+        color: .Some(p.warning),
+        bg: .Some(ui.Color.over_srgb(p.surface, p.warning, 0.12)),
+        radius: 5.0,
+        font: ui.Font.sized(10.5, ui.FACE_SEMIBOLD),
+        pad: ui.Insets.xy(6.0, 3.0),
     })
-    v.col("sidebar", ui.Box { w: .Fixed { pt: 252.0 }, h: .Fill, style: side, gap: 18.0 }) { mut v =>
-        draw_account_card(s, t, mut v)
-        v.col("mailbox-section", ui.Box { gap: 8.0 }) { mut v =>
-            v.text("mailbox-heading", "MAILBOXES", section)
-            v.col("mailboxes", ui.Box { gap: 2.0 }) { mut v =>
+    v.col("account-card", ui.Box { gap: 8.0 }) { mut v =>
+        v.row("account-head", ui.Box { align: .Center, gap: 9.0 }) { mut v =>
+            let av = v.style(ui.Style {
+                bg: .Some(p.accent_soft),
+                color: .Some(p.accent),
+                radius: 15.0,
+                corners: .Circle,
+                font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD),
+            })
+            v.row("avatar", ui.Box { w: .Fixed { pt: 30.0 }, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: av }) { mut v =>
+                v.text("initial", account_avatar_label(s.account.display_name), av)
+            }
+            v.col("account-copy", ui.Box { gap: 1.0 }) { mut v =>
+                v.text("account-name", s.account.display_name, name_style)
+                v.text("account-email", s.account.email, muted)
+            }
+        }
+        v.row("demo-badge", ui.Box { align: .Center }) { mut v =>
+            v.text("badge", if account_needs_attention(s.account) { "DEMO · ATTENTION" } else { "DEMO · OFFLINE DATA" }, badge_style)
+        }
+        v.text("outgoing-state", outgoing_summary(s), muted)
+    }
+}
+
+priv fn label_icon(kind: LabelKind) -> str {
+    match kind {
+        .Inbox => "◉"
+        .Starred => "★"
+        .Sent => "↗"
+        .Drafts => "◌"
+        .Archive => "▣"
+        .Spam => "!"
+        .Trash => "×"
+        .Custom => "#"
+    }
+}
+
+priv fn draw_label_row(label: Label, selected: bool, index: u64, s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    let bg = if selected { p.accent_soft } else { ui.Color.clear() }
+    let fg = if selected { p.accent } else { p.muted }
+    let row_style = v.style(ui.Style {
+        bg: .Some(bg),
+        hover_bg: .Some(if p.dark { ui.Color.srgb(255u8, 255u8, 255u8, 0.045) } else { ui.Color.srgb(0u8, 0u8, 0u8, 0.04) }),
+        radius: 7.0,
+        corners: .Squircle,
+        pad: ui.Insets.xy(8.0, 6.0),
+    })
+    let icon_style = v.style(ui.Style { color: .Some(fg), font: ui.Font.sized(12.0, ui.FACE_MEDIUM) })
+    let name_style = v.style(ui.Style {
+        color: .Some(if selected { p.accent } else { p.text }),
+        font: ui.Font.sized(12.5, if selected { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }),
+    })
+    let count_style = v.style(subtle_style(p, 11.0))
+    let display_name = if label.name.is_empty() { label_kind_name(label.kind) } else { label.name.clone() }
+    v.row("label-${index}", ui.Box { style: row_style, align: .Center, gap: 8.0 }) { mut v =>
+        v.on_click(Msg.SelectLabel(index))
+        if !s.sidebar_collapsed {
+            v.text("icon", label_icon(label.kind), icon_style)
+            v.text("name", display_name, name_style)
+            v.space()
+            if label.unread > 0u64 {
+                v.text("count", "${label.unread}", count_style)
+            }
+        } else {
+            v.text("icon", label_icon(label.kind), icon_style)
+        }
+    }
+}
+
+priv fn draw_account_row(account: Account, selected: bool, index: u64, s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    let st = v.style(ui.Style {
+        bg: .Some(if selected && !s.unified_inbox { p.accent_soft } else { ui.Color.clear() }),
+        hover_bg: .Some(p.surface_alt),
+        radius: 7.0,
+        pad: ui.Insets.xy(8.0, 5.0),
+        color: .Some(if selected && !s.unified_inbox { p.accent } else { p.muted }),
+        font: ui.Font.sized(12.0, ui.FACE_REGULAR),
+    })
+    v.row("account-${index}", ui.Box { align: .Center, gap: 7.0, style: st }) { mut v =>
+        v.on_click(Msg.SelectAccount(index))
+        v.text("dot", "●", st)
+        if !s.sidebar_collapsed {
+            v.text("email", account.email, st)
+        }
+    }
+}
+
+priv fn draw_sidebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    let width = if s.sidebar_collapsed { 62.0 } else { 208.0 }
+    let side = v.style(ui.Style { bg: .Some(p.bg), pad: ui.Insets.xy(10.0, 12.0) })
+    v.col("sidebar", ui.Box { w: .Fixed { pt: width }, h: .Fill, style: side, gap: 13.0 }) { mut v =>
+        v.row("sidebar-top", ui.Box { align: .Center }) { mut v =>
+            if !s.sidebar_collapsed {
+                let title = v.style(text_style(p, 14.0, ui.FACE_SEMIBOLD))
+                v.text("app-title", "BloodMail", title)
+                v.space()
+            }
+            glyph_button(mut v, "collapse-sidebar", "Collapse sidebar", if s.sidebar_collapsed { "»" } else { "«" }, p, false, false, .ToggleSidebar)
+        }
+        if !s.sidebar_collapsed {
+            draw_account_card(s, p, mut v)
+        }
+        section_header(mut v, "mailboxes-head", "MAILBOXES", s.mailboxes_expanded, p, .ToggleMailboxes)
+        if s.mailboxes_expanded {
+            v.col("mailboxes", ui.Box { gap: 1.0 }) { mut v =>
                 for i in 0..s.labels.len() {
                     let label = s.labels[i].clone()
-                    label.unread = unread_count_for_label(s, label.kind)
-                    draw_label_row(label, i == s.selected_label, i, t, mut v)
+                    label.unread = unread_count_for_label(s, label)
+                    draw_label_row(label, i == s.selected_label, i, s, p, mut v)
+                }
+            }
+        }
+        section_header(mut v, "accounts-head", "ACCOUNTS", s.labels_expanded, p, .ToggleLabels)
+        if s.labels_expanded {
+            v.col("accounts", ui.Box { gap: 1.0 }) { mut v =>
+                let unified_style = v.style(ui.Style {
+                    bg: .Some(if s.unified_inbox { p.accent_soft } else { ui.Color.clear() }),
+                    hover_bg: .Some(p.surface_alt),
+                    radius: 7.0,
+                    pad: ui.Insets.xy(8.0, 5.0),
+                    color: .Some(if s.unified_inbox { p.accent } else { p.muted }),
+                    font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD),
+                })
+                v.row("unified-account", ui.Box { align: .Center, gap: 7.0, style: unified_style }) { mut v =>
+                    v.on_click(Msg.SelectUnified)
+                    v.text("dot", "●", unified_style)
+                    if !s.sidebar_collapsed { v.text("name", "Unified inbox", unified_style) }
+                }
+                for i in 0..s.accounts.len() {
+                    draw_account_row(s.accounts[i].clone(), i == s.selected_account, i, s, p, mut v)
+                }
+                let custom = v.style(subtle_style(p, 11.0))
+                if !s.sidebar_collapsed {
+                    v.text("labels-note", "User labels are fixture-only in demo", custom)
                 }
             }
         }
         v.space()
-        let footer = v.style(quiet_text(t, 11.0))
-        v.text("provider-note", provider_diagnostic(), footer)
+        if !s.sidebar_collapsed {
+            let foot = v.style(subtle_style(p, 10.5))
+            v.text("privacy-note", "Local deterministic demo\nNo real mailbox connected", foot)
+        }
     }
 }
 
@@ -192,8 +580,22 @@ priv fn thread_time(updated_at: u64) -> str {
         1767051600u64 => "09:42"
         1767048000u64 => "08:15"
         1767044400u64 => "Yesterday"
-        1767040800u64 => "Tuesday"
-        _ => "Monday"
+        1767040800u64 => "Tue"
+        _ => "Mon"
+    }
+}
+
+priv fn date_group(updated_at: u64) -> u64 {
+    if updated_at >= 1767050000u64 { return 0u64 }
+    if updated_at >= 1767044000u64 { return 1u64 }
+    2u64
+}
+
+priv fn date_group_name(group: u64) -> str {
+    match group {
+        0u64 => "Today"
+        1u64 => "Yesterday"
+        _ => "Older"
     }
 }
 
@@ -202,79 +604,95 @@ priv fn attachment_count_label(count: u64) -> str {
     "${count} files"
 }
 
-priv fn draw_thread_row(thread: ThreadSummary, selected: bool, index: u64, t: ui.Theme, mut v: ui.View<Msg>) {
-    let unread = thread.unread_count > 0u64
-    let bg = if selected {
-        ui.Color.srgb(72u8, 104u8, 214u8, 0.24)
-    } else if unread {
-        ui.Color.srgb(255u8, 255u8, 255u8, 0.035)
-    } else {
-        ui.Color.clear()
+priv fn thread_checked(s: AppState, id: str) -> bool {
+    for checked in s.checked_threads {
+        if checked == id { return true }
     }
-    let row_style = v.style(ui.Style {
-        radius: 14.0,
-        corners: .Squircle,
-        bg: .Some(bg),
-        hover_bg: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 0.06)),
-        pressed_bg: .Some(ui.Color.srgb(72u8, 104u8, 214u8, 0.30)),
-        border_w: if selected { 1.0 } else { 0.0 },
-        border: .Some(t.border),
-        pad: ui.Insets { left: 12.0, top: 10.0, right: 12.0, bottom: 10.0, specified: true },
-    })
-    let subject_style = v.style(ui.Style {
-        color: .Some(t.text),
-        font: ui.Font.sized(13.0, if unread { ui.FACE_BOLD } else { ui.FACE_MEDIUM }),
-    })
-    let participant_style = v.style(ui.Style {
-        color: .Some(if unread { t.text } else { t.muted }),
-        font: ui.Font.sized(12.0, if unread { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }),
-    })
-    let snippet_style = v.style(quiet_text(t, 12.0))
-    let meta_style = v.style(quiet_text(t, 11.0))
-    let star_style = v.style(ui.Style {
-        color: .Some(ui.Color.srgb(250u8, 204u8, 21u8, 1.0)),
-        font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD),
-    })
-    v.col("thread-${index}", ui.Box { style: row_style, gap: 4.0 }) { mut v =>
-        v.on_click(Msg.SelectThread(thread.id.clone()))
-        v.row("topline", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
-            if thread.starred {
-                v.text("starred-indicator", "★", star_style)
-            }
-            v.text("participants", thread.participants, participant_style)
-            v.space()
-            if thread.attachment_count > 0u64 {
-                v.text("attachment-count", attachment_count_label(thread.attachment_count), meta_style)
-            }
-            v.text("time", thread_time(thread.updated_at), meta_style)
+    false
+}
+
+priv fn thread_matches_account(s: AppState, thread: ThreadSummary) -> bool {
+    if s.unified_inbox { return true }
+    if s.selected_account >= s.accounts.len() { return true }
+    thread.account_id == s.accounts[s.selected_account].id
+}
+
+priv fn sort_visible_threads(move threads: Vec<ThreadSummary>, mode: SortMode) -> Vec<ThreadSummary> {
+    match mode {
+        .Newest => threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
+        .Oldest => threads.sort_by { a, b => a.updated_at.cmp(b.updated_at) }
+        .Priority => threads.sort_by { a, b => {
+            let ap = (if a.starred { 2u64 } else { 0u64 }) + (if a.unread_count > 0u64 { 1u64 } else { 0u64 })
+            let bp = (if b.starred { 2u64 } else { 0u64 }) + (if b.unread_count > 0u64 { 1u64 } else { 0u64 })
+            if ap == bp { b.updated_at.cmp(a.updated_at) } else { bp.cmp(ap) }
+        } }
+    }
+    threads
+}
+
+priv fn thread_id_in(threads: Vec<ThreadSummary>, id: str) -> bool {
+    for thread in threads {
+        if thread.id == id { return true }
+    }
+    false
+}
+
+priv fn visible_threads(s: AppState) -> Vec<ThreadSummary> {
+    let kind = selected_label_kind(s)
+    let projected: Vec<ThreadSummary> = []
+    let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
+    for thread in s.threads {
+        let in_projection = if kind is .Custom { thread_in_custom_label(thread, custom_name) } else { thread_in_label(thread, kind) }
+        if in_projection && thread_matches_account(s, thread) {
+            projected.push(thread.clone())
         }
-        v.text("subject", thread.subject, subject_style)
-        v.text("snippet", thread.snippet, snippet_style)
+    }
+    let metadata_matches = filter_threads(projected, s.search)
+    let searched: Vec<ThreadSummary> = []
+    for thread in projected {
+        if thread_id_in(metadata_matches, thread.id) {
+            searched.push(thread.clone())
+        } else {
+            let matched = false
+            for message in s.messages {
+                if message.thread_id == thread.id && message_matches_query(message, s.search) {
+                    matched = true
+                }
+            }
+            if matched { searched.push(thread.clone()) }
+        }
+    }
+    let filtered: Vec<ThreadSummary> = []
+    for thread in searched {
+        if !s.unread_only || thread.unread_count > 0u64 {
+            filtered.push(thread.clone())
+        }
+    }
+    sort_visible_threads(move filtered, s.sort_mode)
+}
+
+priv fn selected_label_kind(s: AppState) -> LabelKind {
+    if s.selected_label < s.labels.len() {
+        s.labels[s.selected_label].kind
+    } else {
+        .Inbox
     }
 }
 
-priv fn draw_thread_list(s: AppState, query: str, t: ui.Theme, mut v: ui.View<Msg>) {
-    let panel = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(14.0) })
-    let heading = v.style(strong_text(t, 16.0))
-    let quiet = v.style(quiet_text(t, 12.0))
-    let visible = visible_threads(s)
-    let unread_visible = unread_thread_count(visible)
-    let mailbox_title = selected_label_name(s)
-    v.col("thread-panel", ui.Box { w: .Fill, h: .Fill, style: panel, gap: 12.0 }) { mut v =>
-        v.row("list-heading", ui.Box { align: .Center }) { mut v =>
-            v.text("inbox-title", mailbox_title, heading)
-            v.space()
-            v.text("thread-count", "${visible.len()} conversations · ${unread_visible} unread", quiet)
-        }
-        v.scroll("thread-scroll", ui.Box { h: .Fill, gap: 8.0 }) { mut v =>
-            v.col("thread-items", ui.Box { gap: 8.0 }) { mut v =>
-                for i in 0..visible.len() {
-                    let original = i
-                    draw_thread_row(visible[i].clone(), visible[i].id == s.selected_thread, original, t, mut v)
-                }
-            }
-        }
+priv fn selected_label_name(s: AppState) -> str {
+    if s.selected_label < s.labels.len() {
+        let label = s.labels[s.selected_label].clone()
+        if label.name.is_empty() { label_kind_name(label.kind) } else { label.name.clone() }
+    } else {
+        "Inbox"
     }
+}
+
+priv fn label_index_by_kind(labels: Vec<Label>, kind: LabelKind) -> u64 {
+    for i in 0..labels.len() {
+        if labels[i].kind == kind { return i }
+    }
+    0u64
 }
 
 priv fn thread_index(threads: Vec<ThreadSummary>, id: str) -> u64 {
@@ -282,6 +700,193 @@ priv fn thread_index(threads: Vec<ThreadSummary>, id: str) -> u64 {
         if threads[i].id == id { return i }
     }
     threads.len()
+}
+
+priv fn ensure_selection_visible(mut s: AppState) {
+    let visible = visible_threads(s)
+    if visible.len() == 0u64 {
+        s.selected_thread = ""
+        return
+    }
+    for thread in visible {
+        if thread.id == s.selected_thread { return }
+    }
+    s.selected_thread = visible[0].id.clone()
+}
+
+priv fn select_boundary(mut s: AppState, forward: bool) {
+    let visible = visible_threads(s)
+    if visible.len() == 0u64 { return }
+    let ix = 0u64
+    let found = false
+    for i in 0..visible.len() {
+        if visible[i].id == s.selected_thread {
+            ix = i
+            found = true
+        }
+    }
+    if !found {
+        s.selected_thread = visible[0].id.clone()
+        s.thread_open = true
+        return
+    }
+    if forward {
+        if ix + 1u64 < visible.len() { ix += 1u64 }
+    } else if ix > 0u64 {
+        ix -= 1u64
+    }
+    s.selected_thread = visible[ix].id.clone()
+    s.thread_open = true
+}
+
+priv fn avatar_color_index(name: str) -> u64 {
+    let sum = 0u64
+    for c in name.chars() {
+        sum += c.to_u64()
+    }
+    sum % 5u64
+}
+
+priv fn avatar_color(p: Palette, name: str) -> ui.Color {
+    let colors = [
+        ui.Color.from_rgb(0x5b6ee1u32, 1.0),
+        ui.Color.from_rgb(0x3f8f6bu32, 1.0),
+        ui.Color.from_rgb(0xa45f32u32, 1.0),
+        ui.Color.from_rgb(0x8758a8u32, 1.0),
+        ui.Color.from_rgb(0x64747fu32, 1.0),
+    ]
+    colors[avatar_color_index(name)]
+}
+
+priv fn draw_thread_row(thread: ThreadSummary, selected: bool, checked: bool, s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    let unread = thread.unread_count > 0u64
+    let pad_y = row_pad(s)
+    let size = list_font(s)
+    let bg = if selected { p.accent_soft } else { ui.Color.clear() }
+    let row_style = v.style(ui.Style {
+        bg: .Some(bg),
+        hover_bg: .Some(if p.dark { ui.Color.srgb(255u8, 255u8, 255u8, 0.045) } else { ui.Color.srgb(0u8, 0u8, 0u8, 0.035) }),
+        border_w: 0.0,
+        pad: ui.Insets { left: 10.0, top: pad_y, right: 10.0, bottom: pad_y, specified: true },
+    })
+    let sender_style = v.style(ui.Style {
+        color: .Some(if unread { p.text } else { p.muted }),
+        font: ui.Font.sized(size, if unread { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }),
+    })
+    let subject_style = v.style(ui.Style {
+        color: .Some(if unread { p.text } else { p.muted }),
+        font: ui.Font.sized(size, if unread { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }),
+    })
+    let snippet_style = v.style(subtle_style(p, size - 1.0))
+    let meta_style = v.style(ui.Style {
+        color: .Some(p.subtle),
+        font: ui.Font { scale: 1.0, face: ui.FACE_TABULAR_MONO, line_height: size, ..ui.Font.body() },
+    })
+    let dot_style = v.style(ui.Style { color: .Some(p.unread), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
+    let avatar = v.style(ui.Style {
+        bg: .Some(avatar_color(p, thread.participants)),
+        color: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)),
+        radius: 14.0,
+        corners: .Circle,
+        font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD),
+    })
+    v.row("thread-${thread.id}", ui.Box { style: row_style, align: .Start, gap: 8.0 }) { mut v =>
+        v.on_click(Msg.SelectThread(thread.id.clone()))
+        tiny_action(mut v, "check", if checked { "Deselect conversation" } else { "Select conversation" }, if checked { "●" } else { "○" }, p, checked, .ToggleThreadCheck(thread.id.clone()))
+        v.row("avatar", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: avatar }) { mut v =>
+            v.text("initial", account_avatar_label(thread.participants), avatar)
+        }
+        v.col("content", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+            v.row("sender-line", ui.Box { align: .Center, gap: 5.0 }) { mut v =>
+                if unread { v.text("unread-dot", "●", dot_style) }
+                v.text("sender", thread.participants, sender_style)
+                v.space()
+                if thread.attachment_count > 0u64 {
+                    v.text("attachments", "▣ ${attachment_count_label(thread.attachment_count)}", meta_style)
+                }
+                v.text("time", thread_time(thread.updated_at), meta_style)
+            }
+            v.row("subject-line", ui.Box { align: .Center, gap: 5.0 }) { mut v =>
+                v.text("subject", thread.subject, subject_style)
+                v.space()
+                tiny_action(mut v, "star-row", if thread.starred { "Unstar conversation" } else { "Star conversation" }, if thread.starred { "★" } else { "☆" }, p, thread.starred, .ToggleStar)
+            }
+            v.text("snippet", thread.snippet, snippet_style)
+        }
+    }
+}
+
+priv fn draw_grouped_threads(visible: Vec<ThreadSummary>, group: u64, s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    let rows: Vec<ThreadSummary> = []
+    for thread in visible {
+        if date_group(thread.updated_at) == group {
+            rows.push(thread.clone())
+        }
+    }
+    if rows.len() == 0u64 { return }
+    let head = v.style(ui.Style {
+        color: .Some(p.subtle),
+        font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD),
+        pad: ui.Insets.xy(12.0, 6.0),
+    })
+    v.text("group-${group}", date_group_name(group), head)
+    for i in 0..rows.len() {
+        let thread = rows[i].clone()
+        draw_thread_row(thread.clone(), thread.id == s.selected_thread, thread_checked(s, thread.id), s, p, mut v)
+        if i + 1u64 < rows.len() {
+            divider_h(mut v, "row-separator-${group}-${i}", p)
+        }
+    }
+}
+
+priv fn draw_thread_list(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    let panel = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 8.0) })
+    let visible = visible_threads(s)
+    let unread_visible = unread_thread_count(visible)
+    let mailbox_title = selected_label_name(s)
+    let title = v.style(text_style(p, 16.0, ui.FACE_SEMIBOLD))
+    let quiet = v.style(muted_style(p, 11.5))
+    v.col("thread-panel", ui.Box { w: .Fixed { pt: s.list_width }, h: .Fill, style: panel, gap: 6.0 }) { mut v =>
+        v.row("list-heading", ui.Box { align: .Center, pad: ui.Insets.xy(12.0, 3.0) }) { mut v =>
+            v.text("mailbox-title", mailbox_title, title)
+            v.space()
+            v.text("thread-count", "${visible.len()} · ${unread_visible} unread", quiet)
+        }
+        v.row("list-controls", ui.Box { align: .Center, gap: 5.0, pad: ui.Insets.xy(10.0, 4.0) }) { mut v =>
+            text_button(mut v, "unread-filter", if s.unread_only { "Unread ✓" } else { "Unread" }, p, false, false, false, .ToggleUnreadOnly)
+            text_button(mut v, "sort-mode", sort_mode_name(s.sort_mode), p, false, false, false, .CycleSortMode)
+            if s.checked_threads.len() > 0u64 {
+                v.text("checked-count", "${s.checked_threads.len()} selected", quiet)
+            }
+        }
+        if s.checked_threads.len() > 0u64 {
+            v.row("bulk-actions", ui.Box { align: .Center, gap: 4.0, pad: ui.Insets.xy(10.0, 4.0) }) { mut v =>
+                text_button(mut v, "bulk-archive", "Archive", p, false, false, false, .BulkArchive)
+                text_button(mut v, "bulk-read", "Read", p, false, false, false, .BulkMarkRead)
+                text_button(mut v, "bulk-star", "Star", p, false, false, false, .BulkStar)
+                text_button(mut v, "bulk-trash", "Trash", p, false, true, false, .BulkTrash)
+            }
+        }
+        divider_h(mut v, "list-header-divider", p)
+        if visible.len() == 0u64 {
+            v.col("empty-list", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 8.0 }) { mut v =>
+                let empty_title = v.style(text_style(p, 15.0, ui.FACE_SEMIBOLD))
+                v.text("empty-title", if s.search.trim().is_empty() { "No conversations" } else { "No results for this search" }, empty_title)
+                v.text("empty-copy", "Try clearing search or changing the active filters.", quiet)
+                if !s.search.trim().is_empty() {
+                    text_button(mut v, "clear-empty-search", "Clear search", p, false, false, false, .ClearSearch)
+                }
+            }
+        } else {
+            v.scroll("thread-scroll", ui.Box { h: .Fill }) { mut v =>
+                v.col("thread-groups", ui.Box { gap: 0.0 }) { mut v =>
+                    draw_grouped_threads(visible.clone(), 0u64, s, p, mut v)
+                    draw_grouped_threads(visible.clone(), 1u64, s, p, mut v)
+                    draw_grouped_threads(visible.clone(), 2u64, s, p, mut v)
+                }
+            }
+        }
+    }
 }
 
 priv fn selected_message(s: AppState) -> Option<Message> {
@@ -302,134 +907,408 @@ priv fn attachment_summary(message: Message) -> str {
     "${message.attachments.len()} attachments · ${format_attachment_size(total)}"
 }
 
-priv fn draw_reading_pane(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
-    let capabilities = capabilities_for(s.account.provider)
-    let pane_style = v.style(ui.Style { bg: .Some(t.surface), pad: ui.Insets.all(24.0) })
-    let subject = v.style(ui.Style { color: .Some(t.text), font: ui.Font.sized(22.0, ui.FACE_SEMIBOLD) })
-    let from_style = v.style(strong_text(t, 13.0))
-    let quiet = v.style(quiet_text(t, 12.0))
-    let body_style = v.style(ui.Style {
-        color: .Some(t.text),
-        font: ui.Font { scale: 1.08, face: ui.FACE_REGULAR, line_height: 20.0, ..ui.Font.body() },
+priv fn friendly_timestamp(message: Message) -> str {
+    "29 Dec 2026 · ${thread_time(message.received_at)}"
+}
+
+priv fn draw_attachment_card(attachment: Attachment, p: Palette, mut v: ui.View<Msg>) {
+    let card = v.style(ui.Style {
+        bg: .Some(p.surface_alt),
+        border_w: 1.0,
+        border: .Some(p.border),
+        radius: 8.0,
+        corners: .Squircle,
+        pad: ui.Insets.xy(10.0, 8.0),
     })
-    v.col("reading-pane", ui.Box { w: .Fill, h: .Fill, style: pane_style, gap: 18.0 }) { mut v =>
+    let name = v.style(text_style(p, 12.5, ui.FACE_MEDIUM))
+    let meta = v.style(subtle_style(p, 11.0))
+    v.row("attachment-${attachment.id}", ui.Box { style: card, align: .Center, gap: 8.0 }) { mut v =>
+        v.text("icon", "▣", v.style(accent_style(p, 14.0, ui.FACE_MEDIUM)))
+        v.col("copy", ui.Box { gap: 2.0 }) { mut v =>
+            v.text("filename", attachment.filename, name)
+            v.text("meta", "${attachment.mime_type} · ${format_attachment_size(attachment.size_bytes)}", meta)
+        }
+        v.space()
+        text_button(mut v, "download", "Preview", p, false, false, false, .RefreshMock)
+    }
+}
+
+priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
+    let pane_style = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 0.0) })
+    v.col("reader-pane", ui.Box { w: .Fill, h: .Fill, style: pane_style, align: .Center }) { mut v =>
         if selected_message(s) is .Some(message) {
-            v.row("message-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-                ui.kit.button(mut v, "mark-read", "Read", ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 9.0, fill: false }, .Dark, .MarkRead)
-                ui.kit.button(mut v, "star", if message.starred { "Starred" } else { "Star" }, ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 9.0, fill: false }, .Dark, .ToggleStar)
-                if message.mailbox is .Drafts {
-                    ui.kit.button(mut v, "edit-draft", "Edit draft", ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 9.0, fill: false }, .Dark, .EditDraft)
+            v.col("reader-column", ui.Box { w: .Fill, h: .Fill, max_w: 860.0, gap: 0.0 }) { mut v =>
+                v.row("reader-toolbar", ui.Box { align: .Center, gap: 3.0, pad: ui.Insets.xy(16.0, 8.0) }) { mut v =>
+                    if compact {
+                        glyph_button(mut v, "back-list", "Back to list", "←", p, false, false, .BackToList)
+                    }
+                    text_button(mut v, "reply", "Reply", p, false, false, false, .Reply)
+                    text_button(mut v, "reply-all", "Reply all", p, false, false, false, .ReplyAll)
+                    text_button(mut v, "forward", "Forward", p, false, false, false, .Forward)
+                    if capabilities_for(s.account.provider).labels || capabilities_for(s.account.provider).folders {
+                        text_button(mut v, "archive-message", "Archive", p, false, false, false, .Archive)
+                    }
+                    glyph_button(mut v, "star-message", if message.starred { "Unstar" } else { "Star" }, if message.starred { "★" } else { "☆" }, p, message.starred, false, .ToggleStar)
+                    text_button(mut v, "read-message", "Read", p, false, false, false, .MarkRead)
+                    v.space()
+                    glyph_button(mut v, "trash-message", "Move to trash", "×", p, false, true, .MoveToTrash)
+                    glyph_button(mut v, "more-message", "More actions", "⋯", p, false, false, .OpenSettings)
                 }
-                v.space()
-                if capabilities.labels || capabilities.folders {
-                    ui.kit.button(mut v, "archive", "Archive", ui.kit.ButtonStyle { kind: .Ghost, size: .Md, radius: 9.0, fill: false }, .Dark, .Archive)
+                divider_h(mut v, "reader-toolbar-divider", p)
+                v.scroll("reader-scroll", ui.Box { h: .Fill }) { mut v =>
+                    v.col("reader-content", ui.Box { gap: 18.0, pad: ui.Insets.xy(24.0, 24.0) }) { mut v =>
+                        let subject = v.style(text_style(p, 22.0, ui.FACE_SEMIBOLD))
+                        v.text("subject", message.subject, subject)
+                        v.row("sender-block", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+                            let av = v.style(ui.Style {
+                                bg: .Some(avatar_color(p, message.from_name)),
+                                color: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)),
+                                radius: 18.0,
+                                corners: .Circle,
+                                font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD),
+                            })
+                            v.row("avatar", ui.Box { w: .Fixed { pt: 36.0 }, h: .Fixed { pt: 36.0 }, align: .Center, justify: .Center, style: av }) { mut v =>
+                                v.text("initial", account_avatar_label(message.from_name), av)
+                            }
+                            v.col("sender-copy", ui.Box { gap: 2.0 }) { mut v =>
+                                let from_style = v.style(text_style(p, 13.5, ui.FACE_SEMIBOLD))
+                                let quiet = v.style(muted_style(p, 12.0))
+                                v.text("from", "${message.from_name} <${message.from_email}>", from_style)
+                                v.text("to", "to ${message.to}", quiet)
+                            }
+                            v.space()
+                            let time = v.style(ui.Style {
+                                color: .Some(p.subtle),
+                                font: ui.Font { scale: 1.0, face: ui.FACE_TABULAR_MONO, line_height: 12.0, ..ui.Font.body() },
+                            })
+                            v.text("timestamp", friendly_timestamp(message.clone()), time)
+                        }
+                        let state_line = v.style(subtle_style(p, 11.5))
+                        v.text("message-state", if message.read { "Read · plain text demo · remote images blocked" } else { "Unread · plain text demo · remote images blocked" }, state_line)
+                        let body_style = v.style(ui.Style {
+                            color: .Some(p.text),
+                            font: ui.Font { scale: 1.0, face: ui.FACE_REGULAR, line_height: reader_font(s) + 7.0, ..ui.Font.body() },
+                        })
+                        v.text_box("body", message.body_text, .Fill, .Hug, body_style)
+                        v.col("attachments", ui.Box { gap: 8.0 }) { mut v =>
+                            let attach_head = v.style(text_style(p, 12.5, ui.FACE_SEMIBOLD))
+                            if message.attachments.len() == 0u64 {
+                                v.text("attachments-heading", attachment_summary(message.clone()), v.style(subtle_style(p, 11.5)))
+                            } else {
+                                v.text("attachments-heading", attachment_summary(message.clone()), attach_head)
+                            }
+                            for attachment in message.attachments {
+                                draw_attachment_card(attachment.clone(), p, mut v)
+                            }
+                        }
+                        if message.mailbox is .Drafts {
+                            text_button(mut v, "edit-draft", "Edit draft", p, true, false, false, .EditDraft)
+                        }
+                    }
                 }
-            }
-            v.text("subject", message.subject, subject)
-            v.col("message-meta", ui.Box { gap: 3.0 }) { mut v =>
-                v.text("from", "${message.from_name} <${message.from_email}>", from_style)
-                v.text("to", "to ${message.to}", quiet)
-                v.text("attachments", attachment_summary(message.clone()), quiet)
-            }
-            ui.kit.divider_h(mut v, "message-divider", .Dark)
-            v.scroll("body-scroll", ui.Box { h: .Fill }) { mut v =>
-                v.text_box("body", message.body_text, .Fill, .Hug, body_style)
             }
         } else {
-            ui.kit.empty_state(mut v, "empty-reading", "envelope", "No conversation selected", "Choose a conversation from the list to read it here.", "Compose", .Dark, .Some(Msg.Compose))
+            v.col("empty-reader", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 8.0 }) { mut v =>
+                let empty = v.style(text_style(p, 16.0, ui.FACE_SEMIBOLD))
+                let quiet = v.style(muted_style(p, 12.5))
+                v.text("empty-title", "No conversation selected", empty)
+                v.text("empty-copy", "Choose a conversation from the list.", quiet)
+                text_button(mut v, "empty-compose", "Compose demo", p, true, false, false, .Compose)
+            }
         }
     }
 }
 
-priv fn draw_composer(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
+priv fn validate_recipients(text: str) -> bool {
+    if text.trim().is_empty() { return false }
+    text.contains("@")
+}
+
+priv fn duplicate_recipient_count(text: str) -> u64 {
+    let parts = text.split(",")
+    let duplicates = 0u64
+    for i in 0..parts.len() {
+        for j in 0..parts.len() {
+            if i < j && parts[i].trim() == parts[j].trim() && !parts[i].trim().is_empty() {
+                duplicates += 1u64
+            }
+        }
+    }
+    duplicates
+}
+
+priv fn composer_validation(s: AppState) -> str {
+    if !validate_recipients(s.compose_to) { return "Add at least one recipient with an email address." }
+    if duplicate_recipient_count(s.compose_to) > 0u64 { return "Remove duplicate recipients before sending." }
+    if s.compose_body.trim().is_empty() { return "Write a message body before sending." }
+    ""
+}
+
+priv struct ComposerFieldCopy {
+    label: str
+    placeholder: str
+}
+
+priv fn draw_composer_field(mut v: ui.View<Msg>, key: str, copy: ComposerFieldCopy, value: str, p: Palette, msg: |move str| -> Msg) {
+    let label_style = v.style(ui.Style { color: .Some(p.subtle), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
+    let field_style = v.style(ui.Style {
+        color: .Some(p.text),
+        caret_ink: .Some(p.accent),
+        font: ui.Font.sized(13.0, ui.FACE_REGULAR),
+        bg: .Some(p.input),
+        border_w: 1.0,
+        border: .Some(p.border),
+        radius: 7.0,
+        corners: .Squircle,
+        pad: ui.Insets.xy(10.0, 7.0),
+    })
+    v.row(key, ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+        v.text("label", copy.label, label_style)
+        v.field("input", copy.placeholder, value,
+            ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: field_style },
+            msg)
+    }
+}
+
+priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     if !s.composer_open { return }
     let card = v.style(ui.Style {
-        radius: 18.0,
-        corners: .Squircle,
-        bg: .Some(t.surface),
+        bg: .Some(p.surface),
         border_w: 1.0,
-        border: .Some(t.border),
-        shadow_blur: 28.0,
-        shadow_dy: 10.0,
-        shadow_alpha: 0.35,
-        pad: ui.Insets.all(18.0),
-    })
-    let title = v.style(strong_text(t, 16.0))
-    let quiet = v.style(quiet_text(t, 12.0))
-    let label_style = v.style(ui.Style { color: .Some(t.subtle), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
-    let field_style = v.style(ui.Style {
-        color: .Some(t.text),
-        caret_ink: .Some(t.accent),
-        font: ui.Font.sized(13.0, ui.FACE_REGULAR),
-        bg: .Some(t.bg),
-        border_w: 1.0,
-        border: .Some(t.border),
-        radius: 10.0,
+        border: .Some(p.border),
+        radius: 12.0,
         corners: .Squircle,
-        pad: ui.Insets { left: 11.0, top: 8.0, right: 11.0, bottom: 8.0, specified: true },
+        shadow_blur: 22.0,
+        shadow_dy: 8.0,
+        shadow_alpha: 0.24,
+        pad: ui.Insets.all(14.0),
     })
-    v.stack("composer-overlay", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, 0.32)), pad: ui.Insets.all(56.0) }) }) { mut v =>
-        v.col("composer-card", ui.Box { style: card, gap: 12.0 }) { mut v =>
+    let title = v.style(text_style(p, 15.0, ui.FACE_SEMIBOLD))
+    let quiet = v.style(muted_style(p, 11.5))
+    let error = v.style(ui.Style { color: .Some(p.danger), font: ui.Font.sized(11.5, ui.FACE_MEDIUM) })
+    v.row("composer-layer", ui.Box { w: .Fill, h: .Fill, justify: .End, style: v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets { left: 0.0, top: 70.0, right: 18.0, bottom: 18.0, specified: true } }) }) { mut v =>
+        v.col("composer-dock", ui.Box { w: .Fixed { pt: 560.0 }, h: .Fill, max_h: 690.0, style: card, gap: 10.0 }) { mut v =>
             v.row("composer-head", ui.Box { align: .Center }) { mut v =>
-                v.text("composer-title", "New message", title)
+                v.text("composer-title", composer_mode_name(s.composer_mode), title)
                 v.space()
-                ui.kit.button(mut v, "close-composer", "Close", ui.kit.ButtonStyle { kind: .Ghost, size: .Sm, radius: 8.0, fill: false }, .Dark, .CloseComposer)
+                text_button(mut v, "save-draft", "Save draft", p, false, false, false, .SaveDraft)
+                glyph_button(mut v, "close-composer", "Close composer", "×", p, false, false, .CloseComposer)
             }
-            v.text("composer-hint", "Mock provider: sending writes to the local outgoing conversation set.", quiet)
-            ui.kit.divider_h(mut v, "composer-divider", .Dark)
-            v.col("composer-form", ui.Box { gap: 9.0 }) { mut v =>
-                v.text("to-label", "TO", label_style)
-                v.field("to-field", "name@example.com", s.compose_to, ui.FieldSpec { w: .Fill, h: .Fixed(36.0), style: field_style }, |move text| .SetComposeTo(move text))
-                v.text("subject-label", "SUBJECT", label_style)
-                v.field("subject-field", "Subject", s.compose_subject, ui.FieldSpec { w: .Fill, h: .Fixed(36.0), style: field_style }, |move text| .SetComposeSubject(move text))
-                v.text("body-label", "MESSAGE", label_style)
-                v.field("body-field", "Write a concise, thoughtful reply…", s.compose_body, ui.FieldSpec { w: .Fill, h: .Fixed(112.0), style: field_style }, |move text| .SetComposeBody(move text))
+            draw_composer_field(mut v, "to-row", ComposerFieldCopy { label: "To", placeholder: "recipient@example.com" }, s.compose_to, p, |move text| .SetComposeTo(move text))
+            draw_composer_field(mut v, "cc-row", ComposerFieldCopy { label: "Cc", placeholder: "Optional" }, s.compose_cc, p, |move text| .SetComposeCc(move text))
+            draw_composer_field(mut v, "bcc-row", ComposerFieldCopy { label: "Bcc", placeholder: "Optional" }, s.compose_bcc, p, |move text| .SetComposeBcc(move text))
+            draw_composer_field(mut v, "subject-row", ComposerFieldCopy { label: "Subject", placeholder: "Subject" }, s.compose_subject, p, |move text| .SetComposeSubject(move text))
+            let body_label = v.style(ui.Style { color: .Some(p.subtle), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
+            v.text("body-label", "Message", body_label)
+            let body_style = v.style(ui.Style {
+                color: .Some(p.text),
+                caret_ink: .Some(p.accent),
+                font: ui.Font { scale: 1.0, face: ui.FACE_REGULAR, line_height: 19.0, ..ui.Font.body() },
+                bg: .Some(p.input),
+                border_w: 1.0,
+                border: .Some(p.border),
+                radius: 8.0,
+                corners: .Squircle,
+                pad: ui.Insets.all(10.0),
+            })
+            v.field("compose-body", "Write a demo message…", s.compose_body,
+                ui.FieldSpec { w: .Fill, h: .Fill, style: body_style },
+                |move text| .SetComposeBody(move text))
+            v.row("attachment-row", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
+                text_button(mut v, "add-attachment", "+ Synthetic attachment", p, false, false, false, .AddComposeAttachment)
+                v.text("attachment-count", if s.compose_attachments.len() == 0u64 { "No attachments" } else { "${s.compose_attachments.len()} attached" }, quiet)
+            }
+            for i in 0..s.compose_attachments.len() {
+                v.row("compose-attachment-${i}", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
+                    v.text("attachment-name", s.compose_attachments[i].filename.clone(), quiet)
+                    v.space()
+                    text_button(mut v, "remove-attachment", "Remove", p, false, true, false, .RemoveComposeAttachment(i))
+                }
+            }
+            let validation = composer_validation(s)
+            if !validation.is_empty() {
+                v.text("validation", validation, error)
             }
             v.row("composer-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-                v.text("composer-note", "Attachments are planned in Milestone 2", quiet)
+                v.text("demo-note", "Demo only · nothing leaves this device", quiet)
                 v.space()
-                ui.kit.button(mut v, "save-draft", "Save draft", ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 10.0, fill: false }, .Dark, .SaveDraft)
-                ui.kit.button(mut v, "send-compose", "Send", ui.kit.ButtonStyle { kind: .Primary, size: .Md, radius: 10.0, fill: false, disabled: s.compose_to.trim().is_empty() || s.compose_body.trim().is_empty() }, .Dark, .SendCompose)
+                text_button(mut v, "send-demo", "Send demo", p, true, false, !validation.is_empty() || s.send_in_progress, .SendCompose)
+            }
+        }
+    }
+}
+
+priv fn setting_row(mut v: ui.View<Msg>, key: str, label: str, value: str, p: Palette, move msg: Msg) {
+    let name = v.style(text_style(p, 13.0, ui.FACE_MEDIUM))
+    v.row(key, ui.Box { align: .Center, pad: ui.Insets.xy(0.0, 7.0) }) { mut v =>
+        v.text("label", label, name)
+        v.space()
+        text_button(mut v, "change", value, p, false, false, false, move msg)
+    }
+}
+
+priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    if !s.settings_open { return }
+    let card = v.style(ui.Style {
+        bg: .Some(p.surface),
+        border_w: 1.0,
+        border: .Some(p.border),
+        radius: 14.0,
+        corners: .Squircle,
+        shadow_blur: 28.0,
+        shadow_dy: 10.0,
+        shadow_alpha: 0.32,
+        pad: ui.Insets.all(22.0),
+    })
+    let title = v.style(text_style(p, 20.0, ui.FACE_SEMIBOLD))
+    let section = v.style(text_style(p, 13.0, ui.FACE_SEMIBOLD))
+    let quiet = v.style(muted_style(p, 12.0))
+    v.stack("settings-overlay", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(p.overlay), pad: ui.Insets.all(72.0) }) }) { mut v =>
+        v.col("settings-card", ui.Box { w: .Fill, max_w: 680.0, h: .Fill, style: card, gap: 14.0 }) { mut v =>
+            v.row("settings-head", ui.Box { align: .Center }) { mut v =>
+                v.text("settings-title", "Settings", title)
+                v.space()
+                glyph_button(mut v, "close-settings", "Close settings", "×", p, false, false, .CloseSettings)
+            }
+            v.scroll("settings-scroll", ui.Box { h: .Fill }) { mut v =>
+                v.col("settings-content", ui.Box { gap: 16.0 }) { mut v =>
+                    v.text("appearance", "Appearance", section)
+                    setting_row(mut v, "theme-row", "Theme", theme_mode_name(s.theme_mode), p, .CycleTheme)
+                    setting_row(mut v, "density-row", "Density", density_name(s.density), p, .CycleDensity)
+                    v.text("appearance-note", "System currently uses the dark fallback because Blood 0.0.26 does not expose an OS theme query.", quiet)
+                    divider_h(mut v, "settings-div-1", p)
+                    v.text("accounts", "Accounts and privacy", section)
+                    v.text("account-copy", "Unified inbox is enabled. Gmail/IMAP fixtures are present for interaction design only; no OAuth flow, token, secret, or live mailbox is configured.", quiet)
+                    v.text("sync-copy", outgoing_summary(s), quiet)
+                    divider_h(mut v, "settings-div-2", p)
+                    v.text("shortcuts", "Keyboard shortcuts", section)
+                    v.text("shortcut-copy", "↑/↓ move selection · Enter open · Ctrl/Cmd+N compose · Ctrl/Cmd+R reply · Ctrl/Cmd+Shift+R reply all · Ctrl/Cmd+F forward · Ctrl/Cmd+Enter send demo · Esc dismiss", quiet)
+                    divider_h(mut v, "settings-div-3", p)
+                    v.text("diagnostics", "Diagnostics", section)
+                    v.text("provider-diagnostic", provider_diagnostic(), quiet)
+                }
+            }
+        }
+    }
+}
+
+priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    let bar = v.style(ui.Style { bg: .Some(p.bg), pad: ui.Insets.xy(14.0, 9.0) })
+    let search_style = v.style(ui.Style {
+        color: .Some(p.text),
+        caret_ink: .Some(p.accent),
+        font: ui.Font.sized(13.0, ui.FACE_REGULAR),
+        bg: .Some(p.input),
+        border_w: 1.0,
+        border: .Some(p.border),
+        radius: 8.0,
+        corners: .Squircle,
+        pad: ui.Insets.xy(11.0, 7.0),
+    })
+    let quiet = v.style(muted_style(p, 11.5))
+    v.row("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 52.0 }, align: .Center, gap: 10.0, style: bar }) { mut v =>
+        text_button(mut v, "compose-top", "+ Compose", p, true, false, false, .Compose)
+        v.row("search-wrap", ui.Box { w: .Fill, max_w: 680.0, align: .Center, gap: 6.0 }) { mut v =>
+            v.field("search", "Search mail, people, attachments", s.search,
+                ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
+                |move text| .SetSearch(move text))
+            if !s.search.is_empty() {
+                glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
+            }
+        }
+        v.text("sync-state", "Demo offline", quiet)
+        glyph_button(mut v, "refresh", "Refresh demo data", "↻", p, false, false, .RefreshMock)
+        glyph_button(mut v, "settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
+    }
+}
+
+priv fn draw_splitter(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    let st = v.style(ui.Style {
+        bg: .Some(p.divider),
+        hover_bg: .Some(p.accent),
+        pressed_bg: .Some(p.accent),
+    })
+    v.col("list-splitter", ui.Box { w: .Fixed { pt: 5.0 }, h: .Fill, justify: .Center, style: st }) { mut v =>
+        v.on_drag(|ev| {
+            match ev.kind {
+                .Start | .Move => .Some(Msg.ResizeList(ev.x)),
+                _ => .None
+            }
+        })
+    }
+}
+
+priv fn clamp_list_width(width: f32) -> f32 {
+    if width < 320.0 { return 320.0 }
+    if width > 480.0 { return 480.0 }
+    width
+}
+
+priv fn draw_notice(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    if s.notice.is_empty() { return }
+    let st = v.style(ui.Style {
+        bg: .Some(p.surface_alt),
+        border_w: 1.0,
+        border: .Some(p.border),
+        radius: 8.0,
+        corners: .Squircle,
+        color: .Some(p.text),
+        font: ui.Font.sized(12.0, ui.FACE_MEDIUM),
+        pad: ui.Insets.xy(12.0, 8.0),
+        shadow_blur: 12.0,
+        shadow_alpha: 0.18,
+    })
+    v.row("notice-layer", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, style: v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets.all(18.0) }) }) { mut v =>
+        v.row("notice", ui.Box { style: st, align: .Center, gap: 8.0 }) { mut v =>
+            v.text("notice-copy", s.notice, st)
+            if s.undo_available {
+                text_button(mut v, "undo", "Undo", p, false, false, false, .UndoBulk)
             }
         }
     }
 }
 
 priv fn draw(s: AppState, mut v: ui.View<Msg>) {
-    let t = ui.Theme.dark()
-    let root = v.style(ui.Style { bg: .Some(t.bg) })
-    let title = v.style(ui.Style { color: .Some(t.text), font: ui.Font.sized(18.0, ui.FACE_SEMIBOLD) })
-    let search_style = v.style(ui.Style {
-        color: .Some(t.muted),
-        font: ui.Font.sized(12.0, ui.FACE_REGULAR),
-        bg: .Some(t.surface),
-        border_w: 1.0,
-        border: .Some(t.border),
-        radius: 12.0,
-        corners: .Squircle,
-        pad: ui.Insets { left: 12.0, top: 8.0, right: 12.0, bottom: 8.0, specified: true },
-    })
+    let p = palette_for(s.theme_mode)
+    let compact = v.width() < 960.0
+    let root = v.style(ui.Style { bg: .Some(p.bg) })
     v.stack("root", ui.Box { w: .Fill, h: .Fill, style: root }) { mut v =>
-        v.key(ui.KeyIn.Escape, ui.Mods {}, Msg.Quit)
+        v.key(ui.KeyIn.Escape, ui.Mods {}, Msg.EscapePressed)
         v.key(ui.KeyIn.Down, ui.Mods {}, Msg.SelectNext)
         v.key(ui.KeyIn.Up, ui.Mods {}, Msg.SelectPrevious)
+        v.key(ui.KeyIn.Enter, ui.Mods {}, Msg.OpenSelected)
+        v.key(ui.KeyIn.Char { ch: 110u32 }, ui.Mods { cmd: true }, Msg.Compose)
+        v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true }, Msg.Reply)
+        v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true, shift: true }, Msg.ReplyAll)
+        v.key(ui.KeyIn.Char { ch: 102u32 }, ui.Mods { cmd: true }, Msg.Forward)
+        v.key(ui.KeyIn.Enter, ui.Mods { cmd: true }, Msg.SendCompose)
         v.col("base", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-        v.row("titlebar", ui.Box { align: .Center, pad: ui.Insets { left: 20.0, top: 14.0, right: 20.0, bottom: 12.0, specified: true } }) { mut v =>
-            v.text("app-title", "BloodMail", title)
-            v.space()
-            v.field("search", "Search mail", s.search, ui.FieldSpec { w: .Fixed(280.0), h: .Fixed(34.0), style: search_style }, |move text| .SetSearch(move text))
-            v.space()
-            ui.kit.button(mut v, "compose", "Compose", ui.kit.ButtonStyle { kind: .Primary, size: .Md, radius: 10.0, fill: false }, .Dark, .Compose)
+            draw_titlebar(s, p, mut v)
+            divider_h(mut v, "titlebar-divider", p)
+            if compact {
+                if s.thread_open {
+                    draw_reader(s, p, true, mut v)
+                } else {
+                    v.row("compact-body", ui.Box { h: .Fill }) { mut v =>
+                        draw_sidebar(s, p, mut v)
+                        divider_v(mut v, "compact-side-divider", p)
+                        draw_thread_list(s, p, mut v)
+                    }
+                }
+            } else {
+                v.row("workspace", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                    draw_sidebar(s, p, mut v)
+                    divider_v(mut v, "side-divider", p)
+                    draw_thread_list(s, p, mut v)
+                    draw_splitter(s, p, mut v)
+                    divider_v(mut v, "reader-divider", p)
+                    draw_reader(s, p, false, mut v)
+                }
+            }
         }
-        v.row("workspace", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-            draw_sidebar(s, t, mut v)
-            ui.kit.divider_v(mut v, "sidebar-divider", .Dark)
-            draw_thread_list(s, s.search, t, mut v)
-            ui.kit.divider_v(mut v, "reader-divider", .Dark)
-            draw_reading_pane(s, t, mut v)
-        }
-        }
-        draw_composer(s, t, mut v)
+        draw_composer(s, p, mut v)
+        draw_settings(s, p, mut v)
+        draw_notice(s, p, mut v)
     }
 }
 
@@ -472,71 +1351,75 @@ priv fn archive_selected(mut s: AppState) {
     ensure_selection_visible(mut s)
 }
 
-
-priv fn label_index_by_kind(labels: Vec<Label>, kind: LabelKind) -> u64 {
-    for i in 0..labels.len() {
-        if labels[i].kind == kind { return i }
-    }
-    0u64
-}
-
-priv fn selected_label_kind(s: AppState) -> LabelKind {
-    if s.selected_label < s.labels.len() {
-        s.labels[s.selected_label].kind
-    } else {
-        .Inbox
-    }
-}
-
-priv fn selected_label_name(s: AppState) -> str {
-    if s.selected_label < s.labels.len() {
-        s.labels[s.selected_label].name.clone()
-    } else {
-        "Inbox"
-    }
-}
-
-priv fn visible_threads(s: AppState) -> Vec<ThreadSummary> {
-    let kind = selected_label_kind(s)
-    let in_label: Vec<ThreadSummary> = []
-    for thread in s.threads {
-        if thread_in_label(thread, kind) {
-            in_label.push(thread.clone())
+priv fn trash_selected(mut s: AppState) {
+    let ix = thread_index(s.threads, s.selected_thread)
+    if ix >= s.threads.len() { return }
+    let thread_id = s.threads[ix].id.clone()
+    s.threads[ix].mailbox = .Trash
+    for i in 0..s.messages.len() {
+        if s.messages[i].thread_id == thread_id {
+            s.messages[i].mailbox = .Trash
         }
     }
-    let out = filter_threads(in_label, s.search)
-    if s.search.trim().is_empty() { return out }
-    for thread in s.threads {
-        if !thread_in_label(thread, kind) { continue }
-        if thread_index(out, thread.id) < out.len() { continue }
-        for message in s.messages {
-            if message.thread_id == thread.id && message_matches_query(message, s.search) {
-                out.push(thread.clone())
-                break
+    ensure_selection_visible(mut s)
+}
+
+priv fn remember_undo(mut s: AppState, notice: str) {
+    s.undo_threads = s.threads.clone()
+    s.undo_messages = s.messages.clone()
+    s.undo_available = true
+    s.notice = notice.clone()
+}
+
+priv fn bulk_apply(mut s: AppState, mailbox: Option<MailboxKind>, read: Option<bool>, starred: Option<bool>, notice: str) {
+    if s.checked_threads.len() == 0u64 { return }
+    remember_undo(mut s, notice)
+    for checked in s.checked_threads {
+        for i in 0..s.threads.len() {
+            if s.threads[i].id == checked {
+                if mailbox is .Some(kind) { s.threads[i].mailbox = kind }
+                if read is .Some(flag) && flag { s.threads[i].unread_count = 0u64 }
+                if starred is .Some(star) { s.threads[i].starred = star }
+            }
+        }
+        for i in 0..s.messages.len() {
+            if s.messages[i].thread_id == checked {
+                if mailbox is .Some(kind) { s.messages[i].mailbox = kind }
+                if read is .Some(flag) { s.messages[i].read = flag }
+                if starred is .Some(star) { s.messages[i].starred = star }
             }
         }
     }
-    out
+    s.checked_threads.clear()
+    ensure_selection_visible(mut s)
 }
 
-priv fn ensure_selection_visible(mut s: AppState) {
-    let visible = visible_threads(s)
-    if visible.len() == 0u64 { return }
-    if thread_index(visible, s.selected_thread) >= visible.len() {
-        s.selected_thread = visible[0].id.clone()
+priv fn undo_bulk(mut s: AppState) {
+    if !s.undo_available { return }
+    s.threads = s.undo_threads.clone()
+    s.messages = s.undo_messages.clone()
+    s.undo_available = false
+    s.notice = "Bulk action undone"
+    ensure_selection_visible(mut s)
+}
+
+priv fn toggle_thread_check(mut s: AppState, id: str) {
+    let at = s.checked_threads.len()
+    let found = false
+    for i in 0..s.checked_threads.len() {
+        if s.checked_threads[i] == id {
+            at = i
+            found = true
+        }
     }
-}
-
-priv fn select_boundary(mut s: AppState, forward: bool) {
-    let visible = visible_threads(s)
-    if visible.len() == 0u64 { return }
-    let ix = thread_index(visible, s.selected_thread)
-    if forward {
-        let next = if ix >= visible.len() { 0u64 } else if ix + 1u64 < visible.len() { ix + 1u64 } else { ix }
-        s.selected_thread = visible[next].id.clone()
+    if found {
+        let next: Vec<str> = []
+        for i in 0..s.checked_threads.len() {
+            if i != at { next.push(s.checked_threads[i].clone()) }
+        }
+        s.checked_threads = next
     } else {
-        let next = if ix >= visible.len() { 0u64 } else if ix > 0u64 { ix - 1u64 } else { 0u64 }
-        s.selected_thread = visible[next].id.clone()
+        s.checked_threads.push(id.clone())
     }
 }
 
@@ -550,6 +1433,7 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
             s.threads[ix].participants = s.compose_to.clone()
             s.threads[ix].snippet = s.compose_body.clone()
             s.threads[ix].mailbox = target
+            s.threads[ix].attachment_count = s.compose_attachments.len()
             s.threads[ix].updated_at = 1767060000u64 + s.messages.len()
             for i in 0..s.messages.len() {
                 if s.messages[i].thread_id == thread_id {
@@ -558,6 +1442,7 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
                     s.messages[i].snippet = s.compose_body.clone()
                     s.messages[i].body_text = s.compose_body.clone()
                     s.messages[i].mailbox = target
+                    s.messages[i].attachments = s.compose_attachments.clone()
                     s.messages[i].received_at = 1767060000u64 + s.messages.len()
                 }
             }
@@ -565,7 +1450,7 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
             return thread_id
         }
     }
-    let n = s.messages.len() + 1u64
+    let n = s.threads.len() + 1u64
     let thread_id = "thr-local-${n}"
     let message = Message {
         id: "msg-local-${n}",
@@ -580,6 +1465,7 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
         received_at: 1767060000u64 + n,
         read: true,
         mailbox: target,
+        attachments: s.compose_attachments.clone(),
     }
     s.messages.push(message)
     s.threads.push(ThreadSummary {
@@ -590,6 +1476,7 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
         snippet: s.compose_body.clone(),
         message_count: 1u64,
         unread_count: 0u64,
+        attachment_count: s.compose_attachments.len(),
         mailbox: target,
         updated_at: 1767060000u64 + n,
     })
@@ -599,9 +1486,14 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
 
 priv fn clear_composer(mut s: AppState) {
     s.compose_to = ""
+    s.compose_cc = ""
+    s.compose_bcc = ""
     s.compose_subject = ""
     s.compose_body = ""
+    s.compose_attachments.clear()
+    s.compose_validation = ""
     s.editing_draft = ""
+    s.send_in_progress = false
     s.composer_open = false
 }
 
@@ -613,7 +1505,12 @@ priv fn message_id_for_thread(s: AppState, thread_id: str) -> str {
 }
 
 priv fn send_compose(mut s: AppState) {
-    if s.compose_to.trim().is_empty() || s.compose_body.trim().is_empty() { return }
+    if s.send_in_progress { return }
+    if !composer_validation(s).is_empty() {
+        s.compose_validation = composer_validation(s)
+        return
+    }
+    s.send_in_progress = true
     let n = s.outgoing.len() + 1u64
     let thread_id = update_compose_target(mut s, .Sent)
     let message_id = message_id_for_thread(s, thread_id)
@@ -626,6 +1523,7 @@ priv fn send_compose(mut s: AppState) {
     })
     s.selected_thread = thread_id
     s.selected_label = label_index_by_kind(s.labels, .Sent)
+    s.notice = "Demo message queued and marked sent locally"
     clear_composer(mut s)
 }
 
@@ -634,6 +1532,7 @@ priv fn save_compose_draft(mut s: AppState) {
     let thread_id = update_compose_target(mut s, .Drafts)
     s.selected_thread = thread_id
     s.selected_label = label_index_by_kind(s.labels, .Drafts)
+    s.notice = "Draft saved locally"
     clear_composer(mut s)
 }
 
@@ -641,22 +1540,103 @@ priv fn edit_selected_draft(mut s: AppState) {
     let .Some(message) = selected_message(s) else { return }
     if !(message.mailbox is .Drafts) { return }
     s.compose_to = message.to.clone()
+    s.compose_cc = ""
+    s.compose_bcc = ""
     s.compose_subject = if message.subject == "(No subject)" { "" } else { message.subject.clone() }
     s.compose_body = message.body_text.clone()
+    s.compose_attachments = message.attachments.clone()
     s.editing_draft = message.thread_id.clone()
+    s.composer_mode = .New
     s.composer_open = true
+}
+
+priv fn prepare_reply(mut s: AppState, all: bool) {
+    let .Some(message) = selected_message(s) else { return }
+    s.compose_to = message.from_email.clone()
+    s.compose_cc = if all { message.to.clone() } else { "" }
+    s.compose_bcc = ""
+    s.compose_subject = if message.subject.starts_with("Re: ") { message.subject.clone() } else { "Re: ${message.subject}" }
+    s.compose_body = "\n\n— Original demo message —\n${message.body_text}"
+    s.compose_attachments.clear()
+    s.editing_draft = ""
+    s.composer_mode = if all { .ReplyAll } else { .Reply }
+    s.composer_open = true
+}
+
+priv fn prepare_forward(mut s: AppState) {
+    let .Some(message) = selected_message(s) else { return }
+    s.compose_to = ""
+    s.compose_cc = ""
+    s.compose_bcc = ""
+    s.compose_subject = if message.subject.starts_with("Fwd: ") { message.subject.clone() } else { "Fwd: ${message.subject}" }
+    s.compose_body = "\n\n— Forwarded demo message —\n${message.body_text}"
+    s.compose_attachments = message.attachments.clone()
+    s.editing_draft = ""
+    s.composer_mode = .Forward
+    s.composer_open = true
+}
+
+priv fn close_or_escape(mut s: AppState) {
+    if s.settings_open {
+        s.settings_open = false
+    } else if s.composer_open {
+        s.composer_open = false
+    } else if s.thread_open {
+        s.thread_open = false
+    }
 }
 
 priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg {
         .SelectLabel(i) => { s.selected_label = i; ensure_selection_visible(mut s) }
-        .SelectThread(id) => s.selected_thread = id.clone()
-        .Compose => s.composer_open = true
+        .SelectThread(id) => { s.selected_thread = id.clone(); s.thread_open = true }
+        .ToggleThreadCheck(id) => toggle_thread_check(mut s, id.clone())
+        .SelectUnified => { s.unified_inbox = true; ensure_selection_visible(mut s) }
+        .SelectAccount(i) => { s.selected_account = i; s.unified_inbox = false; ensure_selection_visible(mut s) }
+        .ToggleSidebar => s.sidebar_collapsed = !s.sidebar_collapsed
+        .ToggleMailboxes => s.mailboxes_expanded = !s.mailboxes_expanded
+        .ToggleLabels => s.labels_expanded = !s.labels_expanded
+        .ToggleUnreadOnly => s.unread_only = !s.unread_only
+        .CycleSortMode => {
+            s.sort_mode = match s.sort_mode {
+                .Newest => .Oldest
+                .Oldest => .Priority
+                .Priority => .Newest
+            }
+        }
+        .ResizeList(x) => s.list_width = clamp_list_width(x - if s.sidebar_collapsed { 62.0 } else { 209.0 })
+        .OpenSelected => s.thread_open = true
+        .BackToList => s.thread_open = false
+        .Compose => { s.composer_mode = .New; s.composer_open = true }
+        .Reply => prepare_reply(mut s, false)
+        .ReplyAll => prepare_reply(mut s, true)
+        .Forward => prepare_forward(mut s)
         .CloseComposer => s.composer_open = false
         .SetSearch(text) => { s.search = text.clone(); ensure_selection_visible(mut s) }
+        .ClearSearch => { s.search = ""; ensure_selection_visible(mut s) }
         .SetComposeTo(text) => s.compose_to = text.clone()
+        .SetComposeCc(text) => s.compose_cc = text.clone()
+        .SetComposeBcc(text) => s.compose_bcc = text.clone()
         .SetComposeSubject(text) => s.compose_subject = text.clone()
         .SetComposeBody(text) => s.compose_body = text.clone()
+        .AddComposeAttachment => {
+            let n = s.compose_attachments.len() + 1u64
+            s.compose_attachments.push(Attachment {
+                id: "local-att-${n}",
+                filename: "demo-attachment-${n}.txt",
+                mime_type: "text/plain",
+                size_bytes: 2048u64 + n,
+            })
+        }
+        .RemoveComposeAttachment(i) => {
+            if i < s.compose_attachments.len() {
+                let next: Vec<Attachment> = []
+                for j in 0..s.compose_attachments.len() {
+                    if j != i { next.push(s.compose_attachments[j].clone()) }
+                }
+                s.compose_attachments = next
+            }
+        }
         .SendCompose => send_compose(mut s)
         .SaveDraft => save_compose_draft(mut s)
         .EditDraft => edit_selected_draft(mut s)
@@ -665,6 +1645,24 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .ToggleStar => toggle_selected_star(mut s)
         .MarkRead => mark_selected_read(mut s)
         .Archive => archive_selected(mut s)
+        .MoveToTrash => trash_selected(mut s)
+        .BulkArchive => bulk_apply(mut s, .Some(.Archive), .Some(true), .None, "Archived selected conversations")
+        .BulkMarkRead => bulk_apply(mut s, .None, .Some(true), .None, "Marked selected conversations read")
+        .BulkStar => bulk_apply(mut s, .None, .None, .Some(true), "Starred selected conversations")
+        .BulkTrash => bulk_apply(mut s, .Some(.Trash), .None, .None, "Moved selected conversations to trash")
+        .UndoBulk => undo_bulk(mut s)
+        .RefreshMock => s.notice = "Demo data is already current"
+        .CycleTheme => {
+            s.theme_mode = match s.theme_mode {
+                .System => .Light
+                .Light => .Dark
+                .Dark => .System
+            }
+        }
+        .CycleDensity => s.density = if s.density is .Comfortable { .Compact } else { .Comfortable }
+        .OpenSettings => s.settings_open = true
+        .CloseSettings => s.settings_open = false
+        .EscapePressed => close_or_escape(mut s)
         .Quit => cmds.quit()
     }
     move cmds
