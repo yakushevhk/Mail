@@ -346,6 +346,10 @@ priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
     acc.part_count += 1u64
     let (head, body) = split_header_body(part_text)
     let headers = parse_headers(head)
+    if headers.len() > 128u64 {
+        acc.error = "MIME part header count exceeds the bounded parser limit"
+        return
+    }
     let content_type = header_value(headers, "content-type")
     let mime_type = mime_type_base(content_type)
     let transfer = header_value(headers, "content-transfer-encoding")

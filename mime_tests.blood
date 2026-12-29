@@ -81,3 +81,25 @@ test "checked-in multipart fixture parses successfully from disk" {
         assert result.message is .Some(_)
     }
 }
+
+test "mime parser bounds nested part header counts" {
+    let many = "Subject: bounded\nContent-Type: multipart/mixed; boundary=x\n\n--x\nContent-Type: text/plain\n"
+    for i in 0..129u64 {
+        many.push("X-Test-${i}: yes\n")
+    }
+    many.push("\nbody\n--x--\n")
+    let result = parse_eml_fixture(many)
+    assert result.error.contains("part header count")
+    assert result.message is .None
+}
+
+test "mime parser bounds top-level header counts" {
+    let many = "Subject: bounded\nContent-Type: text/plain\n"
+    for i in 0..129u64 {
+        many.push("X-Test-${i}: yes\n")
+    }
+    many.push("\nbody")
+    let result = parse_eml_fixture(many)
+    assert result.error.contains("header count")
+    assert result.message is .None
+}

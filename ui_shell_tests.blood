@@ -500,12 +500,16 @@ test "virtual thread entries cover every visible thread exactly once at large sc
     for scale in [100u64, 1000u64, 10000u64, 50000u64] {
         let s = fixture_state(scale)
         let visible = visible_threads(s)
-        let thread_rows = 0u64
+        let actual = Set.new<str>()
         for entry in s.thread_entries {
-            if entry is .Thread(_) { thread_rows += 1u64 }
+            if entry is .Thread(ix) {
+                assert ix < visible.len()
+                assert actual.insert(visible[ix].id.clone())
+            }
         }
-        assert thread_rows == visible.len()
+        assert actual.len() == visible.len()
         assert s.thread_vlist.len() == s.thread_entries.len()
+        assert s.thread_entry_ids.len() == s.thread_entries.len()
     }
 }
 
