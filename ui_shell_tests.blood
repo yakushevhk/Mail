@@ -422,3 +422,28 @@ test "stored preferences encode and decode theme density and clamped split width
         assert false
     }
 }
+
+test "draft autosave updates or creates a recoverable local draft exactly for the current generation" {
+    let s = AppState.mock()
+    s.composer_open = true
+    s.compose_to = "autosave@example.com"
+    s.compose_subject = "Autosaved demo"
+    s.compose_body = "First autosave"
+    s.draft_autosave_generation = 4u64
+    autosave_draft(mut s, 3u64)
+    assert s.editing_draft.is_empty()
+    autosave_draft(mut s, 4u64)
+    let first = s.editing_draft.clone()
+    assert !first.is_empty()
+    let ix = thread_index(s.threads, first)
+    assert s.threads[ix].mailbox is .Drafts
+    s.compose_body = "Second autosave"
+    autosave_draft(mut s, 4u64)
+    assert s.editing_draft == first
+    let saved_body = ""
+    let saved_id = message_id_for_thread(s, first)
+    for message in s.messages {
+        if message.id == saved_id { saved_body = message.body_text.clone() }
+    }
+    assert saved_body == "Second autosave"
+}

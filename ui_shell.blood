@@ -32,6 +32,7 @@ pub enum Msg {
     ComposerText(str)
     ComposerKey(ui.KeyIn)
     FinishSend(str)
+    AutosaveDraft(u64)
     DiscardComposer
     CancelDiscard
     AddComposeAttachment
@@ -113,6 +114,7 @@ pub struct AppState {
     pub send_in_progress: bool = false
     pub pending_send_id: str = ""
     pub confirm_discard: bool = false
+    pub draft_autosave_generation: u64 = 0u64
     pub undo_available: bool = false
     pub undo_threads: Vec<ThreadSummary> = []
     pub undo_messages: Vec<Message> = []
@@ -2084,6 +2086,19 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
     thread_id
 }
 
+priv fn autosave_draft(mut s: AppState, generation: u64) {
+    if generation != s.draft_autosave_generation || !s.composer_open || !composer_dirty(s) { return }
+    let thread_id = update_compose_target(mut s, .Drafts)
+    s.editing_draft = thread_id
+    s.notice = "Draft autosaved locally"
+}
+
+priv fn schedule_draft_autosave(mut s: AppState, mut cmds: ui.Cmds<Msg>) {
+    if !composer_dirty(s) { return }
+    s.draft_autosave_generation += 1u64
+    cmds.after(std.time.millis(800), .AutosaveDraft(s.draft_autosave_generation))
+}
+
 priv fn clear_composer(mut s: AppState) {
     s.compose_to = ""
     s.compose_cc = ""
@@ -2248,7 +2263,10 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                 .Priority => .Newest
             }
         }
-        .ResizeList(x) => s.list_width = clamp_list_width(x - if s.sidebar_collapsed { 62.0 } else { 209.0 })
+        .ResizeList(x) => {
+            s.list_width = clamp_list_width(x - if s.sidebar_collapsed { 62.0 } else { 209.0 })
+            save_preferences(s)
+        }
         .OpenSelected => s.thread_open = true
         .BackToList => s.thread_open = false
         .Compose => { s.composer_mode = .New; s.composer_open = true }
@@ -2260,14 +2278,14 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .CancelDiscard => s.confirm_discard = false
         .SetSearch(text) => { s.search = text.clone(); s.list_page = 0u64; ensure_selection_visible(mut s) }
         .ClearSearch => { s.search = ""; s.list_page = 0u64; ensure_selection_visible(mut s) }
-        .SetComposeTo(text) => s.compose_to = text.clone()
-        .SetComposeCc(text) => s.compose_cc = text.clone()
-        .SetComposeBcc(text) => s.compose_bcc = text.clone()
-        .SetComposeSubject(text) => s.compose_subject = text.clone()
-        .SetComposeBody(text) => { s.compose_body = text.clone(); s.compose_caret = s.compose_body.len(); s.confirm_discard = false }
+        .SetComposeTo(text) => { s.compose_to = text.clone(); schedule_draft_autosave(mut s, mut cmds) }
+        .SetComposeCc(text) => { s.compose_cc = text.clone(); schedule_draft_autosave(mut s, mut cmds) }
+        .SetComposeBcc(text) => { s.compose_bcc = text.clone(); schedule_draft_autosave(mut s, mut cmds) }
+        .SetComposeSubject(text) => { s.compose_subject = text.clone(); schedule_draft_autosave(mut s, mut cmds) }
+        .SetComposeBody(text) => { s.compose_body = text.clone(); s.compose_caret = s.compose_body.len(); s.confirm_discard = false; schedule_draft_autosave(mut s, mut cmds) }
         .ComposerFocus => s.compose_caret = clamped_compose_caret(s)
-        .ComposerText(text) => insert_compose_text(mut s, text)
-        .ComposerKey(key) => compose_key(mut s, key)
+        .ComposerText(text) => { insert_compose_text(mut s, text); schedule_draft_autosave(mut s, mut cmds) }
+        .ComposerKey(key) => { compose_key(mut s, key); schedule_draft_autosave(mut s, mut cmds) }
         .AddComposeAttachment => {
             let n = s.compose_attachments.len() + 1u64
             s.compose_attachments.push(Attachment {
@@ -2276,6 +2294,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                 mime_type: "text/plain",
                 size_bytes: 2048u64 + n,
             })
+            schedule_draft_autosave(mut s, mut cmds)
         }
         .RemoveComposeAttachment(i) => {
             if i < s.compose_attachments.len() {
@@ -2284,6 +2303,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                     if j != i { next.push(s.compose_attachments[j].clone()) }
                 }
                 s.compose_attachments = next
+                schedule_draft_autosave(mut s, mut cmds)
             }
         }
         .SendCompose => {
@@ -2294,6 +2314,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             }
         }
         .FinishSend(operation_id) => finish_send(mut s, operation_id)
+        .AutosaveDraft(generation) => autosave_draft(mut s, generation)
         .SaveDraft => save_compose_draft(mut s)
         .EditDraft => edit_selected_draft(mut s)
         .ToggleConversation => s.conversation_expanded = !s.conversation_expanded
