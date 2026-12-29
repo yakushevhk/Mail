@@ -710,3 +710,29 @@ test "fixture reload preserves a recovered draft being edited" {
     assert s.threads[ix].mailbox is .Drafts
     assert message_id_for_thread(s, "draft-restored") == "draft-restored-message"
 }
+
+test "virtual scroll anchor survives model updates above the viewport" {
+    let s = fixture_state(1000u64)
+    assert s.thread_vlist.scroll_to(ui.engine.units(6400.0))
+    let before = s.thread_vlist.shown()
+    let anchor_row = before.first
+    while anchor_row < s.thread_entry_ids.len() && s.thread_entry_ids[anchor_row].is_empty() {
+        anchor_row += 1u64
+    }
+    let anchor = s.thread_entry_ids[anchor_row].clone()
+    for thread in mut s.threads {
+        if thread.id != anchor {
+            thread.mailbox = .Archive
+            break
+        }
+    }
+    rebuild_thread_vlist(mut s, true)
+    let after = s.thread_vlist.shown()
+    let still_anchor = false
+    for row in after.first..after.end {
+        if row < s.thread_entry_ids.len() && s.thread_entry_ids[row] == anchor {
+            still_anchor = true
+        }
+    }
+    assert still_anchor
+}

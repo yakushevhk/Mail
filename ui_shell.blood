@@ -105,6 +105,7 @@ pub struct AppState {
     pub sort_mode: SortMode = .Newest
     pub thread_vlist: ui.VList
     pub thread_entries: Vec<ThreadListEntry> = []
+    pub thread_entry_ids: Vec<str> = []
     pub fixture_sync: FixtureSyncState = FixtureSyncState {}
     pub fixture_cache: Vec<FixtureCacheEntry> = []
     pub fixture_scale: u64 = 7u64
@@ -336,13 +337,62 @@ priv fn build_thread_vlist(s: AppState, entries: Vec<ThreadListEntry>) -> ui.VLi
     ui.VList.from(entries.len() + 128u64, 64u64, heights, heads, 2000.0, 160.0)
 }
 
+priv fn entry_ids(entries: Vec<ThreadListEntry>, visible: Vec<ThreadSummary>) -> Vec<str> {
+    let ids: Vec<str> = []
+    for entry in entries {
+        match entry {
+            .Header(_) => ids.push("")
+            .Thread(ix) => ids.push(if ix < visible.len() { visible[ix].id.clone() } else { "" })
+        }
+    }
+    ids
+}
+
+priv fn entry_offset_units(s: AppState, entries: Vec<ThreadListEntry>, pos: u64) -> i64 {
+    let top = 0
+    for i in 0..pos {
+        if i < entries.len() {
+            top += match entries[i] {
+                .Header(_) => ui.engine.units(thread_header_height(s))
+                .Thread(_) => ui.engine.units(thread_row_height(s))
+            }
+        }
+    }
+    top
+}
+
 priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
+    let old_shown = s.thread_vlist.shown()
+    let anchor_id = ""
+    if preserve_offset {
+        let row = old_shown.first
+        while row < old_shown.end && row < s.thread_entry_ids.len() {
+            if !s.thread_entry_ids[row].is_empty() {
+                anchor_id = s.thread_entry_ids[row].clone()
+                break
+            }
+            row += 1u64
+        }
+    }
     let visible = visible_threads(s)
     let entries = flatten_thread_entries(visible)
+    let ids = entry_ids(entries, visible)
     let old_offset = if preserve_offset && s.thread_vlist.len() > 0u64 { s.thread_vlist.offset() } else { 0 }
     s.thread_vlist = build_thread_vlist(s, entries)
     s.thread_entries = entries
-    if preserve_offset { let _ = s.thread_vlist.scroll_to(old_offset) }
+    s.thread_entry_ids = ids
+    if preserve_offset {
+        let next_offset = old_offset
+        if !anchor_id.is_empty() {
+            for i in 0..s.thread_entry_ids.len() {
+                if s.thread_entry_ids[i] == anchor_id {
+                    next_offset = entry_offset_units(s, s.thread_entries, i)
+                    break
+                }
+            }
+        }
+        let _ = s.thread_vlist.scroll_to(next_offset)
+    }
 }
 
 priv fn scroll_selected_into_view(mut s: AppState) {
