@@ -78,7 +78,10 @@ priv fn outgoing_summary(s: AppState) -> str {
             if op.attempts > attempts { attempts = op.attempts }
         }
     }
-    if active == 0u64 { return "Outgoing queue clear" }
+    if active == 0u64 {
+        if s.outgoing.len() == 0u64 { return "Outgoing queue clear" }
+        return "${s.outgoing.len()} outgoing sent"
+    }
     "${active} outgoing queued · retry in ${outgoing_retry_delay_seconds(attempts)}s"
 }
 
@@ -194,6 +197,11 @@ priv fn thread_time(updated_at: u64) -> str {
     }
 }
 
+priv fn attachment_count_label(count: u64) -> str {
+    if count == 1u64 { return "1 file" }
+    "${count} files"
+}
+
 priv fn draw_thread_row(thread: ThreadSummary, selected: bool, index: u64, t: ui.Theme, mut v: ui.View<Msg>) {
     let unread = thread.unread_count > 0u64
     let bg = if selected {
@@ -223,13 +231,20 @@ priv fn draw_thread_row(thread: ThreadSummary, selected: bool, index: u64, t: ui
     })
     let snippet_style = v.style(quiet_text(t, 12.0))
     let meta_style = v.style(quiet_text(t, 11.0))
+    let star_style = v.style(ui.Style {
+        color: .Some(ui.Color.srgb(250u8, 204u8, 21u8, 1.0)),
+        font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD),
+    })
     v.col("thread-${index}", ui.Box { style: row_style, gap: 4.0 }) { mut v =>
         v.on_click(Msg.SelectThread(thread.id.clone()))
-        v.row("topline", ui.Box { align: .Center }) { mut v =>
+        v.row("topline", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
+            if thread.starred {
+                v.text("starred-indicator", "★", star_style)
+            }
             v.text("participants", thread.participants, participant_style)
             v.space()
             if thread.attachment_count > 0u64 {
-                v.text("attachment-count", "⌘ ${thread.attachment_count}", meta_style)
+                v.text("attachment-count", attachment_count_label(thread.attachment_count), meta_style)
             }
             v.text("time", thread_time(thread.updated_at), meta_style)
         }
@@ -300,7 +315,7 @@ priv fn draw_reading_pane(s: AppState, t: ui.Theme, mut v: ui.View<Msg>) {
     v.col("reading-pane", ui.Box { w: .Fill, h: .Fill, style: pane_style, gap: 18.0 }) { mut v =>
         if selected_message(s) is .Some(message) {
             v.row("message-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-                ui.kit.button(mut v, "mark-read", "Mark read", ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 9.0, fill: false }, .Dark, .MarkRead)
+                ui.kit.button(mut v, "mark-read", "Read", ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 9.0, fill: false }, .Dark, .MarkRead)
                 ui.kit.button(mut v, "star", if message.starred { "Starred" } else { "Star" }, ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 9.0, fill: false }, .Dark, .ToggleStar)
                 if message.mailbox is .Drafts {
                     ui.kit.button(mut v, "edit-draft", "Edit draft", ui.kit.ButtonStyle { kind: .Secondary, size: .Md, radius: 9.0, fill: false }, .Dark, .EditDraft)

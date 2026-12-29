@@ -50,3 +50,16 @@ test "editing and sending a draft converts the same thread to sent" {
     s.selected_label = label_index_by_kind(s.labels, .Drafts)
     assert visible_threads(s).len() == 0u64
 }
+
+test "sent outgoing operations remain visible in account diagnostics" {
+    let s = AppState.mock()
+    assert outgoing_summary(s) == "Outgoing queue clear"
+    s.outgoing.push(OutgoingOperation {
+        id: "out-test",
+        account_id: s.account.id.clone(),
+        message_id: "msg-test",
+        state: .Sent,
+        created_at: 1767060000u64,
+    })
+    assert outgoing_summary(s) == "1 outgoing sent"
+}
