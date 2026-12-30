@@ -2639,7 +2639,7 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let title = v.style(text_style(p, 15.0, ui.FACE_SEMIBOLD))
     let quiet = v.style(muted_style(p, 11.5))
     let error = v.style(ui.Style { color: .Some(p.danger), font: ui.Font.sized(11.5, ui.FACE_MEDIUM) })
-    v.row("composer-layer", ui.Box { w: .Fill, h: .Fill, justify: .End, style: v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets { left: 0.0, top: 70.0, right: 18.0, bottom: 18.0, specified: true } }) }) { mut v =>
+    v.row("composer-layer", ui.Box { w: .Fill, h: .Fill, justify: .End, style: v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets { left: 0.0, top: if v.width() < 560.0 { 104.0 } else { 70.0 }, right: 18.0, bottom: 18.0, specified: true } }) }) { mut v =>
         v.col("composer-dock", ui.Box { w: if v.width() < 620.0 { .Fill } else { .Fixed { pt: 560.0 } }, h: .Fill, max_h: 690.0, style: card, gap: 10.0 }) { mut v =>
             v.row("composer-head", ui.Box { align: .Center }) { mut v =>
                 v.text("composer-title", composer_mode_name(s.composer_mode), title)
@@ -3005,28 +3005,41 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
         pad: ui.Insets.xy(11.0, 7.0),
     })
     let quiet = v.style(muted_style(p, 11.5))
-    v.row("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 52.0 }, align: .Center, gap: 10.0, style: bar }) { mut v =>
-        let narrow_chrome = v.width() < 560.0
-        if narrow_chrome {
-            glyph_button(mut v, "compose-top", "Compose", "+", p, false, false, .Compose)
-        } else {
-            text_button(mut v, "compose-top", "+ Compose", p, true, false, false, .Compose)
-        }
-        v.space()
-        v.row("search-wrap", ui.Box { w: .Fill, max_w: 680.0, align: .Center, gap: 6.0 }) { mut v =>
-            v.field("search", "Search mail, people, attachments", s.search,
-                ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
-                |move text| .SetSearch(move text))
-            if !s.search.is_empty() {
-                glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
+    let narrow_chrome = v.width() < 560.0
+    if narrow_chrome {
+        v.col("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 92.0 }, gap: 6.0, style: bar }) { mut v =>
+            v.row("chrome-actions", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+                glyph_button(mut v, "compose-top", "Compose", "+", p, false, false, .Compose)
+                v.space()
+                glyph_button(mut v, "refresh", "Refresh demo data", "↻", p, false, false, .RefreshMock)
+                glyph_button(mut v, "settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
+            }
+            v.row("search-wrap", ui.Box { w: .Fill, align: .Center, gap: 6.0 }) { mut v =>
+                v.field("search", "Search mail", s.search,
+                    ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
+                    |move text| .SetSearch(move text))
+                if !s.search.is_empty() {
+                    glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
+                }
             }
         }
-        v.space()
-        if !narrow_chrome {
+    } else {
+        v.row("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 52.0 }, align: .Center, gap: 10.0, style: bar }) { mut v =>
+            text_button(mut v, "compose-top", "+ Compose", p, true, false, false, .Compose)
+            v.space()
+            v.row("search-wrap", ui.Box { w: .Fill, max_w: 680.0, align: .Center, gap: 6.0 }) { mut v =>
+                v.field("search", "Search mail, people, attachments", s.search,
+                    ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
+                    |move text| .SetSearch(move text))
+                if !s.search.is_empty() {
+                    glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
+                }
+            }
+            v.space()
             v.text("sync-state", "Demo · ${sync_status_name(s.account.status)}", quiet)
+            glyph_button(mut v, "refresh", "Refresh demo data", "↻", p, false, false, .RefreshMock)
+            glyph_button(mut v, "settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
         }
-        glyph_button(mut v, "refresh", "Refresh demo data", "↻", p, false, false, .RefreshMock)
-        glyph_button(mut v, "settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
     }
 }
 
