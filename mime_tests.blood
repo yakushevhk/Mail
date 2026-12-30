@@ -194,3 +194,22 @@ test "multipart missing boundary reports an accurate import error" {
     let result = parse_eml_fixture("Subject: missing boundary\nContent-Type: multipart/mixed; boundary=absent\n\nContent-Type: text/plain\n\nhello")
     assert result.error == "multipart MIME boundary was not found"
 }
+
+test "truncated header-only messages and missing multipart closers are corrupt imports" {
+    let header_only = "Subject: broken\nFrom: fixture@example.invalid"
+    let missing_separator = parse_eml_fixture(header_only)
+    assert missing_separator.message.is_none()
+    assert missing_separator.error == "MIME fixture is missing its header/body separator"
+
+    let truncated_multipart = "Subject: broken\nContent-Type: multipart/mixed; boundary=abc\n\n--abc\nContent-Type: text/plain\n\npartial body"
+    let missing_close = parse_eml_fixture(truncated_multipart)
+    assert missing_close.message.is_none()
+    assert missing_close.error == "multipart MIME closing boundary was not found"
+}
+
+test "nested multipart missing a header separator cannot silently become an empty message" {
+    let input = "Subject: nested corrupt\nContent-Type: multipart/mixed; boundary=outer\n\n--outer\nContent-Type: multipart/alternative; boundary=inner\n\n--inner\nContent-Type: text/plain\n--inner--\n--outer--"
+    let result = parse_eml_fixture(input)
+    assert result.message.is_none()
+    assert result.error == "MIME part is missing its header/body separator"
+}

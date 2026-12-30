@@ -83,6 +83,11 @@ pub fn find_sub(text: str, needle: str) -> u64 {
     text.len()
 }
 
+priv fn has_header_body_separator(text: str) -> bool {
+    let normalized = text.replace("\r\n", "\n")
+    find_sub(normalized, "\n\n") < normalized.len()
+}
+
 priv fn split_header_body(text: str) -> (str, str) {
     let normalized = text.replace("\r\n", "\n")
     let ix = find_sub(normalized, "\n\n")
@@ -400,6 +405,14 @@ priv fn mime_type_base(content_type: str) -> str {
     if base.is_empty() { "text/plain" } else { ascii_lower(base) }
 }
 
+priv fn multipart_has_closer(body: str, boundary: str) -> bool {
+    let close_delimiter = "--${boundary}--"
+    for line in body.split("\n") {
+        if line.trim() == close_delimiter { return true }
+    }
+    false
+}
+
 priv fn split_multipart_sections(body: str, boundary: str) -> Vec<str> {
     let delimiter = "--${boundary}"
     let close_delimiter = "${delimiter}--"
@@ -439,6 +452,10 @@ priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
         return
     }
     acc.part_count += 1u64
+    if !has_header_body_separator(part_text) {
+        acc.error = "MIME part is missing its header/body separator"
+        return
+    }
     let (head, body) = split_header_body(part_text)
     let headers = parse_headers(head)
     if headers.len() > 128u64 {
@@ -458,6 +475,10 @@ priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
         let sections = split_multipart_sections(body, boundary)
         if sections.len() == 0u64 {
             acc.error = "multipart MIME boundary was not found"
+            return
+        }
+        if !multipart_has_closer(body, boundary) {
+            acc.error = "multipart MIME closing boundary was not found"
             return
         }
         for section in sections {
@@ -559,6 +580,9 @@ pub fn parse_eml_fixture(input: str) -> MimeImportResult {
     let headers = parse_headers(head)
     if headers.len() > 128u64 {
         return MimeImportResult { error: "MIME header count exceeds the bounded parser limit" }
+    }
+    if !has_header_body_separator(input) {
+        return MimeImportResult { error: "MIME fixture is missing its header/body separator" }
     }
     let acc = MimeImportAccum {}
     let content_type = header_value(headers, "content-type")
