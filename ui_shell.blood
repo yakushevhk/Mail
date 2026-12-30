@@ -2290,6 +2290,10 @@ priv fn composer_shortcut_char(ch: u32, lower: u32) -> bool {
     ch == lower || ch == lower - 32u32
 }
 
+pub fn composer_key_requests_send(key: ui.KeyIn, mods: ui.Mods) -> bool {
+    key is .Enter && (mods.cmd || mods.ctrl)
+}
+
 priv fn compose_key(mut s: AppState, key: ui.KeyIn, mods: ui.Mods) {
     let caret = clamped_compose_caret(s)
     let command = mods.cmd || mods.ctrl
@@ -2484,9 +2488,13 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                     .Text { text } => .Send(Msg.ComposerText(move text))
                     .Composing { text, caret } => .Send(Msg.ComposerComposition(move text, caret))
                     .Key { key, .. } => {
-                        match key {
-                            .Space | .Enter | .Backspace | .Delete | .Left | .Right | .Up | .Down | .Home | .End | .Char { .. } => .Send(Msg.ComposerKey(key, e.mods))
-                            _ => .Pass
+                        if composer_key_requests_send(key, e.mods) {
+                            .Send(Msg.SendCompose)
+                        } else {
+                            match key {
+                                .Space | .Enter | .Backspace | .Delete | .Left | .Right | .Up | .Down | .Home | .End | .Char { .. } => .Send(Msg.ComposerKey(key, e.mods))
+                                _ => .Pass
+                            }
                         }
                     }
                     _ => .Pass

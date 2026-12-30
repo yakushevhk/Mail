@@ -910,3 +910,10 @@ test "search anchor uses the viewport anchor rather than overscan rows" {
     assert first_after < s.thread_entry_ids.len()
     assert s.thread_entry_ids[first_after] == anchor
 }
+
+test "composer ctrl cmd enter routing is reserved for send" {
+    assert composer_key_requests_send(ui.KeyIn.Enter, ui.Mods { ctrl: true })
+    assert composer_key_requests_send(ui.KeyIn.Enter, ui.Mods { cmd: true })
+    assert !composer_key_requests_send(ui.KeyIn.Enter, ui.Mods {})
+    assert !composer_key_requests_send(ui.KeyIn.Space, ui.Mods { ctrl: true })
+}
