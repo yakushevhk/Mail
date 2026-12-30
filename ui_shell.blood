@@ -1015,6 +1015,45 @@ priv fn draw_account_row(account: Account, selected: bool, index: u64, s: AppSta
     }
 }
 
+/// Small original line icons for the navigation rail. They are deliberately
+/// geometric and brand-neutral: no platform icon font, Microsoft asset, or
+/// protected glyph set is copied.
+priv fn rail_icon(mut v: ui.View<Msg>, glyph: str, ink: ui.Color) {
+    v.canvas_static("rail-icon", ui.Size { w: 18.0, h: 18.0 }, |mut c| {
+        let st = ui.canvas.StrokeStyle { width: 1.55, ink, caps: ui.CAP_ROUND }
+        if glyph == "M" {
+            c.line(ui.canvas.Pt.new(3.0, 5.0), ui.canvas.Pt.new(15.0, 5.0), st)
+            c.line(ui.canvas.Pt.new(15.0, 5.0), ui.canvas.Pt.new(15.0, 14.0), st)
+            c.line(ui.canvas.Pt.new(15.0, 14.0), ui.canvas.Pt.new(3.0, 14.0), st)
+            c.line(ui.canvas.Pt.new(3.0, 14.0), ui.canvas.Pt.new(3.0, 5.0), st)
+            c.line(ui.canvas.Pt.new(3.5, 5.8), ui.canvas.Pt.new(9.0, 10.0), st)
+            c.line(ui.canvas.Pt.new(14.5, 5.8), ui.canvas.Pt.new(9.0, 10.0), st)
+        } else if glyph == "F" {
+            c.line(ui.canvas.Pt.new(3.0, 4.0), ui.canvas.Pt.new(15.0, 4.0), st)
+            c.line(ui.canvas.Pt.new(15.0, 4.0), ui.canvas.Pt.new(15.0, 15.0), st)
+            c.line(ui.canvas.Pt.new(15.0, 15.0), ui.canvas.Pt.new(3.0, 15.0), st)
+            c.line(ui.canvas.Pt.new(3.0, 15.0), ui.canvas.Pt.new(3.0, 4.0), st)
+            c.line(ui.canvas.Pt.new(7.0, 4.8), ui.canvas.Pt.new(7.0, 14.2), st)
+            c.line(ui.canvas.Pt.new(9.5, 7.0), ui.canvas.Pt.new(13.0, 7.0), st)
+            c.line(ui.canvas.Pt.new(9.5, 10.0), ui.canvas.Pt.new(13.0, 10.0), st)
+        } else if glyph == "U" {
+            c.arc(ui.canvas.Pt.new(9.0, 9.0), 6.0, 0.0, 6.2831853, st)
+            c.arc(ui.canvas.Pt.new(9.0, 9.0), 2.0, 0.0, 6.2831853, st)
+        } else if glyph == "R" {
+            c.arc(ui.canvas.Pt.new(9.0, 9.0), 5.7, 0.55, 5.75, st)
+            c.line(ui.canvas.Pt.new(13.9, 4.0), ui.canvas.Pt.new(14.7, 7.2), st)
+            c.line(ui.canvas.Pt.new(14.7, 7.2), ui.canvas.Pt.new(11.5, 7.5), st)
+        } else {
+            c.line(ui.canvas.Pt.new(3.5, 5.0), ui.canvas.Pt.new(14.5, 5.0), st)
+            c.line(ui.canvas.Pt.new(3.5, 9.0), ui.canvas.Pt.new(14.5, 9.0), st)
+            c.line(ui.canvas.Pt.new(3.5, 13.0), ui.canvas.Pt.new(14.5, 13.0), st)
+            c.arc(ui.canvas.Pt.new(7.0, 5.0), 1.7, 0.0, 6.2831853, st)
+            c.arc(ui.canvas.Pt.new(11.5, 9.0), 1.7, 0.0, 6.2831853, st)
+            c.arc(ui.canvas.Pt.new(6.0, 13.0), 1.7, 0.0, 6.2831853, st)
+        }
+    })
+}
+
 priv fn rail_button(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Palette, active: bool, danger: bool, move msg: Msg) {
     let fg = if danger { p.danger } else if active { p.accent } else { p.muted }
     let st = v.style(ui.Style {
@@ -1033,7 +1072,7 @@ priv fn rail_button(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Pa
             let bar = v.style(ui.Style { bg: .Some(p.accent) })
             v.rect("active-bar", ui.Box { w: .Fixed { pt: 3.0 }, h: .Fixed { pt: 20.0 }, style: bar })
         }
-        v.text("glyph", glyph, st)
+        rail_icon(mut v, glyph, fg)
     }
 }
 
@@ -2227,8 +2266,8 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                         v.text("initial", account_avatar_label(message.from_name), av)
                                     }
                                     v.col("sender-copy", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
-                                        v.text_box("from", "${message.from_name} <${message.from_email}>", .Fill, .Hug, from_style)
-                                        v.text_box("to", "to ${message.to}", .Fill, .Hug, quiet)
+                                        v.text_box("from", message.from_name.clone(), .Fill, .Hug, from_style)
+                                        v.text_box("to", "${message.from_email} · to ${message.to}", .Fill, .Hug, quiet)
                                     }
                                 }
                                 v.text("timestamp", friendly_timestamp(message.clone()), time)
@@ -2239,8 +2278,8 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                     v.text("initial", account_avatar_label(message.from_name), av)
                                 }
                                 v.col("sender-copy", ui.Box { gap: 2.0 }) { mut v =>
-                                    v.text("from", "${message.from_name} <${message.from_email}>", from_style)
-                                    v.text("to", "to ${message.to}", quiet)
+                                    v.text("from", message.from_name.clone(), from_style)
+                                    v.text("to", "${message.from_email} · to ${message.to}", quiet)
                                 }
                                 v.space()
                                 v.text("timestamp", friendly_timestamp(message.clone()), time)
