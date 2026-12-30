@@ -845,6 +845,23 @@ test "send completion replay does not create duplicate sent operations" {
     assert s.outgoing.len() == 1u64
 }
 
+
+test "page up and page down move selection by viewport-sized steps" {
+    let s = fixture_state(1000u64)
+    s.selected_thread = "scale-thr-0"
+    select_page_boundary(mut s, true)
+    let ix = thread_index(s.threads, s.selected_thread)
+    assert ix >= 8u64
+    assert ix <= 12u64
+    select_page_boundary(mut s, false)
+    assert thread_index(s.threads, s.selected_thread) == 0u64
+    select_page_boundary(mut s, false)
+    assert thread_index(s.threads, s.selected_thread) == 0u64
+    s.selected_thread = "scale-thr-999"
+    select_page_boundary(mut s, true)
+    assert thread_index(s.threads, s.selected_thread) == 999u64
+}
+
 test "virtual rows use bounded content-variable heights and zoom scaling" {
     let s = fixture_state(100u64)
     let thread = s.threads[0].clone()

@@ -53,6 +53,8 @@ pub enum Msg {
     ConfirmAttachmentDownload
     SelectNext
     SelectPrevious
+    SelectPageNext
+    SelectPagePrevious
     ToggleStar
     ToggleStarThread(str)
     MarkRead
@@ -1115,7 +1117,7 @@ priv fn set_search_query(mut s: AppState, text: str) {
     rebuild_thread_vlist_with_visible(mut s, true, visible)
 }
 
-priv fn select_boundary(mut s: AppState, forward: bool) {
+priv fn select_by_delta(mut s: AppState, forward: bool, count: u64) {
     let visible = visible_threads(s)
     if visible.len() == 0u64 { return }
     let ix = 0u64
@@ -1132,12 +1134,25 @@ priv fn select_boundary(mut s: AppState, forward: bool) {
         return
     }
     if forward {
-        if ix + 1u64 < visible.len() { ix += 1u64 }
-    } else if ix > 0u64 {
-        ix -= 1u64
+        ix = if ix + count >= visible.len() { visible.len() - 1u64 } else { ix + count }
+    } else {
+        ix = if count > ix { 0u64 } else { ix - count }
     }
     s.selected_thread = visible[ix].id.clone()
     s.thread_open = true
+}
+
+priv fn select_boundary(mut s: AppState, forward: bool) {
+    select_by_delta(mut s, forward, 1u64)
+}
+
+priv fn thread_page_step(s: AppState) -> u64 {
+    let rows = (640.0 / thread_row_height(s)).to_u64()
+    if rows < 1u64 { 1u64 } else { rows }
+}
+
+priv fn select_page_boundary(mut s: AppState, forward: bool) {
+    select_by_delta(mut s, forward, thread_page_step(s))
 }
 
 @derive(Copy)
@@ -3014,7 +3029,7 @@ priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                     v.text("sync-copy", outgoing_summary(s), quiet)
                     divider_h(mut v, "settings-div-2", p)
                     v.text("shortcuts", "Keyboard shortcuts", section)
-                    v.text("shortcut-copy", "↑/↓ move selection · Enter open · U read/unread · S star · E archive · Delete trash · Ctrl/Cmd+N compose · Ctrl/Cmd+R reply · Ctrl/Cmd+Shift+R reply all · Ctrl/Cmd+F forward · Ctrl/Cmd+Enter send demo · Esc dismiss", quiet)
+                    v.text("shortcut-copy", "↑/↓ move selection · PageUp/PageDown page · Enter open · U read/unread · S star · E archive · Delete trash · Ctrl/Cmd+N compose · Ctrl/Cmd+R reply · Ctrl/Cmd+Shift+R reply all · Ctrl/Cmd+F forward · Ctrl/Cmd+Enter send demo · Esc dismiss", quiet)
                     divider_h(mut v, "settings-div-3", p)
                     v.text("diagnostics", "Diagnostics", section)
                     v.text("provider-diagnostic", provider_diagnostic(), quiet)
@@ -3130,6 +3145,8 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
         v.key(ui.KeyIn.Escape, ui.Mods {}, Msg.EscapePressed)
         v.key(ui.KeyIn.Down, ui.Mods {}, Msg.SelectNext)
         v.key(ui.KeyIn.Up, ui.Mods {}, Msg.SelectPrevious)
+        v.key(ui.KeyIn.PageDown, ui.Mods {}, Msg.SelectPageNext)
+        v.key(ui.KeyIn.PageUp, ui.Mods {}, Msg.SelectPagePrevious)
         v.key(ui.KeyIn.Enter, ui.Mods {}, Msg.OpenSelected)
         v.key(ui.KeyIn.Char { ch: 117u32 }, ui.Mods {}, Msg.ToggleRead)
         v.key(ui.KeyIn.Char { ch: 115u32 }, ui.Mods {}, Msg.ToggleStar)
@@ -3835,6 +3852,8 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         }
         .SelectNext => { select_boundary(mut s, true); scroll_selected_into_view(mut s) }
         .SelectPrevious => { select_boundary(mut s, false); scroll_selected_into_view(mut s) }
+        .SelectPageNext => { select_page_boundary(mut s, true); scroll_selected_into_view(mut s) }
+        .SelectPagePrevious => { select_page_boundary(mut s, false); scroll_selected_into_view(mut s) }
         .ToggleStar => { toggle_selected_star(mut s); rebuild_thread_vlist(mut s, true) }
         .ToggleStarThread(id) => { toggle_thread_star(mut s, id); rebuild_thread_vlist(mut s, true) }
         .MarkRead => { mark_selected_read(mut s); rebuild_thread_vlist(mut s, true) }
