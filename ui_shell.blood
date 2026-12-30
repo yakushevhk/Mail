@@ -1538,6 +1538,8 @@ priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s
     h = stamp_mix(h, if checked { 1u64 } else { 0u64 })
     h = stamp_mix(h, if p.dark { 1u64 } else { 0u64 })
     h = stamp_mix(h, text_width.to_bits().to_u64())
+    h = stamp_mix(h, s.zoom_level)
+    h = stamp_mix(h, if s.high_contrast { 1u64 } else { 0u64 })
     stamp_mix(h, match s.density { .Compact => 1u64, .Comfortable => 2u64, .Roomy => 3u64 })
 }
 

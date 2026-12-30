@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Passive ten-minute RSS/thread/CPU soak for the deterministic native fixture.
+# Passive RSS/thread/CPU soak for the deterministic native fixture.
 set -u
 BIN=${1:-./bloodmail}
 MINUTES=${2:-10}
@@ -12,7 +12,7 @@ BLOODMAIL_CONFIG=/tmp/bloodmail-soak.prefs BLOODMAIL_STATE=/tmp/bloodmail-soak.s
 pid=$!
 printf 'sample,elapsed_seconds,rss_kb,threads,cpu_ticks\n' > "$OUT"
 start=$(date +%s)
-samples=$((MINUTES * 2 + 1))
+samples=$((MINUTES * 2))
 for i in $(seq 0 "$samples"); do
   now=$(date +%s)
   rss=$(awk '/VmRSS:/ {print $2; exit}' "/proc/$pid/status" 2>/dev/null); rss=${rss:-0}

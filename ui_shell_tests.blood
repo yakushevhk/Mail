@@ -387,6 +387,12 @@ test "thread row memo stamps cover visual state changes" {
     assert base != thread_row_stamp(thread, true, false, s, s.list_width, palette_for(.Dark))
     assert base != thread_row_stamp(thread, false, true, s, s.list_width, palette_for(.Dark))
     assert base != thread_row_stamp(thread, false, false, s, s.list_width, palette_for(.Light))
+    let zoomed = s
+    zoomed.zoom_level = 130u64
+    assert base != thread_row_stamp(thread, false, false, zoomed, s.list_width, palette_for(.Dark))
+    let contrasted = s
+    contrasted.high_contrast = true
+    assert base != thread_row_stamp(thread, false, false, contrasted, s.list_width, palette_for(.Dark))
     let edited = thread.clone()
     edited.snippet = "changed snippet"
     assert base != thread_row_stamp(edited, false, false, s, s.list_width, palette_for(.Dark))
