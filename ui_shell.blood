@@ -428,12 +428,13 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
     let kind = selected_label_kind(s)
     let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
     let q = std.text.ascii_lower_str(s.search.trim())
+    let search = ascii_ci_search_new(q)
     let filtered: Vec<u64> = []
     for i in 0..s.threads.len() {
         let thread = s.threads[i]
         let in_projection = if kind is .Custom { thread_in_custom_label(thread, custom_name) } else { thread_in_label(thread, kind) }
         if in_projection && thread_matches_account(s, thread)
-            && (thread_matches_lower_query(thread, q) || thread_body_matches_lower_query(s, thread, q))
+            && (thread_matches_ci_search(thread, search) || thread_body_matches_ci_search(s, thread, search))
             && (!s.unread_only || thread.unread_count > 0u64) {
             filtered.push(i)
         }
@@ -1230,17 +1231,17 @@ priv fn thread_id_in(threads: Vec<ThreadSummary>, id: str) -> bool {
     false
 }
 
-priv fn thread_body_matches_lower_query(s: AppState, thread: ThreadSummary, q: str) -> bool {
-    if q.is_empty() { return false }
+priv fn thread_body_matches_ci_search(s: AppState, thread: ThreadSummary, search: AsciiCiSearch) -> bool {
+    if search.needle.is_empty() { return false }
     let materialized = false
     for message in s.messages {
         if message.thread_id == thread.id {
             materialized = true
-            if message_matches_lower_query(message, q) { return true }
+            if message_matches_ci_search(message, search) { return true }
         }
     }
     if materialized { return false }
-    scaled_message_body_matches_lower_query(thread.id, s.fixture_scale, q)
+    scaled_message_body_matches_ci_search(thread.id, s.fixture_scale, search)
 }
 
 priv fn visible_threads(s: AppState) -> Vec<ThreadSummary> {

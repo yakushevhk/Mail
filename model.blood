@@ -168,7 +168,7 @@ pub fn format_attachment_size(size_bytes: u64) -> str {
 }
 
 /// Whether a message matches an already trimmed ASCII-lowercase query.
-pub fn message_matches_lower_query(message: Message, q: str) -> bool {
+priv fn message_matches_lower_query(message: Message, q: str) -> bool {
     if q.is_empty() { return true }
     let metadata = std.text.ascii_lower_str(message.subject).contains(q)
         || std.text.ascii_lower_str(message.from_name).contains(q)
@@ -215,11 +215,82 @@ pub fn ascii_contains_case_insensitive(haystack: str, needle: str) -> bool {
     false
 }
 
-pub fn thread_matches_lower_query(thread: ThreadSummary, q: str) -> bool {
-    if q.is_empty() { return true }
-    ascii_contains_case_insensitive(thread.subject, q)
-        || ascii_contains_case_insensitive(thread.participants, q)
-        || ascii_contains_case_insensitive(thread.snippet, q)
+
+/// Reusable ASCII case-insensitive substring-search plan. The horseshoe-style
+/// skip table is built once per query instead of once per row, which matters
+/// for 50k/100k message corpora. Matching remains byte-exact for non-ASCII
+/// input, intentionally unchanged from the prior ASCII-only semantics.
+pub struct AsciiCiSearch {
+    pub needle: str
+    pub skip: Vec<u64>
+}
+
+pub fn ascii_ci_search_new(needle: str) -> AsciiCiSearch {
+    let n = needle.len()
+    let skip: Vec<u64> = Vec.filled(256u64, n)
+    if n > 1u64 {
+        for i in 0..n - 1u64 {
+            skip[ascii_lower_byte(needle.byte(i)).to_u64()] = n - 1u64 - i
+        }
+    }
+    AsciiCiSearch { needle: needle.clone(), skip: move skip }
+}
+
+pub fn ascii_ci_contains_search(haystack: str, search: AsciiCiSearch) -> bool {
+    let needle = search.needle
+    if needle.is_empty() { return true }
+    if needle.len() > haystack.len() { return false }
+    let n = needle.len()
+    let last = ascii_lower_byte(needle.byte(n - 1u64)).to_u64()
+    let pos = n - 1u64
+    while pos < haystack.len() {
+        let hb = ascii_lower_byte(haystack.byte(pos)).to_u64()
+        if hb == last {
+            let start = pos + 1u64 - n
+            let ix = 0u64
+            let matched = true
+            while ix < n {
+                if ascii_lower_byte(haystack.byte(start + ix)) != ascii_lower_byte(needle.byte(ix)) {
+                    matched = false
+                    break
+                }
+                ix += 1u64
+            }
+            if matched { return true }
+            pos += 1u64
+        } else {
+            pos += search.skip[hb]
+        }
+    }
+    false
+}
+
+pub fn thread_matches_ci_search(thread: ThreadSummary, search: AsciiCiSearch) -> bool {
+    if search.needle.is_empty() { return true }
+    ascii_ci_contains_search(thread.subject, search)
+        || ascii_ci_contains_search(thread.participants, search)
+        || ascii_ci_contains_search(thread.snippet, search)
+}
+
+pub fn message_matches_ci_search(message: Message, search: AsciiCiSearch) -> bool {
+    if search.needle.is_empty() { return true }
+    let metadata = ascii_ci_contains_search(message.subject, search)
+        || ascii_ci_contains_search(message.from_name, search)
+        || ascii_ci_contains_search(message.from_email, search)
+        || ascii_ci_contains_search(message.snippet, search)
+        || ascii_ci_contains_search(message.body_text, search)
+    if metadata { return true }
+    for attachment in message.attachments {
+        if ascii_ci_contains_search(attachment.filename, search)
+            || ascii_ci_contains_search(attachment.mime_type, search) {
+            return true
+        }
+    }
+    false
+}
+
+priv fn thread_matches_lower_query(thread: ThreadSummary, q: str) -> bool {
+    thread_matches_ci_search(thread, ascii_ci_search_new(q))
 }
 
 /// Filter thread projections without changing their current ordering.

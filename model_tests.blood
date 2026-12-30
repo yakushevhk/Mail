@@ -83,3 +83,14 @@ test "ascii insensitive search preserves semantics without per-row lowercase cop
     assert ascii_contains_case_insensitive("Привет", "При")
     assert !ascii_contains_case_insensitive("Привет", "ПРИ")
 }
+
+test "ascii case-insensitive search plan matches mixed case and exact negative cases" {
+    let search = ascii_ci_search_new("scaled conversation 99999")
+    assert ascii_ci_contains_search("Scaled conversation 99999", search)
+    assert ascii_ci_contains_search("prefix scaled conversation 99999 suffix", search)
+    assert !ascii_ci_contains_search("Scaled conversation 99998", search)
+    assert ascii_ci_contains_search("Mina Hart", ascii_ci_search_new("mina"))
+    assert ascii_ci_contains_search("release checklist", ascii_ci_search_new("RELEASE"))
+    assert !ascii_ci_contains_search("short", ascii_ci_search_new("a much longer needle"))
+    assert ascii_ci_contains_search("anything", ascii_ci_search_new(""))
+}

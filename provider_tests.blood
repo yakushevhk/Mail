@@ -446,3 +446,12 @@ test "smtp loopback timeout after write is uncertain then reconciled without dup
     assert transport.completed_operation_ids.len() == 1u64
     assert outgoing_needs_queue(.Uncertain)
 }
+
+
+test "scaled lazy body search prefilter preserves positive matching and rejects impossible text" {
+    assert scaled_message_body_matches_lower_query("scale-thr-0", 100u64, "performance validation")
+    assert scaled_message_body_matches_lower_query("scale-thr-0", 100u64, "body 0")
+    assert scaled_message_body_matches_lower_query("scale-thr-12", 100u64, "body 12")
+    assert !scaled_message_body_matches_lower_query("scale-thr-0", 100u64, "scaled conversation")
+    assert !scaled_message_body_matches_lower_query("scale-thr-0", 100u64, "not-present-in-fixed-body")
+}

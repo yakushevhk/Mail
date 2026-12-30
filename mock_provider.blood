@@ -346,25 +346,58 @@ pub fn scaled_message_for_thread(thread_id: str, count: u64) -> Option<Message> 
 /// without constructing the whole message record. Subject/snippet metadata is
 /// deliberately excluded here because the caller searches the resident summary
 /// first; body, sender, attachment filename, and MIME type semantics remain intact.
-pub fn scaled_message_body_matches_lower_query(thread_id: str, count: u64, q: str) -> bool {
+priv fn scaled_alpha_segments_can_exist_in_static_body(q: str) -> bool {
+    // The generated body is fixed text with only the decimal index substituted.
+    // Every contiguous alphabetic segment in a matching query must therefore be
+    // present in that fixed text. Rejecting impossible segments here is exact:
+    // it never changes positive matches, but avoids formatting a temporary body
+    // string for the overwhelming majority of non-matching rows.
+    let fixed_text = "deterministic synthetic body 0. this corpus exists only for layout, search, pagination, and performance validation."
+    let start = q.len()
+    let i = 0u64
+    while i <= q.len() {
+        let alpha = false
+        if i < q.len() {
+            let b = q.byte(i)
+            alpha = (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8)
+        }
+        if alpha {
+            if start == q.len() { start = i }
+        } else if start != q.len() {
+            if !ascii_contains_case_insensitive(fixed_text, q[start..i]) { return false }
+            start = q.len()
+        }
+        i += 1u64
+    }
+    true
+}
+
+pub fn scaled_message_body_matches_ci_search(thread_id: str, count: u64, search: AsciiCiSearch) -> bool {
+    let q = search.needle
     if q.is_empty() { return true }
     if scaled_thread_index(thread_id, count) is .Some(i) {
         let even = i % 2u64 == 0u64
         let from_name = if even { "mina hart" } else { "noah chen" }
         let from_email = if even { "mina@anomaly.example" } else { "noah@syncsystems.example" }
-        if ascii_contains_case_insensitive(from_name, q) || ascii_contains_case_insensitive(from_email, q) { return true }
+        if ascii_ci_contains_search(from_name, search) || ascii_ci_contains_search(from_email, search) { return true }
         // Subject/snippet are already searched on the resident ThreadSummary
         // before this lazy body fallback runs; repeating those generated strings
         // here would double the per-row scan cost at 50k/100k without changing
         // semantics.
-        let body = "Deterministic synthetic body ${i}. This corpus exists only for layout, search, pagination, and performance validation."
-        if ascii_contains_case_insensitive(body, q) { return true }
+        if scaled_alpha_segments_can_exist_in_static_body(q) {
+            let body = "Deterministic synthetic body ${i}. This corpus exists only for layout, search, pagination, and performance validation."
+            if ascii_ci_contains_search(body, search) { return true }
+        }
         if i % 11u64 == 0u64 {
             let filename = "scale-fixture-${i}.txt"
-            if ascii_contains_case_insensitive(filename, q) || ascii_contains_case_insensitive("text/plain", q) { return true }
+            if ascii_ci_contains_search(filename, search) || ascii_ci_contains_search("text/plain", search) { return true }
         }
     }
     false
+}
+
+priv fn scaled_message_body_matches_lower_query(thread_id: str, count: u64, q: str) -> bool {
+    scaled_message_body_matches_ci_search(thread_id, count, ascii_ci_search_new(q))
 }
 
 /// Resolve a generated scaled attachment id without materializing the full
