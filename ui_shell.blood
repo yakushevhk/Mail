@@ -1002,14 +1002,13 @@ priv fn draw_account_row(account: Account, selected: bool, index: u64, s: AppSta
         radius: 6.0,
         pad: ui.Insets.xy(6.0, 5.0),
         color: .Some(if active { p.accent } else { p.muted }),
-        font: ui.Font.sized(11.5, ui.FACE_REGULAR),
+        font: ui.Font.sized(10.5, ui.FACE_REGULAR),
     })
     v.row("account-${index}", ui.Box { align: .Center, gap: 6.0, style: st }) { mut v =>
         v.on_click(Msg.SelectAccount(index))
         selection_indicator(p, active, mut v)
-        v.text("dot", "●", st)
         if !collapsed {
-            v.text("email", account.email, st)
+            v.text("email", ellipsize_for_width(account.email, folder_pane_width(v.width()) - 76.0, 10.5), st)
             v.space()
             unread_badge(mut v, "account-unread", account_unread_count(s, account.id), p, active)
         }
@@ -1105,7 +1104,6 @@ priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut
                 v.row("unified-account", ui.Box { align: .Center, gap: 6.0, style: unified_style }) { mut v =>
                     v.on_click(Msg.SelectUnified)
                     selection_indicator(p, active, mut v)
-                    v.text("dot", "●", unified_style)
                     if !collapsed {
                         v.text("name", "Unified inbox", unified_style)
                         v.space()
@@ -1896,6 +1894,7 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
             let banner_color = if s.account.status is .Failed || s.account.status is .AuthRequired { p.danger } else if s.account.status is .Syncing { p.warning } else { p.muted }
             let banner_style = v.style(ui.Style { color: .Some(banner_color), font: ui.Font.sized(11.5, ui.FACE_MEDIUM) })
             v.row("sync-banner", ui.Box { align: .Center, gap: 8.0, pad: ui.Insets.xy(12.0, 4.0) }) { mut v =>
+                if s.account.status is .Syncing { v.on_click(Msg.CancelRefresh) }
                 v.text("copy", banner, banner_style)
                 if s.account.status is .Offline || s.account.status is .Failed || s.account.status is .AuthRequired {
                     text_button(mut v, "reconnect", "Reconnect", p, false, false, false, .RefreshMock)
@@ -2108,6 +2107,7 @@ priv fn draw_attachment_card(attachment: Attachment, p: Palette, mut v: ui.View<
     let name = v.style(text_style(p, 12.5, ui.FACE_MEDIUM))
     let meta = v.style(subtle_style(p, 11.0))
     v.row("attachment-${attachment.id}", ui.Box { style: card, align: .Center, gap: 8.0 }) { mut v =>
+        v.on_click(Msg.PreviewAttachment(attachment.id.clone()))
         v.text("icon", "▣", v.style(accent_style(p, 14.0, ui.FACE_MEDIUM)))
         v.col("copy", ui.Box { gap: 2.0 }) { mut v =>
             v.text("filename", attachment.filename, name)
@@ -2932,6 +2932,7 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
             draw_composer_field(mut v, "subject-row", ComposerFieldCopy { label: "Subject", placeholder: "Subject" }, s.compose_subject, p, 99u64, |move text| .SetComposeSubject(move text))
             let body_label = v.style(ui.Style { color: .Some(p.subtle), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
             v.text("body-label", "Message", body_label)
+            let narrow_body_height: f32 = if v.height() < 700.0 { 150.0 } else { 230.0 }
             let body_style = v.style(ui.Style {
                 color: .Some(p.text),
                 caret_ink: .Some(p.accent),
@@ -2943,7 +2944,7 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 corners: .Squircle,
                 pad: ui.Insets.all(10.0),
             })
-            v.col("compose-body-editor", ui.Box { w: .Fill, h: .Fill, min_h: 150.0, style: body_style }) { mut v =>
+            v.col("compose-body-editor", ui.Box { w: .Fill, h: if full_width { ui.Sizing.Fixed { pt: narrow_body_height } } else { ui.Sizing.Fill }, min_h: if full_width { 0.0 } else { 150.0 }, style: body_style }) { mut v =>
                 v.describe_label("Multiline message body editor. Text input, Enter for a new line, arrows, Home, End, Backspace, and Delete are supported in the demo editor.")
                 v.scroll("compose-body-scroll", ui.Box { h: .Fill }) { mut v =>
                     if s.compose_body.is_empty() && s.compose_preedit.is_empty() {
@@ -4260,7 +4261,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .UndoBulk => { undo_bulk(mut s); rebuild_thread_vlist(mut s, true) }
         .RefreshMock => {
             let generation = begin_fixture_refresh(mut s)
-            cmds.after(std.time.millis(450), .FinishRefresh(generation))
+            cmds.after(std.time.millis(1200), .FinishRefresh(generation))
         }
         .CancelRefresh => cancel_fixture_refresh(mut s)
         .FinishRefresh(generation) => finish_fixture_refresh(mut s, generation)
