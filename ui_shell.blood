@@ -1101,8 +1101,8 @@ priv fn rail_button(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Pa
         font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD),
     })
     let caption = if glyph == "M" { "Mail" } else if glyph == "F" { "Folders" } else if glyph == "U" { "Unread" } else if glyph == "R" { "Sync" } else { "Settings" }
-    let caption_style = v.style(ui.Style { color: .Some(fg), font: ui.Font.sized(7.5, ui.FACE_MEDIUM) })
-    v.col(key, ui.Box { w: .Fixed { pt: 42.0 }, h: .Fixed { pt: 46.0 }, align: .Center, justify: .Center, gap: 1.0, style: st }) { mut v =>
+    let caption_style = v.style(ui.Style { color: .Some(fg), font: ui.Font.sized(9.0, ui.FACE_MEDIUM) })
+    v.col(key, ui.Box { w: .Fixed { pt: 54.0 }, h: .Fixed { pt: 48.0 }, align: .Center, justify: .Center, gap: 1.0, style: st }) { mut v =>
         v.on_click(move msg)
         v.describe_label(label)
         rail_icon(mut v, glyph, fg)
@@ -1115,7 +1115,7 @@ priv fn rail_button(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Pa
 /// modules are not shown as placeholder buttons.
 priv fn draw_navigation_rail(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let rail = v.style(ui.Style { bg: .Some(if p.dark { ui.Color.from_rgb(0x05070au32, 1.0) } else { ui.Color.from_rgb(0xe8edf2u32, 1.0) }), pad: ui.Insets.xy(6.0, 8.0) })
-    v.col("navigation-rail", ui.Box { w: .Fixed { pt: 52.0 }, h: .Fill, style: rail, gap: 4.0, align: .Center }) { mut v =>
+    v.col("navigation-rail", ui.Box { w: .Fixed { pt: 64.0 }, h: .Fill, style: rail, gap: 4.0, align: .Center }) { mut v =>
         rail_button(mut v, "rail-mail", "Mail inbox", "M", p, true, false, .ShowMailbox)
         rail_button(mut v, "rail-folders", if s.sidebar_collapsed { "Show folder pane" } else { "Hide folder pane" }, "F", p, !s.sidebar_collapsed, false, .ToggleSidebar)
         rail_button(mut v, "rail-unread", if s.unread_only { "Show all conversations" } else { "Filter unread conversations" }, "U", p, s.unread_only, false, .ToggleUnreadOnly)
@@ -1134,7 +1134,7 @@ priv fn folder_pane_width(window_width: f32) -> f32 {
 
 priv fn chrome_width(window_width: f32, folders_hidden: bool) -> f32 {
     if window_width < 640.0 { return 0.0 }
-    52.0 + (if folders_hidden { 0.0 } else { folder_pane_width(window_width) + 2.0 }) + 2.0
+    64.0 + (if folders_hidden { 0.0 } else { folder_pane_width(window_width) + 2.0 }) + 2.0
 }
 
 priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut v: ui.View<Msg>) {
