@@ -1,0 +1,5 @@
+Exploratory `--release --opt z --lto full` candidate:
+- binary size: 1,324,120 bytes versus 1,855,672 bytes for the kept `--release --opt 3 --lto thin` build
+- five paired samples only: RSS median 162384 KiB versus 163004 KiB (about 0.54 MiB lower)
+- window-visible proxy median was equal at 30 ms in that small exploratory sample
+Decision: not kept. The memory gain was small, the sample was only exploratory, and no evidence showed that size-optimized code preserved the 50k/100k search/scroll performance envelope. The project keeps the proven `-O3`/thin-LTO release configuration rather than trading large-corpus interaction performance for approximately half a MiB.

@@ -1,0 +1,14 @@
+file: /tmp/bloodmail-next-evidence/paired-final-n20.csv
+baseline
+  first_window_ms: median=27.500 mean=29.950 min=25.000 max=52.000
+  rss_kb: median=160152.000 mean=160137.400 min=159832.000 max=160544.000
+  pss_kb: median=103778.500 mean=103789.600 min=103562.000 max=104004.000
+  threads: median=36.000 mean=36.000 min=36.000 max=36.000
+  idle_cpu_percent: median=0.333 mean=0.233 min=0.000 max=0.667
+current
+  first_window_ms: median=26.500 mean=28.350 min=25.000 max=44.000
+  rss_kb: median=163036.000 mean=163046.000 min=162580.000 max=163528.000
+  pss_kb: median=106386.000 mean=106383.950 min=106087.000 max=106722.000
+  threads: median=36.000 mean=36.000 min=36.000 max=36.000
+  idle_cpu_percent: median=0.333 mean=0.300 min=0.000 max=0.667
+paired_first_window_delta_ms: median=-0.500 mean=-1.600 min=-25.000 max=13.000 positive=8 negative=10

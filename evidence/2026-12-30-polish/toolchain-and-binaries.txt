@@ -1,0 +1,10 @@
+current release binary:
+9dacb8b18da7f89c35a8ef7fe3f9bd304dd2d003661a704302a35ff4255a604f  /tmp/bloodmail-current-release
+baseline release binary:
+528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33  /tmp/bloodmail-baseline-release
+dev interactive binary:
+10a02d6994e4d88133787e1e3370f8f58c04336a6a5d99556fdfce2927855fb2  bloodmail
+blood:
+blood 0.0.26 (#9278c48e, store vintage #33f2e756)
+clang:
+Ubuntu clang version 19.1.7 (++20250114103320+cd708029e0b2-1~exp1~20250114103432.75)

@@ -1,0 +1,5 @@
+Exported attachment:
+-rw-r--r-- 1 ubuntu ubuntu 15 Dec 30 10:05 /tmp/bloodmail-final-matrix/exported-notes.txt
+baebb75e3b75608ff9c4483c5c93ae00b989a63378a9d0831fecc26f8c75f90e  /tmp/bloodmail-final-matrix/exported-notes.txt
+bytes hex: 6174746163686d656e7420626f6479
+bytes text: attachment body

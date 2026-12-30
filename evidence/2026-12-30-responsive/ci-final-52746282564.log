@@ -1,0 +1,1077 @@
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	﻿2026-12-30T12:05:17.7798405Z Current runner version: '2.338.2'
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7857899Z ##[group]Runner Image Provisioner
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7858946Z Hosted Compute Agent
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7859608Z Version: 20261111.635
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7860515Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7861363Z Build Date: 2026-11-11T01:49:01Z
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7862194Z Worker ID: {b908766f-7be1-4732-85a4-8d0613d7488e}
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7863057Z Region: eastus2
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7863720Z Cloud: Azure
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7864430Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7866749Z ##[group]Operating System
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7867806Z Ubuntu
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7868433Z 24.04.5
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7869001Z LTS
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7869683Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7870294Z ##[group]Runner Image
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7870998Z Image: ubuntu-24.04
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7871515Z Version: 20261129.29.1
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7872414Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7873872Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7874639Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7875676Z ##[group]GITHUB_TOKEN Permissions
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7878067Z Contents: read
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7878576Z Metadata: read
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7879033Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7880744Z Secret source: Actions
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7881482Z Cache mode: write
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.7882326Z Prepare workflow directory
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.8326218Z Prepare all required actions
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:17.8413692Z Getting action download info
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:18.1793159Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:18.3403161Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+Blood 0.0.26 check, lint, tests, benches, release build	Set up job	2026-12-30T12:05:18.5848824Z Complete job name: Blood 0.0.26 check, lint, tests, benches, release build
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	﻿2026-12-30T12:05:18.6749320Z ##[group]Run actions/checkout@v4
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6750470Z with:
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6751249Z   repository: yakushevhk/Mail
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6758832Z   token: ***
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6760060Z   ssh-strict: true
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6761113Z   ssh-user: git
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6762327Z   persist-credentials: true
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6763593Z   clean: true
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6764663Z   sparse-checkout-cone-mode: true
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6766039Z   fetch-depth: 1
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6767304Z   fetch-tags: false
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6768511Z   show-progress: true
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6769677Z   lfs: false
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6770726Z   submodules: false
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6771953Z   set-safe-directory: true
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6773256Z   allow-unsafe-pr-checkout: false
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6774870Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6776486Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6779350Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6782187Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6784781Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.6786606Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9182227Z Syncing repository: yakushevhk/Mail
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9185448Z ##[group]Getting Git version info
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9186744Z Working directory is '/home/runner/work/Mail/Mail'
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9189132Z [command]/usr/bin/git version
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9239182Z git version 2.56.1
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9259375Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9269475Z Temporarily overriding HOME='/home/runner/work/_temp/f47ac124-06e4-4ff1-88f8-849508cc6561' before making global git config changes
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9272177Z Adding repository directory to the temporary git global config as a safe directory
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9274392Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Mail/Mail
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9328948Z Deleting the contents of '/home/runner/work/Mail/Mail'
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9332381Z ##[group]Initializing the repository
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9336463Z [command]/usr/bin/git init /home/runner/work/Mail/Mail
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9436197Z hint: Using 'master' as the name for the initial branch. This default branch name
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9438435Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9440327Z hint: to use in all of your new repositories, which will suppress this warning,
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9441714Z hint: call:
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9442435Z hint:
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9443284Z hint: 	git config --global init.defaultBranch <name>
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9444268Z hint:
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9445284Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9446821Z hint: 'development'. The just-created branch can be renamed via this command:
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9448338Z hint:
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9449123Z hint: 	git branch -m <name>
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9449957Z hint:
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9451070Z hint: Disable this message with "git config set advice.defaultBranchName false"
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9458285Z Initialized empty Git repository in /home/runner/work/Mail/Mail/.git/
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9466777Z [command]/usr/bin/git remote add origin https://github.com/yakushevhk/Mail
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9546029Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9549136Z ##[group]Disabling automatic garbage collection
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9551270Z [command]/usr/bin/git config --local gc.auto 0
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9583818Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9585860Z ##[group]Setting up auth
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9590044Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9624317Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9946129Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:18.9979638Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:19.0173320Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:19.0201333Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:19.0372287Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:19.0405410Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:19.0406826Z ##[group]Fetching the repository
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:19.0416447Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +23701c0a4bb9ba7583f173b5ff0af4015775dd45:refs/remotes/pull/1/merge
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.3141892Z From https://github.com/yakushevhk/Mail
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.3143877Z  * [new ref]         23701c0a4bb9ba7583f173b5ff0af4015775dd45 -> pull/1/merge
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.3146676Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.3148044Z ##[group]Determining the checkout info
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.3148981Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.3153959Z [command]/usr/bin/git sparse-checkout disable
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.3226201Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.3255622Z ##[group]Checking out the ref
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.3259582Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1/merge
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4782099Z Note: switching to 'refs/remotes/pull/1/merge'.
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4782633Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4782918Z You are in 'detached HEAD' state. You can look around, make experimental
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4783515Z changes and commit them, and you can discard any commits you make in this
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4784517Z state without impacting any branches by switching back to a branch.
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4784843Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4785170Z If you want to create a new branch to retain commits you create, you may
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4785736Z do so (now or later) by using -c with the switch command. Example:
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4785996Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4786237Z   git switch -c <new-branch-name>
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4786489Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4786662Z Or undo this operation with:
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4787137Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4787296Z   git switch -
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4787597Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4787908Z Turn off this advice by setting config variable advice.detachedHead to false
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4788259Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4788679Z HEAD is now at 23701c0 Merge 7d2efe64c2ad63b9b29e88157c55a7cfc76c6a40 into a6a283bea48be6b8a947b79ef54ae2bbae406e92
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4804830Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4839547Z [command]/usr/bin/git log -1 --format=%H
+Blood 0.0.26 check, lint, tests, benches, release build	Check out source	2026-12-30T12:05:20.4861190Z 23701c0a4bb9ba7583f173b5ff0af4015775dd45
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	﻿2026-12-30T12:05:20.5086835Z ##[group]Run set -euxo pipefail
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5087629Z [36;1mset -euxo pipefail[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5088379Z [36;1msudo apt-get update[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5088854Z [36;1msudo apt-get install -y --no-install-recommends \[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5089361Z [36;1m  ca-certificates curl unzip \[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5089865Z [36;1m  libwayland-dev libxcb1-dev libxcb-randr0-dev libxkbcommon-dev \[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5090457Z [36;1m  libfreetype-dev libharfbuzz-dev libfontconfig-dev libdbus-1-dev \[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5091066Z [36;1m  mesa-vulkan-drivers[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5125064Z shell: /usr/bin/bash -e {0}
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5125645Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5126234Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5127386Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5128197Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5129074Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5129641Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5198845Z + sudo apt-get update
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.5789862Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.6060841Z Get:6 https://packages.microsoft.com/ubuntu/24.04/prod noble InRelease [3600 B]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.6167441Z Hit:2 http://azure.archive.ubuntu.com/ubuntu noble InRelease
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.6185239Z Get:3 http://azure.archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.6238237Z Get:4 http://azure.archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.6253118Z Get:5 http://azure.archive.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.6727312Z Get:7 https://packages.microsoft.com/ubuntu/24.04/prod noble/main amd64 Packages [1026 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.6909830Z Get:8 https://packages.microsoft.com/ubuntu/24.04/prod noble/main armhf Packages [12.7 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.7149228Z Get:9 https://packages.microsoft.com/ubuntu/24.04/prod noble/main arm64 Packages [948 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.7669382Z Get:10 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1597 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.7740998Z Get:11 http://azure.archive.ubuntu.com/ubuntu noble-updates/main Translation-en [336 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.7760016Z Get:12 http://azure.archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [1761 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.7833706Z Get:13 http://azure.archive.ubuntu.com/ubuntu noble-updates/universe Translation-en [365 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.7853498Z Get:14 http://azure.archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2153 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.7940618Z Get:15 http://azure.archive.ubuntu.com/ubuntu noble-updates/restricted Translation-en [488 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.7964868Z Get:16 http://azure.archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [50.9 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.7972578Z Get:17 http://azure.archive.ubuntu.com/ubuntu noble-updates/multiverse Translation-en [15.2 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.8024764Z Get:18 http://azure.archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [64.9 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.8038607Z Get:19 http://azure.archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [34.8 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.8832529Z Get:20 http://azure.archive.ubuntu.com/ubuntu noble-security/main amd64 Packages [1319 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.8884983Z Get:21 http://azure.archive.ubuntu.com/ubuntu noble-security/main Translation-en [262 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.8899176Z Get:22 http://azure.archive.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1297 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.8947392Z Get:23 http://azure.archive.ubuntu.com/ubuntu noble-security/universe Translation-en [276 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.8962824Z Get:24 http://azure.archive.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [1983 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.9036467Z Get:25 http://azure.archive.ubuntu.com/ubuntu noble-security/restricted Translation-en [453 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.9056412Z Get:26 http://azure.archive.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [54.3 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:20.9065447Z Get:27 http://azure.archive.ubuntu.com/ubuntu noble-security/multiverse Translation-en [13.5 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:25.3334140Z Fetched 14.9 MB in 1s (10.9 MB/s)
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:26.6968428Z Reading package lists...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:26.7103327Z + sudo apt-get install -y --no-install-recommends ca-certificates curl unzip libwayland-dev libxcb1-dev libxcb-randr0-dev libxkbcommon-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev libdbus-1-dev mesa-vulkan-drivers
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:26.7276614Z Reading package lists...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:26.9876863Z Building dependency tree...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:26.9882528Z Reading state information...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1319119Z unzip is already the newest version (6.0-28ubuntu4.1).
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1320105Z The following additional packages will be installed:
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1321156Z   bsdextrautils bsdutils dbus dbus-bin dbus-daemon dbus-session-bus-common
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1322109Z   dbus-system-bus-common dbus-user-session eject fdisk gir1.2-freedesktop
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1322975Z   gir1.2-freedesktop-dev gir1.2-glib-2.0-dev gir1.2-harfbuzz-0.0 libblkid-dev
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1324003Z   libblkid1 libbrotli-dev libbz2-dev libcurl3t64-gnutls libcurl4t64
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1326342Z   libdbus-1-3 libfdisk1 libgirepository-2.0-0 libglib2.0-dev
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1327423Z   libglib2.0-dev-bin libgraphite2-dev libharfbuzz-cairo0 libharfbuzz-gobject0
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1328415Z   libharfbuzz-icu0 libharfbuzz-subset0 libharfbuzz0b libmount-dev libmount1
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1329286Z   libpng-dev libpthread-stubs0-dev libselinux1-dev libsepol-dev libsmartcols1
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1330282Z   libuuid1 libwayland-bin libwayland-server0 libxau-dev libxcb-render0-dev
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1331132Z   libxdmcp-dev mount util-linux uuid-dev uuid-runtime x11proto-dev
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1331842Z   xorg-sgml-doctools
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1332970Z Suggested packages:
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1333486Z   freetype2-doc libglib2.0-doc libgdk-pixbuf2.0-bin libxml2-utils
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1334342Z   libgraphite2-utils libwayland-doc libxcb-doc nfs-common util-linux-extra
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1334963Z   util-linux-locales
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1335388Z Recommended packages:
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1335889Z   bzip2-doc libpng-tools
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1649062Z The following NEW packages will be installed:
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1650096Z   gir1.2-freedesktop gir1.2-freedesktop-dev gir1.2-glib-2.0-dev
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1652804Z   gir1.2-harfbuzz-0.0 libblkid-dev libbrotli-dev libbz2-dev libdbus-1-dev
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1658421Z   libfontconfig-dev libfreetype-dev libgirepository-2.0-0 libglib2.0-dev
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1659510Z   libglib2.0-dev-bin libgraphite2-dev libharfbuzz-cairo0 libharfbuzz-dev
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1660893Z   libharfbuzz-gobject0 libharfbuzz-icu0 libharfbuzz-subset0 libmount-dev
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1661960Z   libpng-dev libpthread-stubs0-dev libselinux1-dev libsepol-dev libwayland-bin
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1662955Z   libwayland-dev libwayland-server0 libxau-dev libxcb-randr0-dev
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1663871Z   libxcb-render0-dev libxcb1-dev libxdmcp-dev libxkbcommon-dev
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1664745Z   mesa-vulkan-drivers uuid-dev x11proto-dev xorg-sgml-doctools
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1665538Z The following packages will be upgraded:
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1666448Z   bsdextrautils bsdutils ca-certificates curl dbus dbus-bin dbus-daemon
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1667685Z   dbus-session-bus-common dbus-system-bus-common dbus-user-session eject fdisk
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1669417Z   libblkid1 libcurl3t64-gnutls libcurl4t64 libdbus-1-3 libfdisk1 libharfbuzz0b
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1670434Z   libmount1 libsmartcols1 libuuid1 mount util-linux uuid-runtime
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1828392Z 24 upgraded, 37 newly installed, 0 to remove and 233 not upgraded.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1829175Z Need to get 28.7 MB of archives.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1830040Z After this operation, 140 MB of additional disk space will be used.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.1830833Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.2059479Z Get:2 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 bsdutils amd64 1:2.39.3-9ubuntu6.7 [96.8 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.2163228Z Get:3 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 util-linux amd64 2.39.3-9ubuntu6.7 [1128 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.2846685Z Get:4 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 mount amd64 2.39.3-9ubuntu6.7 [118 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.2900496Z Get:5 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libsmartcols1 amd64 2.39.3-9ubuntu6.7 [66.5 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.2936650Z Get:6 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libuuid1 amd64 2.39.3-9ubuntu6.7 [36.7 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.2964618Z Get:7 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 uuid-runtime amd64 2.39.3-9ubuntu6.7 [33.1 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.2985035Z Get:8 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libblkid1 amd64 2.39.3-9ubuntu6.7 [125 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3034641Z Get:9 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libmount1 amd64 2.39.3-9ubuntu6.7 [134 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3087984Z Get:10 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 ca-certificates all 20261130ubuntu0.24.04.1 [131 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3151646Z Get:11 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-system-bus-common all 1.14.10-4ubuntu4.2 [82.4 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3191440Z Get:12 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-session-bus-common all 1.14.10-4ubuntu4.2 [81.2 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3236280Z Get:13 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-user-session amd64 1.14.10-4ubuntu4.2 [9968 B]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3248891Z Get:14 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-daemon amd64 1.14.10-4ubuntu4.2 [118 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3296274Z Get:15 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-bin amd64 1.14.10-4ubuntu4.2 [39.3 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3319534Z Get:16 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus amd64 1.14.10-4ubuntu4.2 [24.3 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3336760Z Get:17 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libdbus-1-3 amd64 1.14.10-4ubuntu4.2 [211 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3420701Z Get:18 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 eject amd64 2.39.3-9ubuntu6.7 [26.3 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3437954Z Get:19 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libfdisk1 amd64 2.39.3-9ubuntu6.7 [146 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3919578Z Get:20 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 bsdextrautils amd64 2.39.3-9ubuntu6.7 [73.7 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.3958757Z Get:21 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 curl amd64 8.5.0-2ubuntu10.18 [226 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.4087087Z Get:22 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libcurl4t64 amd64 8.5.0-2ubuntu10.18 [345 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.4219100Z Get:23 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 fdisk amd64 2.39.3-9ubuntu6.7 [121 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.4278812Z Get:24 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 gir1.2-freedesktop amd64 1.80.1-1 [49.7 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.4308155Z Get:25 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 gir1.2-glib-2.0-dev amd64 2.80.0-6ubuntu3.10 [848 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.4651005Z Get:26 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 gir1.2-freedesktop-dev amd64 1.80.1-1 [28.8 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.4668566Z Get:27 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libharfbuzz0b amd64 8.3.0-2ubuntu0.1 [469 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.4890769Z Get:28 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libharfbuzz-gobject0 amd64 8.3.0-2ubuntu0.1 [34.3 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.4920106Z Get:29 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 gir1.2-harfbuzz-0.0 amd64 8.3.0-2ubuntu0.1 [44.5 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.4950556Z Get:30 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libbrotli-dev amd64 1.1.0-2ubuntu0.1 [353 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.5136864Z Get:31 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libbz2-dev amd64 1.0.8-5.1ubuntu0.1 [33.6 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.5161195Z Get:32 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libcurl3t64-gnutls amd64 8.5.0-2ubuntu10.18 [337 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.5332762Z Get:33 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libdbus-1-dev amd64 1.14.10-4ubuntu4.2 [190 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.5435925Z Get:34 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libpng-dev amd64 1.6.43-5ubuntu0.7 [265 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.5566210Z Get:35 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libfreetype-dev amd64 2.13.2+dfsg-1ubuntu0.2 [574 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.5829532Z Get:36 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 uuid-dev amd64 2.39.3-9ubuntu6.7 [33.5 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.5860603Z Get:37 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libfontconfig-dev amd64 2.15.0-1.1ubuntu2 [161 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.5960498Z Get:38 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libgirepository-2.0-0 amd64 2.80.0-6ubuntu3.10 [73.5 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.6484538Z Get:39 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libglib2.0-dev-bin amd64 2.80.0-6ubuntu3.10 [138 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.6579102Z Get:40 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libblkid-dev amd64 2.39.3-9ubuntu6.7 [205 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.6689578Z Get:41 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libsepol-dev amd64 3.5-2build1 [384 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.6862067Z Get:42 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libselinux1-dev amd64 3.5-2ubuntu2.1 [164 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.6956194Z Get:43 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libmount-dev amd64 2.39.3-9ubuntu6.7 [14.9 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.6971759Z Get:44 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libglib2.0-dev amd64 2.80.0-6ubuntu3.10 [1861 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.7821295Z Get:45 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libgraphite2-dev amd64 1.3.14-2ubuntu0.24.04.1 [14.7 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.7833874Z Get:46 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libharfbuzz-cairo0 amd64 8.3.0-2ubuntu0.1 [26.2 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.7849931Z Get:47 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libharfbuzz-icu0 amd64 8.3.0-2ubuntu0.1 [13.3 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.7863673Z Get:48 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libharfbuzz-subset0 amd64 8.3.0-2ubuntu0.1 [449 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.8079796Z Get:49 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libharfbuzz-dev amd64 8.3.0-2ubuntu0.1 [142 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.8156742Z Get:50 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libpthread-stubs0-dev amd64 0.4-1build3 [4746 B]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.8169295Z Get:51 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libwayland-server0 amd64 1.22.0-2.1build1 [33.9 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.8188808Z Get:52 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 xorg-sgml-doctools all 1:1.11-1.1 [10.9 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.8202976Z Get:53 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 x11proto-dev all 2023.2-1 [602 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.8482181Z Get:54 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libxau-dev amd64 1:1.0.9-1build6 [9570 B]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.8497902Z Get:55 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libxdmcp-dev amd64 1:1.1.3-0ubuntu6 [26.5 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.8521692Z Get:56 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libxcb1-dev amd64 1.15-1ubuntu2 [85.8 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.9000653Z Get:57 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libxcb-render0-dev amd64 1.15-1ubuntu2 [19.6 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.9019470Z Get:58 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libxcb-randr0-dev amd64 1.15-1ubuntu2 [21.7 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.9041707Z Get:59 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libxkbcommon-dev amd64 1.6.0-1build1 [56.3 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:27.9088737Z Get:60 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 mesa-vulkan-drivers amd64 25.2.8-0ubuntu0.24.04.5 [17.5 MB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.1220139Z Get:61 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libwayland-bin amd64 1.22.0-2.1build1 [20.6 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.1249271Z Get:62 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libwayland-dev amd64 1.22.0-2.1build1 [71.3 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.4292330Z Preconfiguring packages ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.7600189Z Fetched 28.7 MB in 2s (14.7 MB/s)
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.7973822Z (Reading database ... 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.7974428Z (Reading database ... 5%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.7974783Z (Reading database ... 10%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.7975356Z (Reading database ... 15%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.7975827Z (Reading database ... 20%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.7976439Z (Reading database ... 25%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.7976831Z (Reading database ... 30%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.7977314Z (Reading database ... 35%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.7977624Z (Reading database ... 40%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.7977958Z (Reading database ... 45%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.7978326Z (Reading database ... 50%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.8035872Z (Reading database ... 55%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:29.9673087Z (Reading database ... 60%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:30.0684050Z (Reading database ... 65%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:30.2267490Z (Reading database ... 70%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:30.4743573Z (Reading database ... 75%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:30.6181484Z (Reading database ... 80%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:30.7836035Z (Reading database ... 85%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:30.9672333Z (Reading database ... 90%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.1345273Z (Reading database ... 95%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.1346018Z (Reading database ... 100%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.1346657Z (Reading database ... 217194 files and directories currently installed.)
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.1385908Z Preparing to unpack .../bsdutils_1%3a2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.1511797Z Unpacking bsdutils (1:2.39.3-9ubuntu6.7) over (1:2.39.3-9ubuntu6.6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2085033Z Setting up bsdutils (1:2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2424468Z (Reading database ... 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2425275Z (Reading database ... 5%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2426002Z (Reading database ... 10%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2426731Z (Reading database ... 15%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2427617Z (Reading database ... 20%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2428329Z (Reading database ... 25%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2428981Z (Reading database ... 30%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2429505Z (Reading database ... 35%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2430453Z (Reading database ... 40%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2431262Z (Reading database ... 45%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2431804Z (Reading database ... 50%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2442482Z (Reading database ... 55%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2469340Z (Reading database ... 60%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2490705Z (Reading database ... 65%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2513101Z (Reading database ... 70%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2527241Z (Reading database ... 75%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2649257Z (Reading database ... 80%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2769254Z (Reading database ... 85%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.2837622Z (Reading database ... 90%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.3054083Z (Reading database ... 95%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.3054655Z (Reading database ... 100%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.3055311Z (Reading database ... 217194 files and directories currently installed.)
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.3088133Z Preparing to unpack .../util-linux_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.3245451Z Unpacking util-linux (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:31.4970363Z Setting up util-linux (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0001647Z fstrim.service is a disabled or a static unit not running, not starting it.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0323309Z (Reading database ... 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0323957Z (Reading database ... 5%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0324705Z (Reading database ... 10%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0325290Z (Reading database ... 15%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0325896Z (Reading database ... 20%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0326424Z (Reading database ... 25%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0327106Z (Reading database ... 30%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0327713Z (Reading database ... 35%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0328229Z (Reading database ... 40%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0328716Z (Reading database ... 45%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0329347Z (Reading database ... 50%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0335251Z (Reading database ... 55%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0359497Z (Reading database ... 60%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0379645Z (Reading database ... 65%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0399886Z (Reading database ... 70%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0412023Z (Reading database ... 75%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0536755Z (Reading database ... 80%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0655623Z (Reading database ... 85%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0725778Z (Reading database ... 90%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0943383Z (Reading database ... 95%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0944028Z (Reading database ... 100%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0944748Z (Reading database ... 217194 files and directories currently installed.)
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.0978951Z Preparing to unpack .../mount_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.1009054Z Unpacking mount (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.1420140Z Preparing to unpack .../libsmartcols1_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.1464813Z Unpacking libsmartcols1:amd64 (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.1915236Z Setting up libsmartcols1:amd64 (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2242320Z (Reading database ... 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2242784Z (Reading database ... 5%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2243188Z (Reading database ... 10%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2243636Z (Reading database ... 15%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2243952Z (Reading database ... 20%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2244270Z (Reading database ... 25%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2244546Z (Reading database ... 30%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2244823Z (Reading database ... 35%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2245138Z (Reading database ... 40%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2245455Z (Reading database ... 45%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2245748Z (Reading database ... 50%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2252619Z (Reading database ... 55%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2278947Z (Reading database ... 60%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2300223Z (Reading database ... 65%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2322385Z (Reading database ... 70%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2335746Z (Reading database ... 75%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2466299Z (Reading database ... 80%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2590833Z (Reading database ... 85%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2667327Z (Reading database ... 90%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2896393Z (Reading database ... 95%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2896746Z (Reading database ... 100%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2931521Z (Reading database ... 217194 files and directories currently installed.)
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.2932365Z Preparing to unpack .../libuuid1_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3165957Z Unpacking libuuid1:amd64 (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3545152Z Setting up libuuid1:amd64 (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3856122Z (Reading database ... 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3856860Z (Reading database ... 5%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3857670Z (Reading database ... 10%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3858224Z (Reading database ... 15%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3858757Z (Reading database ... 20%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3859320Z (Reading database ... 25%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3859875Z (Reading database ... 30%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3860439Z (Reading database ... 35%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3861018Z (Reading database ... 40%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3861607Z (Reading database ... 45%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3862186Z (Reading database ... 50%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3867279Z (Reading database ... 55%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3891557Z (Reading database ... 60%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3911224Z (Reading database ... 65%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3931718Z (Reading database ... 70%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.3943741Z (Reading database ... 75%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.4063096Z (Reading database ... 80%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.4182497Z (Reading database ... 85%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.4247723Z (Reading database ... 90%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.4459411Z (Reading database ... 95%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.4459821Z (Reading database ... 100%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.4460231Z (Reading database ... 217194 files and directories currently installed.)
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.4492676Z Preparing to unpack .../uuid-runtime_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.4608160Z Unpacking uuid-runtime (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.4952778Z Preparing to unpack .../libblkid1_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.4984702Z Unpacking libblkid1:amd64 (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5362025Z Setting up libblkid1:amd64 (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5850347Z (Reading database ... 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5851171Z (Reading database ... 5%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5851975Z (Reading database ... 10%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5855072Z (Reading database ... 15%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5855791Z (Reading database ... 20%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5856466Z (Reading database ... 25%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5857241Z (Reading database ... 30%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5857947Z (Reading database ... 35%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5858548Z (Reading database ... 40%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5859163Z (Reading database ... 45%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5859748Z (Reading database ... 50%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5862490Z (Reading database ... 55%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5886282Z (Reading database ... 60%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5905563Z (Reading database ... 65%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5925484Z (Reading database ... 70%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.5937695Z (Reading database ... 75%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.6055542Z (Reading database ... 80%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.6169811Z (Reading database ... 85%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.6233004Z (Reading database ... 90%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.6442213Z (Reading database ... 95%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.6442702Z (Reading database ... 100%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.6443246Z (Reading database ... 217194 files and directories currently installed.)
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.6475658Z Preparing to unpack .../libmount1_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.6545125Z Unpacking libmount1:amd64 (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.6919769Z Setting up libmount1:amd64 (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7282382Z (Reading database ... 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7283113Z (Reading database ... 5%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7283852Z (Reading database ... 10%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7284405Z (Reading database ... 15%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7285013Z (Reading database ... 20%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7285607Z (Reading database ... 25%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7286195Z (Reading database ... 30%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7286752Z (Reading database ... 35%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7287400Z (Reading database ... 40%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7288317Z (Reading database ... 45%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7288959Z (Reading database ... 50%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7301077Z (Reading database ... 55%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7323743Z (Reading database ... 60%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7341377Z (Reading database ... 65%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7359657Z (Reading database ... 70%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7370399Z (Reading database ... 75%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7477975Z (Reading database ... 80%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7581938Z (Reading database ... 85%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7640722Z (Reading database ... 90%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7824838Z (Reading database ... 95%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7825885Z (Reading database ... 100%
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7826834Z (Reading database ... 217194 files and directories currently installed.)
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7857387Z Preparing to unpack .../00-ca-certificates_20261130ubuntu0.24.04.1_all.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.7954919Z Unpacking ca-certificates (20261130ubuntu0.24.04.1) over (20260816ubuntu0.24.04.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.8609284Z Preparing to unpack .../01-dbus-system-bus-common_1.14.10-4ubuntu4.2_all.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.8636123Z Unpacking dbus-system-bus-common (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.8947434Z Preparing to unpack .../02-dbus-session-bus-common_1.14.10-4ubuntu4.2_all.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.8974642Z Unpacking dbus-session-bus-common (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.9321890Z Preparing to unpack .../03-dbus-user-session_1.14.10-4ubuntu4.2_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.9348882Z Unpacking dbus-user-session (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.9640469Z Preparing to unpack .../04-dbus-daemon_1.14.10-4ubuntu4.2_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.9666609Z Unpacking dbus-daemon (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:32.9973946Z Preparing to unpack .../05-dbus-bin_1.14.10-4ubuntu4.2_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.0000922Z Unpacking dbus-bin (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.0463219Z Preparing to unpack .../06-dbus_1.14.10-4ubuntu4.2_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.0532352Z Unpacking dbus (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.0880911Z Preparing to unpack .../07-libdbus-1-3_1.14.10-4ubuntu4.2_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.0914652Z Unpacking libdbus-1-3:amd64 (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.1225299Z Preparing to unpack .../08-eject_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.1250661Z Unpacking eject (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.1630327Z Preparing to unpack .../09-libfdisk1_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.1663307Z Unpacking libfdisk1:amd64 (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.1972606Z Preparing to unpack .../10-bsdextrautils_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.2022269Z Unpacking bsdextrautils (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.2364310Z Preparing to unpack .../11-curl_8.5.0-2ubuntu10.18_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.2392554Z Unpacking curl (8.5.0-2ubuntu10.18) over (8.5.0-2ubuntu10.16) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.2938699Z Preparing to unpack .../12-libcurl4t64_8.5.0-2ubuntu10.18_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.2970641Z Unpacking libcurl4t64:amd64 (8.5.0-2ubuntu10.18) over (8.5.0-2ubuntu10.16) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.3305172Z Preparing to unpack .../13-fdisk_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.3332948Z Unpacking fdisk (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.3643033Z Selecting previously unselected package gir1.2-freedesktop:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.3741820Z Preparing to unpack .../14-gir1.2-freedesktop_1.80.1-1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.3753464Z Unpacking gir1.2-freedesktop:amd64 (1.80.1-1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.3913812Z Selecting previously unselected package gir1.2-glib-2.0-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.4007552Z Preparing to unpack .../15-gir1.2-glib-2.0-dev_2.80.0-6ubuntu3.10_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.4019713Z Unpacking gir1.2-glib-2.0-dev:amd64 (2.80.0-6ubuntu3.10) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.5055726Z Selecting previously unselected package gir1.2-freedesktop-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.5150794Z Preparing to unpack .../16-gir1.2-freedesktop-dev_1.80.1-1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.5162460Z Unpacking gir1.2-freedesktop-dev:amd64 (1.80.1-1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.5439688Z Preparing to unpack .../17-libharfbuzz0b_8.3.0-2ubuntu0.1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.5486491Z Unpacking libharfbuzz0b:amd64 (8.3.0-2ubuntu0.1) over (8.3.0-2build2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.5770722Z Selecting previously unselected package libharfbuzz-gobject0:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.5866805Z Preparing to unpack .../18-libharfbuzz-gobject0_8.3.0-2ubuntu0.1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.5882134Z Unpacking libharfbuzz-gobject0:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.6044892Z Selecting previously unselected package gir1.2-harfbuzz-0.0:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.6144292Z Preparing to unpack .../19-gir1.2-harfbuzz-0.0_8.3.0-2ubuntu0.1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.6155656Z Unpacking gir1.2-harfbuzz-0.0:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.6320295Z Selecting previously unselected package libbrotli-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.6418672Z Preparing to unpack .../20-libbrotli-dev_1.1.0-2ubuntu0.1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.6429741Z Unpacking libbrotli-dev:amd64 (1.1.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.6656523Z Selecting previously unselected package libbz2-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.6755351Z Preparing to unpack .../21-libbz2-dev_1.0.8-5.1ubuntu0.1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.6764412Z Unpacking libbz2-dev:amd64 (1.0.8-5.1ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.7034019Z Preparing to unpack .../22-libcurl3t64-gnutls_8.5.0-2ubuntu10.18_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.7110079Z Unpacking libcurl3t64-gnutls:amd64 (8.5.0-2ubuntu10.18) over (8.5.0-2ubuntu10.16) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.7374283Z Selecting previously unselected package libdbus-1-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.7473747Z Preparing to unpack .../23-libdbus-1-dev_1.14.10-4ubuntu4.2_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.7484108Z Unpacking libdbus-1-dev:amd64 (1.14.10-4ubuntu4.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.7766213Z Selecting previously unselected package libpng-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.7861395Z Preparing to unpack .../24-libpng-dev_1.6.43-5ubuntu0.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.7870846Z Unpacking libpng-dev:amd64 (1.6.43-5ubuntu0.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.8119908Z Selecting previously unselected package libfreetype-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.8217884Z Preparing to unpack .../25-libfreetype-dev_2.13.2+dfsg-1ubuntu0.2_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.8228901Z Unpacking libfreetype-dev:amd64 (2.13.2+dfsg-1ubuntu0.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.8667716Z Selecting previously unselected package uuid-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.8767760Z Preparing to unpack .../26-uuid-dev_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.8779491Z Unpacking uuid-dev:amd64 (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.8958934Z Selecting previously unselected package libfontconfig-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.9055068Z Preparing to unpack .../27-libfontconfig-dev_2.15.0-1.1ubuntu2_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.9069733Z Unpacking libfontconfig-dev:amd64 (2.15.0-1.1ubuntu2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.9286358Z Selecting previously unselected package libgirepository-2.0-0:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.9383120Z Preparing to unpack .../28-libgirepository-2.0-0_2.80.0-6ubuntu3.10_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.9393744Z Unpacking libgirepository-2.0-0:amd64 (2.80.0-6ubuntu3.10) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.9567774Z Selecting previously unselected package libglib2.0-dev-bin.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.9669877Z Preparing to unpack .../29-libglib2.0-dev-bin_2.80.0-6ubuntu3.10_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.9683143Z Unpacking libglib2.0-dev-bin (2.80.0-6ubuntu3.10) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:33.9948386Z Selecting previously unselected package libblkid-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.0047389Z Preparing to unpack .../30-libblkid-dev_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.0061953Z Unpacking libblkid-dev:amd64 (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.0291635Z Selecting previously unselected package libsepol-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.0394046Z Preparing to unpack .../31-libsepol-dev_3.5-2build1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.0405258Z Unpacking libsepol-dev:amd64 (3.5-2build1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.0706740Z Selecting previously unselected package libselinux1-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.0810898Z Preparing to unpack .../32-libselinux1-dev_3.5-2ubuntu2.1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.0821702Z Unpacking libselinux1-dev:amd64 (3.5-2ubuntu2.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.1134906Z Selecting previously unselected package libmount-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.1237243Z Preparing to unpack .../33-libmount-dev_2.39.3-9ubuntu6.7_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.1256832Z Unpacking libmount-dev:amd64 (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.1416273Z Selecting previously unselected package libglib2.0-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.1515731Z Preparing to unpack .../34-libglib2.0-dev_2.80.0-6ubuntu3.10_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.1525934Z Unpacking libglib2.0-dev:amd64 (2.80.0-6ubuntu3.10) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.2887365Z Selecting previously unselected package libgraphite2-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.2992431Z Preparing to unpack .../35-libgraphite2-dev_1.3.14-2ubuntu0.24.04.1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.3003578Z Unpacking libgraphite2-dev:amd64 (1.3.14-2ubuntu0.24.04.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.3177239Z Selecting previously unselected package libharfbuzz-cairo0:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.3272403Z Preparing to unpack .../36-libharfbuzz-cairo0_8.3.0-2ubuntu0.1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.3286073Z Unpacking libharfbuzz-cairo0:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.3455086Z Selecting previously unselected package libharfbuzz-icu0:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.3555191Z Preparing to unpack .../37-libharfbuzz-icu0_8.3.0-2ubuntu0.1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.3566644Z Unpacking libharfbuzz-icu0:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.3741669Z Selecting previously unselected package libharfbuzz-subset0:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.3840868Z Preparing to unpack .../38-libharfbuzz-subset0_8.3.0-2ubuntu0.1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.3852178Z Unpacking libharfbuzz-subset0:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.4292526Z Selecting previously unselected package libharfbuzz-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.4387762Z Preparing to unpack .../39-libharfbuzz-dev_8.3.0-2ubuntu0.1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.4402879Z Unpacking libharfbuzz-dev:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.4748015Z Selecting previously unselected package libpthread-stubs0-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.4844285Z Preparing to unpack .../40-libpthread-stubs0-dev_0.4-1build3_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.4854397Z Unpacking libpthread-stubs0-dev:amd64 (0.4-1build3) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.5022265Z Selecting previously unselected package libwayland-server0:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.5122954Z Preparing to unpack .../41-libwayland-server0_1.22.0-2.1build1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.5151310Z Unpacking libwayland-server0:amd64 (1.22.0-2.1build1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.5353645Z Selecting previously unselected package xorg-sgml-doctools.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.5455711Z Preparing to unpack .../42-xorg-sgml-doctools_1%3a1.11-1.1_all.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.5467394Z Unpacking xorg-sgml-doctools (1:1.11-1.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.5729043Z Selecting previously unselected package x11proto-dev.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.5824664Z Preparing to unpack .../43-x11proto-dev_2023.2-1_all.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.5836038Z Unpacking x11proto-dev (2023.2-1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.6434982Z Selecting previously unselected package libxau-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.6538621Z Preparing to unpack .../44-libxau-dev_1%3a1.0.9-1build6_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.6554433Z Unpacking libxau-dev:amd64 (1:1.0.9-1build6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.6776681Z Selecting previously unselected package libxdmcp-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.6871251Z Preparing to unpack .../45-libxdmcp-dev_1%3a1.1.3-0ubuntu6_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.6881521Z Unpacking libxdmcp-dev:amd64 (1:1.1.3-0ubuntu6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.7049266Z Selecting previously unselected package libxcb1-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.7154326Z Preparing to unpack .../46-libxcb1-dev_1.15-1ubuntu2_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.7277667Z Unpacking libxcb1-dev:amd64 (1.15-1ubuntu2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.7466004Z Selecting previously unselected package libxcb-render0-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.7562524Z Preparing to unpack .../47-libxcb-render0-dev_1.15-1ubuntu2_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.7571670Z Unpacking libxcb-render0-dev:amd64 (1.15-1ubuntu2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.7777821Z Selecting previously unselected package libxcb-randr0-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.7874617Z Preparing to unpack .../48-libxcb-randr0-dev_1.15-1ubuntu2_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.7895229Z Unpacking libxcb-randr0-dev:amd64 (1.15-1ubuntu2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.8063735Z Selecting previously unselected package libxkbcommon-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.8162889Z Preparing to unpack .../49-libxkbcommon-dev_1.6.0-1build1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.8173206Z Unpacking libxkbcommon-dev:amd64 (1.6.0-1build1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.8344327Z Selecting previously unselected package mesa-vulkan-drivers:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.8445773Z Preparing to unpack .../50-mesa-vulkan-drivers_25.2.8-0ubuntu0.24.04.5_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:34.8458082Z Unpacking mesa-vulkan-drivers:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.4112118Z Selecting previously unselected package libwayland-bin.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.4229838Z Preparing to unpack .../51-libwayland-bin_1.22.0-2.1build1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.4241481Z Unpacking libwayland-bin (1.22.0-2.1build1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.4406479Z Selecting previously unselected package libwayland-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.4526537Z Preparing to unpack .../52-libwayland-dev_1.22.0-2.1build1_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.4538586Z Unpacking libwayland-dev:amd64 (1.22.0-2.1build1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.5384618Z Setting up libglib2.0-dev-bin (2.80.0-6ubuntu3.10) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.6883745Z Setting up mesa-vulkan-drivers:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.6906033Z Setting up libwayland-server0:amd64 (1.22.0-2.1build1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.6925289Z Setting up gir1.2-freedesktop:amd64 (1.80.1-1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.6944614Z Setting up bsdextrautils (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.6992747Z Setting up libcurl4t64:amd64 (8.5.0-2ubuntu10.18) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.7011803Z Setting up libgirepository-2.0-0:amd64 (2.80.0-6ubuntu3.10) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.7029489Z Setting up libxkbcommon-dev:amd64 (1.6.0-1build1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.7046491Z Setting up libpng-dev:amd64 (1.6.43-5ubuntu0.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.7073882Z Setting up libcurl3t64-gnutls:amd64 (8.5.0-2ubuntu10.18) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.7096730Z Setting up libpthread-stubs0-dev:amd64 (0.4-1build3) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.7124740Z Setting up eject (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:35.7141997Z Setting up ca-certificates (20261130ubuntu0.24.04.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:36.8574495Z Updating certificates in /etc/ssl/certs...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.3430178Z rehash: warning: skipping ca-certificates.crt,it does not contain exactly one certificate or CRL
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.3473293Z 0 added, 8 removed; done.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.3474038Z Running hooks in /etc/ca-certificates/update.d...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.4129208Z /etc/ssl/certs/adoptium/cacerts successfully populated.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.4130484Z done.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.4477674Z Setting up libwayland-bin (1.22.0-2.1build1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.4497398Z Setting up libgraphite2-dev:amd64 (1.3.14-2ubuntu0.24.04.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.4519082Z Setting up uuid-dev:amd64 (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.4539607Z Setting up libdbus-1-3:amd64 (1.14.10-4ubuntu4.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.4635426Z Setting up libsepol-dev:amd64 (3.5-2build1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.4652941Z Setting up libfdisk1:amd64 (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.4675645Z Setting up mount (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.4715780Z Setting up gir1.2-glib-2.0-dev:amd64 (2.80.0-6ubuntu3.10) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:37.4734548Z Setting up uuid-runtime (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0149957Z uuidd.service is a disabled or a static unit not running, not starting it.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0268218Z Setting up dbus-session-bus-common (1.14.10-4ubuntu4.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0292026Z Setting up libharfbuzz0b:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0310380Z Setting up xorg-sgml-doctools (1:1.11-1.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0332534Z Setting up curl (8.5.0-2ubuntu10.18) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0352330Z Setting up dbus-system-bus-common (1.14.10-4ubuntu4.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0704918Z Setting up dbus-bin (1.14.10-4ubuntu4.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0726333Z Setting up libbrotli-dev:amd64 (1.1.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0745600Z Setting up libbz2-dev:amd64 (1.0.8-5.1ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0767085Z Setting up libblkid-dev:amd64 (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0789648Z Setting up libharfbuzz-icu0:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0811381Z Setting up libselinux1-dev:amd64 (3.5-2ubuntu2.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0829876Z Setting up dbus-daemon (1.14.10-4ubuntu4.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0893588Z Setting up libharfbuzz-gobject0:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0961129Z Setting up libwayland-dev:amd64 (1.22.0-2.1build1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0979791Z Setting up gir1.2-harfbuzz-0.0:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.0999458Z Setting up fdisk (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.1016438Z Setting up libfreetype-dev:amd64 (2.13.2+dfsg-1ubuntu0.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.1033793Z Setting up dbus-user-session (1.14.10-4ubuntu4.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.1082255Z Setting up libharfbuzz-cairo0:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.1101792Z Setting up libdbus-1-dev:amd64 (1.14.10-4ubuntu4.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.2852839Z Setting up dbus (1.14.10-4ubuntu4.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.2937618Z A reboot is required to replace the running dbus-daemon.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.2938107Z Please reboot the system when convenient.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.4767303Z Setting up gir1.2-freedesktop-dev:amd64 (1.80.1-1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.4787437Z Setting up libharfbuzz-subset0:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.4808849Z Setting up libmount-dev:amd64 (2.39.3-9ubuntu6.7) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.4834305Z Setting up libfontconfig-dev:amd64 (2.15.0-1.1ubuntu2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.4854866Z Setting up libglib2.0-dev:amd64 (2.80.0-6ubuntu3.10) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.4914654Z Processing triggers for sgml-base (1.31) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.5013282Z Setting up x11proto-dev (2023.2-1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.5046814Z Setting up libxau-dev:amd64 (1:1.0.9-1build6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.5067796Z Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.7021353Z Processing triggers for man-db (2.12.0-4build2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.7041053Z Not building database; man-db/auto-update is not 'true'.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.7051643Z Setting up libxdmcp-dev:amd64 (1:1.1.3-0ubuntu6) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.7077866Z Processing triggers for libglib2.0-0t64:amd64 (2.80.0-6ubuntu3.10) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.7158842Z Setting up libharfbuzz-dev:amd64 (8.3.0-2ubuntu0.1) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.7177744Z Setting up libxcb1-dev:amd64 (1.15-1ubuntu2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.7197655Z Setting up libxcb-render0-dev:amd64 (1.15-1ubuntu2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:38.7218379Z Setting up libxcb-randr0-dev:amd64 (1.15-1ubuntu2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.2105931Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.2106817Z Running kernel seems to be up-to-date.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.2107337Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.2107486Z Restarting services...
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.2731638Z  /etc/needrestart/restart.d/systemd-manager
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.4887580Z  systemctl restart packagekit.service php8.3-fpm.service polkit.service rsyslog.service systemd-journald.service systemd-networkd.service systemd-resolved.service systemd-udevd.service udisks2.service
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6529399Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6530092Z Service restarts being deferred:
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6530809Z  systemctl restart ModemManager.service
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6531420Z  /etc/needrestart/restart.d/dbus.service
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6531988Z  systemctl restart getty@tty1.service
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6532591Z  systemctl restart networkd-dispatcher.service
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6533207Z  systemctl restart serial-getty@ttyS0.service
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6533847Z  systemctl restart systemd-logind.service
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6534359Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6534709Z No containers need to be restarted.
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6535023Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6535457Z User sessions running outdated binaries:
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6536127Z  runner @ user manager service: systemd[1097]
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6639099Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Install Linux native build dependencies	2026-12-30T12:05:39.6639975Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	﻿2026-12-30T12:05:40.7264063Z ##[group]Run set -euxo pipefail
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7264451Z [36;1mset -euxo pipefail[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7265029Z [36;1mcurl -fsSL --retry 3 --retry-delay 2 -o "$RUNNER_TEMP/llvm-snapshot.gpg.key" https://apt.llvm.org/llvm-snapshot.gpg.key[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7265767Z [36;1mecho "$LLVM_KEY_SHA256  $RUNNER_TEMP/llvm-snapshot.gpg.key" | sha256sum -c -[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7266309Z [36;1msudo cp "$RUNNER_TEMP/llvm-snapshot.gpg.key" /etc/apt/trusted.gpg.d/apt-llvm.asc[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7267202Z [36;1mecho "deb https://apt.llvm.org/noble/ llvm-toolchain-noble-19 main" | sudo tee /etc/apt/sources.list.d/llvm-toolchain-noble-19.list[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7268052Z [36;1msudo apt-get update[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7268438Z [36;1msudo apt-get install -y --no-install-recommends "clang-19=$LLVM19_VERSION"[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7293235Z shell: /usr/bin/bash -e {0}
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7293642Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7294033Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7294747Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7295321Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7295817Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7296208Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.7335390Z + curl -fsSL --retry 3 --retry-delay 2 -o /home/runner/work/_temp/llvm-snapshot.gpg.key https://apt.llvm.org/llvm-snapshot.gpg.key
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.8610138Z + echo '8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d  /home/runner/work/_temp/llvm-snapshot.gpg.key'
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.8610922Z + sha256sum -c -
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.8626112Z /home/runner/work/_temp/llvm-snapshot.gpg.key: OK
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.8627719Z + sudo cp /home/runner/work/_temp/llvm-snapshot.gpg.key /etc/apt/trusted.gpg.d/apt-llvm.asc
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.8690477Z + echo 'deb https://apt.llvm.org/noble/ llvm-toolchain-noble-19 main'
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.8691484Z + sudo tee /etc/apt/sources.list.d/llvm-toolchain-noble-19.list
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.8734911Z deb https://apt.llvm.org/noble/ llvm-toolchain-noble-19 main
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.8740610Z + sudo apt-get update
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.9170788Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.9471504Z Hit:2 http://azure.archive.ubuntu.com/ubuntu noble InRelease
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.9630518Z Hit:6 https://packages.microsoft.com/ubuntu/24.04/prod noble InRelease
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.9845945Z Hit:3 http://azure.archive.ubuntu.com/ubuntu noble-updates InRelease
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.9853525Z Hit:4 http://azure.archive.ubuntu.com/ubuntu noble-backports InRelease
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:40.9861076Z Hit:5 http://azure.archive.ubuntu.com/ubuntu noble-security InRelease
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:41.0178746Z Get:7 https://apt.llvm.org/noble llvm-toolchain-noble-19 InRelease [5554 B]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:41.2011243Z Get:8 https://apt.llvm.org/noble llvm-toolchain-noble-19/main amd64 Packages [12.7 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:41.2914542Z Fetched 18.2 kB in 0s (59.8 kB/s)
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:42.6754302Z Reading package lists...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:42.6878343Z + sudo apt-get install -y --no-install-recommends clang-19=1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:42.7055096Z Reading package lists...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:42.9743629Z Building dependency tree...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:42.9749890Z Reading state information...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.1167988Z The following additional packages will be installed:
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.1172239Z   libclang-common-19-dev libclang-cpp19 libclang1-19 libllvm19
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.1173953Z   llvm-19-linker-tools
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.1180903Z Suggested packages:
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.1181373Z   clang-19-doc wasi-libc
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.1182457Z Recommended packages:
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.1182968Z   llvm-19-dev clang-tools-19 libclang-rt-19-dev
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.1321670Z The following NEW packages will be installed:
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.1327370Z   clang-19 libclang-common-19-dev libclang-cpp19 libclang1-19
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.1329873Z   llvm-19-linker-tools
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.1335328Z The following packages will be upgraded:
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.1340380Z   libllvm19
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.2088768Z 1 upgraded, 5 newly installed, 0 to remove and 233 not upgraded.
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.2089529Z Need to get 53.6 MB of archives.
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.2089949Z After this operation, 126 MB of additional disk space will be used.
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.2090724Z Get:1 https://apt.llvm.org/noble llvm-toolchain-noble-19/main amd64 libllvm19 amd64 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79 [28.7 MB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.4888563Z Get:2 https://apt.llvm.org/noble llvm-toolchain-noble-19/main amd64 libclang-cpp19 amd64 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79 [14.3 MB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.5764524Z Get:3 https://apt.llvm.org/noble llvm-toolchain-noble-19/main amd64 libclang-common-19-dev amd64 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79 [745 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.5902985Z Get:4 https://apt.llvm.org/noble llvm-toolchain-noble-19/main amd64 llvm-19-linker-tools amd64 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79 [1371 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.6130990Z Get:5 https://apt.llvm.org/noble llvm-toolchain-noble-19/main amd64 libclang1-19 amd64 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79 [8291 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.6666371Z Get:6 https://apt.llvm.org/noble llvm-toolchain-noble-19/main amd64 clang-19 amd64 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79 [120 kB]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.8940309Z Fetched 53.6 MB in 1s (102 MB/s)
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9149087Z (Reading database ... 
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9150253Z (Reading database ... 5%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9151156Z (Reading database ... 10%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9151767Z (Reading database ... 15%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9152368Z (Reading database ... 20%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9152877Z (Reading database ... 25%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9153474Z (Reading database ... 30%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9154021Z (Reading database ... 35%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9155004Z (Reading database ... 40%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9155790Z (Reading database ... 45%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9156617Z (Reading database ... 50%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9160947Z (Reading database ... 55%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9192667Z (Reading database ... 60%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9208481Z (Reading database ... 65%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9225701Z (Reading database ... 70%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9240289Z (Reading database ... 75%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9359112Z (Reading database ... 80%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9473721Z (Reading database ... 85%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9540849Z (Reading database ... 90%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9753690Z (Reading database ... 95%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9754210Z (Reading database ... 100%
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9754897Z (Reading database ... 218541 files and directories currently installed.)
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9788283Z Preparing to unpack .../0-libllvm19_1%3a19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:43.9824142Z Unpacking libllvm19 (1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79) over (1:19.1.1-1ubuntu1~24.04.2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:45.0145958Z Selecting previously unselected package libclang-cpp19.
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:45.0274821Z Preparing to unpack .../1-libclang-cpp19_1%3a19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:45.0284876Z Unpacking libclang-cpp19 (1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:45.5794193Z Selecting previously unselected package libclang-common-19-dev:amd64.
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:45.5911822Z Preparing to unpack .../2-libclang-common-19-dev_1%3a19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:45.5921967Z Unpacking libclang-common-19-dev:amd64 (1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:45.7220489Z Selecting previously unselected package llvm-19-linker-tools.
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:45.7345879Z Preparing to unpack .../3-llvm-19-linker-tools_1%3a19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:45.7354970Z Unpacking llvm-19-linker-tools (1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:45.7890361Z Selecting previously unselected package libclang1-19.
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:45.8010553Z Preparing to unpack .../4-libclang1-19_1%3a19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:45.8022603Z Unpacking libclang1-19 (1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.1045806Z Selecting previously unselected package clang-19.
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.1161924Z Preparing to unpack .../5-clang-19_1%3a19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79_amd64.deb ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.1170948Z Unpacking clang-19 (1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.1620006Z Setting up libllvm19 (1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.1645473Z Setting up libclang1-19 (1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.1666205Z Setting up libclang-common-19-dev:amd64 (1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.1684655Z Setting up llvm-19-linker-tools (1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.1720001Z Setting up libclang-cpp19 (1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.1801027Z Setting up clang-19 (1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.1821941Z Processing triggers for man-db (2.12.0-4build2) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.1836648Z Not building database; man-db/auto-update is not 'true'.
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.1848181Z Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.5920927Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.5921765Z Running kernel seems to be up-to-date.
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.5922293Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.5922504Z Restarting services...
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6181434Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6182597Z Service restarts being deferred:
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6183077Z  /etc/needrestart/restart.d/dbus.service
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6183521Z  systemctl restart getty@tty1.service
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6184059Z  systemctl restart networkd-dispatcher.service
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6184522Z  systemctl restart serial-getty@ttyS0.service
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6184873Z  systemctl restart systemd-logind.service
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6185057Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6185221Z No containers need to be restarted.
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6185410Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6185559Z User sessions running outdated binaries:
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6185896Z  runner @ user manager service: systemd[1097]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6227302Z 
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Clang 19	2026-12-30T12:05:46.6228163Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	﻿2026-12-30T12:05:47.6670859Z ##[group]Run set -euxo pipefail
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6671262Z [36;1mset -euxo pipefail[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6671685Z [36;1mclang_bin=""[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6672102Z [36;1mfor candidate in clang-21 clang-20 clang-19 clang-18 clang-17 clang-16 clang; do[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6672571Z [36;1m  if command -v "$candidate" >/dev/null 2>&1; then[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6672933Z [36;1m    clang_bin="$(command -v "$candidate")"[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6673265Z [36;1m    break[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6673531Z [36;1m  fi[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6673760Z [36;1mdone[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6674045Z [36;1mif [ -z "$clang_bin" ]; then[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6674406Z [36;1m  sudo apt-get install -y --no-install-recommends clang[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6674785Z [36;1m  clang_bin="$(command -v clang)"[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6675149Z [36;1mfi[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6675421Z [36;1m"$clang_bin" --version | tee clang-version.txt[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6675801Z [36;1mecho "BLOOD_CC=$clang_bin" >> "$GITHUB_ENV"[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6700905Z shell: /usr/bin/bash -e {0}
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6701253Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6701674Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6702235Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6702794Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6703323Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6703709Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6742966Z + clang_bin=
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6743724Z + for candidate in clang-21 clang-20 clang-19 clang-18 clang-17 clang-16 clang
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6744541Z + command -v clang-21
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6745158Z + for candidate in clang-21 clang-20 clang-19 clang-18 clang-17 clang-16 clang
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6745781Z + command -v clang-20
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6746377Z + for candidate in clang-21 clang-20 clang-19 clang-18 clang-17 clang-16 clang
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6746835Z + command -v clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6748202Z ++ command -v clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6750440Z + clang_bin=/usr/bin/clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6750819Z + break
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6751088Z + '[' -z /usr/bin/clang-19 ']'
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6753130Z + /usr/bin/clang-19 --version
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6754387Z + tee clang-version.txt
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6897339Z Ubuntu clang version 19.1.7 (++20250804090312+cd708029e0b2-1~exp1~20250804210325.79)
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6897907Z Target: x86_64-pc-linux-gnu
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6898328Z Thread model: posix
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6898623Z InstalledDir: /usr/lib/llvm-19/bin
+Blood 0.0.26 check, lint, tests, benches, release build	Select a supported Clang	2026-12-30T12:05:47.6908392Z + echo BLOOD_CC=/usr/bin/clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	﻿2026-12-30T12:05:47.6978304Z ##[group]Run set -euxo pipefail
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.6978671Z [36;1mset -euxo pipefail[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.6979055Z [36;1mmkdir -p "$RUNNER_TEMP/blood-toolchain"[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.6979421Z [36;1mcurl -fsSL --retry 3 --retry-delay 2 \[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.6979780Z [36;1m  -o "$RUNNER_TEMP/blood.tar.gz" \[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.6980310Z [36;1m  https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-linux-x86_64.tar.gz[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.6980892Z [36;1mecho "$BLOOD_ARCHIVE_SHA256  $RUNNER_TEMP/blood.tar.gz" | sha256sum -c -[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.6981399Z [36;1mtar -xzf "$RUNNER_TEMP/blood.tar.gz" -C "$RUNNER_TEMP/blood-toolchain"[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.6981892Z [36;1mtest -x "$RUNNER_TEMP/blood-toolchain/blood"[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.6982311Z [36;1mecho "BLOOD_BIN=$RUNNER_TEMP/blood-toolchain/blood" >> "$GITHUB_ENV"[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.6982801Z [36;1m"$RUNNER_TEMP/blood-toolchain/blood" --version | tee blood-version.txt[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.7001888Z shell: /usr/bin/bash -e {0}
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.7002275Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.7002701Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.7003253Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.7003928Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.7004437Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.7004827Z   BLOOD_CC: /usr/bin/clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.7005163Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.7043699Z + mkdir -p /home/runner/work/_temp/blood-toolchain
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:47.7051698Z + curl -fsSL --retry 3 --retry-delay 2 -o /home/runner/work/_temp/blood.tar.gz https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-linux-x86_64.tar.gz
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:48.3559941Z + echo '48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6  /home/runner/work/_temp/blood.tar.gz'
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:48.3560793Z + sha256sum -c -
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:48.4608564Z /home/runner/work/_temp/blood.tar.gz: OK
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:48.4609288Z + tar -xzf /home/runner/work/_temp/blood.tar.gz -C /home/runner/work/_temp/blood-toolchain
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:50.2871776Z + test -x /home/runner/work/_temp/blood-toolchain/blood
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:50.2872495Z + echo BLOOD_BIN=/home/runner/work/_temp/blood-toolchain/blood
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:50.2874995Z + /home/runner/work/_temp/blood-toolchain/blood --version
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:50.2875814Z + tee blood-version.txt
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned Blood 0.0.26 toolchain	2026-12-30T12:05:50.2888025Z blood 0.0.26 (#9278c48e, store vintage #33f2e756)
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	﻿2026-12-30T12:05:50.2933851Z ##[group]Run set -euxo pipefail
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2934302Z [36;1mset -euxo pipefail[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2934656Z [36;1mcurl -fsSL --retry 3 --retry-delay 2 \[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2935105Z [36;1m  -o "$RUNNER_TEMP/wgpu.zip" \[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2935669Z [36;1m  https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2936319Z [36;1mecho "$WGPU_ARCHIVE_SHA256  $RUNNER_TEMP/wgpu.zip" | sha256sum -c -[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2937050Z [36;1msudo unzip -oq "$RUNNER_TEMP/wgpu.zip" -d /usr/local[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2937583Z [36;1msudo ldconfig[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2938018Z [36;1mtest -f /usr/local/include/webgpu/webgpu.h[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2938426Z [36;1mtest -f /usr/local/lib/libwgpu_native.so[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2966185Z shell: /usr/bin/bash -e {0}
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2966540Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2967348Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2968130Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2968753Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2969332Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2969801Z   BLOOD_CC: /usr/bin/clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2970218Z   BLOOD_BIN: /home/runner/work/_temp/blood-toolchain/blood
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.2970592Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.3010943Z + curl -fsSL --retry 3 --retry-delay 2 -o /home/runner/work/_temp/wgpu.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.5546752Z + echo '95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a  /home/runner/work/_temp/wgpu.zip'
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.5547798Z + sha256sum -c -
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.5673248Z /home/runner/work/_temp/wgpu.zip: OK
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.5677956Z + sudo unzip -oq /home/runner/work/_temp/wgpu.zip -d /usr/local
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.9352517Z + sudo ldconfig
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.9508340Z + test -f /usr/local/include/webgpu/webgpu.h
+Blood 0.0.26 check, lint, tests, benches, release build	Install pinned wgpu-native v29.0.1.1	2026-12-30T12:05:50.9509121Z + test -f /usr/local/lib/libwgpu_native.so
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	﻿2026-12-30T12:05:50.9553850Z ##[group]Run "$BLOOD_BIN" pkg fetch
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:50.9554426Z [36;1m"$BLOOD_BIN" pkg fetch[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:50.9590317Z shell: /usr/bin/bash -e {0}
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:50.9590858Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:50.9591487Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:50.9592151Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:50.9593417Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:50.9594323Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:50.9594996Z   BLOOD_CC: /usr/bin/clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:50.9595570Z   BLOOD_BIN: /home/runner/work/_temp/blood-toolchain/blood
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:50.9596131Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:54.4026397Z pkg: 11 verified dependencies
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:54.4027075Z   ui: ffi (13 c_sources, 20 libs)
+Blood 0.0.26 check, lint, tests, benches, release build	Fetch pinned Blood package dependencies	2026-12-30T12:05:54.4027495Z   ui.app: ffi (0 c_sources, 0 libs)
+Blood 0.0.26 check, lint, tests, benches, release build	Check	﻿2026-12-30T12:05:54.4078629Z ##[group]Run set -euxo pipefail
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4079187Z [36;1mset -euxo pipefail[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4079733Z [36;1m"$BLOOD_BIN" check --frozen 2>&1 | tee check-results.txt[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4113444Z shell: /usr/bin/bash -e {0}
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4113886Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4114390Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4115034Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4115622Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4116126Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4116559Z   BLOOD_CC: /usr/bin/clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4117325Z   BLOOD_BIN: /home/runner/work/_temp/blood-toolchain/blood
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4117711Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4161162Z + /home/runner/work/_temp/blood-toolchain/blood check --frozen
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:54.4162393Z + tee check-results.txt
+Blood 0.0.26 check, lint, tests, benches, release build	Check	2026-12-30T12:05:59.2488593Z ok: check
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	﻿2026-12-30T12:05:59.2826782Z ##[group]Run set -euxo pipefail
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2827429Z [36;1mset -euxo pipefail[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2827863Z [36;1m"$BLOOD_BIN" lint --frozen 2>&1 | tee lint-results.txt[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2854827Z shell: /usr/bin/bash -e {0}
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2855193Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2855602Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2856250Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2856870Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2857603Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2858090Z   BLOOD_CC: /usr/bin/clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2858449Z   BLOOD_BIN: /home/runner/work/_temp/blood-toolchain/blood
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2858881Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2903281Z + /home/runner/work/_temp/blood-toolchain/blood lint --frozen
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.2903958Z + tee lint-results.txt
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2026-12-30T12:05:59.5979858Z ok: 0 lint findings
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	﻿2026-12-30T12:05:59.6082670Z ##[group]Run set -euxo pipefail
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6083038Z [36;1mset -euxo pipefail[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6083383Z [36;1m"$BLOOD_BIN" test --frozen 2>&1 | tee test-results.txt[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6105772Z shell: /usr/bin/bash -e {0}
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6106074Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6106547Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6107514Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6108137Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6108677Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6109064Z   BLOOD_CC: /usr/bin/clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6109441Z   BLOOD_BIN: /home/runner/work/_temp/blood-toolchain/blood
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6109817Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6154107Z + /home/runner/work/_temp/blood-toolchain/blood test --frozen
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:05:59.6155144Z + tee test-results.txt
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:06:19.2917947Z note: test verdict cache disabled for .: native link inputs could not be proved
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-30T12:06:19.2948460Z ok listed=0 picked=129 executed=129 passed=129 failed=0 skipped=0 refused=0
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	﻿2026-12-30T12:06:19.3235039Z ##[group]Run "$BLOOD_BIN" bench --frozen --samples 5 | tee bench-results.txt
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:19.3235581Z [36;1m"$BLOOD_BIN" bench --frozen --samples 5 | tee bench-results.txt[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:19.3262660Z shell: /usr/bin/bash -e {0}
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:19.3263090Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:19.3263569Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:19.3264259Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:19.3264912Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:19.3265488Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:19.3265970Z   BLOOD_CC: /usr/bin/clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:19.3266364Z   BLOOD_BIN: /home/runner/work/_temp/blood-toolchain/blood
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:19.3266773Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1777495Z name                                               median ns/iter  p95 ns/iter   peak RSS
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1779337Z -----------------------------------------------------------------------------------------
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1780433Z bloodmail.bench_fixture_build_1000                         139812       143017    2.4 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1781491Z bloodmail.bench_fixture_build_10000                       1518730      1612669    6.7 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1782778Z bloodmail.bench_legacy_full_undo_snapshot_100000         29738903     30213268  197.9 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1783867Z bloodmail.bench_search_projection_10000                   2968170      3009053   17.1 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1785013Z bloodmail.bench_targeted_undo_capture_100000               982628      1016018  141.5 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1786045Z bloodmail.bench_thread_row_stamp                            41.88        42.33    3.3 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1787185Z bloodmail.bench_typed_search_prefix_update_100000        22820013     24713865  172.7 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1788362Z bloodmail.bench_typed_search_update_100000               26180213     26370113  141.6 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1789465Z bloodmail.bench_virtual_entries_50000                      429175       442782   71.5 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1790528Z bloodmail.bench_virtual_rebuild_50000                     6620241      6701946   78.8 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1791482Z bloodmail.bench_virtual_search_100000                    25212342     26769700  141.5 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1792221Z bloodmail.bench_virtual_search_50000                     12835051     13091276   71.1 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1792890Z bloodmail.bench_virtual_window_scroll_100000               205818       208545  141.5 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1793456Z bloodmail.bench_virtual_window_scroll_50000                 85982        88812   71.0 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1794037Z bloodmail.bench_visible_projection_1000                     73643        79208    3.3 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1794663Z bloodmail.bench_visible_projection_10000                   946095      1016620   15.1 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-30T12:06:29.1795124Z bench: 16 benchmarks (-O3)
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	﻿2026-12-30T12:06:29.1988737Z ##[group]Run set -euxo pipefail
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.1989115Z [36;1mset -euxo pipefail[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.1989478Z [36;1m"$BLOOD_BIN" build --frozen --release --opt 3 --lto thin -o bloodmail-ci[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.1989964Z [36;1msha256sum bloodmail-ci | tee bloodmail-ci.sha256[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.1990304Z [36;1mls -l bloodmail-ci[0m
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.2015581Z shell: /usr/bin/bash -e {0}
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.2015863Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.2016333Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.2017242Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.2017807Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.2018456Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.2018850Z   BLOOD_CC: /usr/bin/clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.2019199Z   BLOOD_BIN: /home/runner/work/_temp/blood-toolchain/blood
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.2019596Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:29.2061595Z + /home/runner/work/_temp/blood-toolchain/blood build --frozen --release --opt 3 --lto thin -o bloodmail-ci
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:42.3165308Z ok: built bloodmail.main -> bloodmail-ci
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:42.3252143Z + sha256sum bloodmail-ci
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:42.3252900Z + tee bloodmail-ci.sha256
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:42.3276049Z 14b6c8a68382994b48a1c3acb3a2c347247a15a3d7a905824c3741556e772d2c  bloodmail-ci
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:42.3276838Z + ls -l bloodmail-ci
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-30T12:06:42.3286674Z -rwxr-xr-x 1 runner runner 1971984 Dec 30 12:06 bloodmail-ci
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	﻿2026-12-30T12:06:42.3474622Z ##[group]Run actions/upload-artifact@v4
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3474882Z with:
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3475072Z   name: linux-regression-evidence
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3475309Z   retention-days: 30
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3475772Z   path: clang-version.txt
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	blood-version.txt
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	check-results.txt
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	lint-results.txt
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	test-results.txt
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	bench-results.txt
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	bloodmail-ci.sha256
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3476283Z   if-no-files-found: warn
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3476489Z   compression-level: 6
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3476676Z   overwrite: false
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3476860Z   include-hidden-files: false
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3477297Z env:
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3477592Z   BLOOD_ARCHIVE_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3478056Z   WGPU_ARCHIVE_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3478506Z   LLVM_KEY_SHA256: 8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3478920Z   LLVM19_VERSION: 1:19.1.7~++20250804090312+cd708029e0b2-1~exp1~20250804210325.79
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3479267Z   BLOOD_CC: /usr/bin/clang-19
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3479521Z   BLOOD_BIN: /home/runner/work/_temp/blood-toolchain/blood
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.3479777Z ##[endgroup]
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.4933462Z (node:9620) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.4934356Z (Use `node --trace-deprecation ...` to show where the warning was created)
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.5007358Z Multiple search paths detected. Calculating the least common ancestor of all paths
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.5017877Z The least common ancestor is /home/runner/work/Mail/Mail. This will be the root directory of the artifact
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.5018718Z With the provided path, there will be 7 files uploaded
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.5019538Z Artifact name is valid!
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.5019964Z Root directory input is valid!
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.7311333Z Beginning upload of artifact content to blob storage
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.7549587Z (node:9620) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.8019039Z Uploaded bytes 1813
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.8145964Z Finished uploading artifact content to blob storage!
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.8146840Z SHA256 digest of uploaded artifact zip is 2eadf9e847c377f18e891eac6cc17098491e5d12d7a766cf9541b08f0b905043
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:42.8147879Z Finalizing artifact upload
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:43.1309596Z Artifact linux-regression-evidence.zip successfully finalized. Artifact ID 18239665207
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:43.1310447Z Artifact linux-regression-evidence has been successfully uploaded! Final size is 1813 bytes. Artifact ID is 18239665207
+Blood 0.0.26 check, lint, tests, benches, release build	Upload raw regression evidence	2026-12-30T12:06:43.1314947Z Artifact download URL: https://github.com/yakushevhk/Mail/actions/runs/52746282564/artifacts/18239665207
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	﻿2026-12-30T12:06:43.1503789Z Post job cleanup.
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2255185Z [command]/usr/bin/git version
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2323064Z git version 2.56.1
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2357623Z Temporarily overriding HOME='/home/runner/work/_temp/e081808a-9bf1-47a2-ad98-743b70c2b31e' before making global git config changes
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2358995Z Adding repository directory to the temporary git global config as a safe directory
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2360571Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Mail/Mail
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2393890Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2422131Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2629548Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2650703Z http.https://github.com/.extraheader
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2660682Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2691912Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2893380Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Blood 0.0.26 check, lint, tests, benches, release build	Post Check out source	2026-12-30T12:06:43.2922048Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Blood 0.0.26 check, lint, tests, benches, release build	Complete job	﻿2026-12-30T12:06:43.3217263Z Cleaning up orphan processes
+Blood 0.0.26 check, lint, tests, benches, release build	Complete job	2026-12-30T12:06:43.3534072Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

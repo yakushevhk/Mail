@@ -1,5 +1,7 @@
 # BloodMail redesign native interaction matrix
 
+> Historical point-in-time Linux matrix for the first redesign round. It is superseded for current offline-polish status by [`validation-offline-polish-linux.md`](validation-offline-polish-linux.md).
+
 Commit: `0dfbc5d76554fe1ed09c4d14f8ae146713393339`  
 Binary: `/home/ubuntu/repos/Mail/bloodmail` built with `BLOOD_CC=/usr/bin/clang-19 ~/.local/bin/blood build -o bloodmail`  
 Config: `BLOODMAIL_CONFIG=/tmp/bloodmail-matrix.prefs`  

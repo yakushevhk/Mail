@@ -1,0 +1,14 @@
+ M README.md
+ M docs/architecture.md
+ M docs/performance.md
+ M docs/providers.md
+ M docs/roadmap.md
+ M docs/screenshot-atlas.md
+ M docs/security.md
+ M docs/validation-dec30-linux.md
+ M docs/validation-final-linux.md
+ M docs/validation-linux.md
+?? docs/validation-offline-polish-linux.md
+?? evidence/2026-12-30-polish/
+?? scripts/analyze_paired_performance.py
+?? scripts/analyze_soak.py

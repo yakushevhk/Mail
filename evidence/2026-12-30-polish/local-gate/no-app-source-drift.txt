@@ -1,0 +1,3 @@
+git diff --name-only addfee96b8f547aa677a5aa66bb6167db19a6797 -- *.blood
+git diff --name-only addfee96b8f547aa677a5aa66bb6167db19a6797 HEAD -- *.blood
+status blood files

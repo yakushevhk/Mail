@@ -1,0 +1,8 @@
+CHECK:
+ok: check
+LINT:
+ok: 0 lint findings
+TEST:
+note: test verdict cache disabled for .: native link inputs could not be proved
+ok listed=0 picked=129 executed=129 passed=129 failed=0 skipped=0 refused=0
+gate_exit=0

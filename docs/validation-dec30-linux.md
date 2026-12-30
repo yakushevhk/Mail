@@ -1,5 +1,7 @@
 # BloodMail December 30 final native validation
 
+> Historical point-in-time report for the earlier December 30 MIME/composer hardening round. It is superseded by [`validation-offline-polish-linux.md`](validation-offline-polish-linux.md); statements about absent CI refer only to that earlier revision, before the Linux regression workflow was added.
+
 Final application-code commit: `cdf367b07e6ccf37582caddee20fc259b82c49be`  
 Final validated binary SHA256: `0a9ede3367206c267bff32862c84de347238f28913e7008e1ee9a3f549032b3f`  
 Platform: Linux x86_64, X11/VNC, physical display 2560×1920  
@@ -69,5 +71,5 @@ Representative committed screenshots (full-window captures are cropped only to r
 - Text zoom scales list/reader typography, row padding, date headers, and row metrics; it is not yet a universal chrome/control scale.
 - System theme remains a Dark fallback because Blood 0.0.26 exposes no OS theme query.
 - Composer copy/cut/paste is application-local; native system clipboard integration is not claimed.
-- Durable state uses backup recovery and verified temporary writes, not atomic rename, because Blood 0.0.26 exposes no filesystem rename/delete API.
+- At that application revision durable state used backup recovery and verified writes; the current offline-polish revision uses Blood 0.0.26 `std.sys.Fs.write_atomic` plus backups. Multi-file transactional mail-cache durability is still not claimed.
 - Real Gmail/IMAP/OAuth/send remain disabled by design because upstream TLS/cryptography are unaudited.

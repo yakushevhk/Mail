@@ -1,30 +1,49 @@
 # Native screenshot atlas
 
-All captures are real Linux native windows rendered by the Blood application. They use deterministic synthetic fixtures and isolated preference/state files. No real mailbox content, credentials, or personal data appears.
+All captures are real Linux native windows rendered by the Blood application. They use deterministic synthetic fixtures and isolated preference/state files. No real mailbox content, credentials, or personal data appears. The committed images are cropped only to remove the external desktop panel and losslessly recompressed.
 
-Capture command:
+The full row-level atlas is in [`../evidence/2026-12-30-polish/native/shots/`](../evidence/2026-12-30-polish/native/shots/) and the final Undo addendum atlas is in [`../evidence/2026-12-30-polish/native/undo-addendum/shots/`](../evidence/2026-12-30-polish/native/undo-addendum/shots/).
 
-```sh
-./scripts/capture_accessibility_atlas.sh ./bloodmail assets
-```
+## Core workflow
 
-## Theme parity
+| Unified inbox/thread | Search results | Composer |
+|---|---|---|
+| ![Unified inbox](../evidence/2026-12-30-polish/native/shots/001_unified_inbox_threaded_reader.png) | ![Search results](../evidence/2026-12-30-polish/native/shots/014_search_results.png) | ![Composer](../evidence/2026-12-30-polish/native/shots/023_compose_new.png) |
 
-| Light standard | Dark standard |
-|---|---|
-| ![Light standard theme](../assets/linux-atlas-light-standard.png) | ![Dark standard theme](../assets/linux-atlas-dark-standard.png) |
+| Attachment export | Draft recovery | Offline retry |
+|---|---|---|
+| ![Attachment export](../evidence/2026-12-30-polish/native/shots/022_export_confirm_armed.png) | ![Draft recovery](../evidence/2026-12-30-polish/native/shots/029_recovered_draft_body.png) | ![Offline retry](../evidence/2026-12-30-polish/native/shots/036_offline_retry_no_fake_complete.png) |
 
-## High contrast
+## Theme parity and accessibility
 
-| Light high contrast | Dark high contrast |
-|---|---|
-| ![Light high contrast](../assets/linux-atlas-light-contrast.png) | ![Dark high contrast](../assets/linux-atlas-dark-contrast.png) |
+| Light settings | Light high contrast, 130% zoom, compact | Dark high contrast, 130% zoom, compact |
+|---|---|---|
+| ![Light theme](../evidence/2026-12-30-polish/native/shots/040_light_theme_settings.png) | ![Light high contrast](../evidence/2026-12-30-polish/native/shots/041_light_highcontrast_zoom130_compact.png) | ![Dark high contrast](../evidence/2026-12-30-polish/native/shots/042_dark_highcontrast_zoom130_compact.png) |
 
-## Density and text zoom
+## Scale and compact layout
 
-| Light compact density, 130% zoom | Dark roomy density, high contrast, 130% zoom |
-|---|---|
-| ![Light compact zoom](../assets/linux-atlas-light-zoom-compact.png) | ![Dark roomy zoom and contrast](../assets/linux-atlas-dark-zoom-roomy.png) |
+| Small window | 50k continuous scrolling | 100k continuous scrolling |
+|---|---|---|
+| ![Small window](../evidence/2026-12-30-polish/native/shots/044_small_window_compact_layout.png) | ![50k scrolling](../evidence/2026-12-30-polish/native/shots/049_fixture_50k_wheel_continuous.png) | ![100k scrolling](../evidence/2026-12-30-polish/native/shots/052_fixture_100k_wheel_continuous.png) |
+
+## Final targeted Undo addendum
+
+| Single-label Undo | Bulk Undo | 100k Undo |
+|---|---|---|
+| ![Label undo](../evidence/2026-12-30-polish/native/undo-addendum/shots/021_label_undo_restored.png) | ![Bulk undo](../evidence/2026-12-30-polish/native/undo-addendum/shots/025_bulk_undo_restored_selection_cleared.png) | ![100k undo](../evidence/2026-12-30-polish/native/undo-addendum/shots/034_100k_undo_restored.png) |
+
+
+## Responsive width matrix
+
+These captures use exact X11 client geometry at 1280, 768, and 320 pt widths. They are real native windows; committed derivatives are cropped/enlarged for review readability as disclosed in [`../evidence/2026-12-30-responsive/native/SCREENSHOT_PROCESSING.txt`](../evidence/2026-12-30-responsive/native/SCREENSHOT_PROCESSING.txt).
+
+| 1280 three-pane | 768 compact | 320 icon rail/list |
+|---|---|---|
+| ![1280 three-pane](../evidence/2026-12-30-responsive/native/focused-de5a4a8/shots/1280_001_wide_chrome_regression_crop2x.png) | ![768 compact](../evidence/2026-12-30-responsive/native/shots/768_002_sidebar_list_adapted_crop2x.png) | ![320 list](../evidence/2026-12-30-responsive/native/focused-de5a4a8/shots/320_001_two_row_chrome_crop4x.png) |
+
+| 320 reader | 320 composer | 100k exact search |
+|---|---|---|
+| ![320 reader](../evidence/2026-12-30-responsive/native/shots/320_002_reader_open_two_row_actions_crop4x.png) | ![320 composer](../evidence/2026-12-30-responsive/native/focused-de5a4a8/shots/320_004_composer_no_overlap_crop4x.png) | ![100k exact search](../evidence/2026-12-30-responsive/native/focused-7d2efe6/shots/1280_007_specific_exact_settled_crop2x.png) |
 
 ## Scope and limitations
 

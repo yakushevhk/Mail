@@ -46,7 +46,7 @@ Important UI mechanisms:
 - thread-list width, sidebar collapse state, theme, density, high contrast, and text zoom
 - composer mode, recipient chips, subject/body/caret/selection anchor, application-local clipboard, undo/redo stacks, IME preedit state, attachments, validation, editing-draft identity, and discard confirmation
 - outgoing demo operations and pending-send identity
-- bulk undo snapshots, attachment preview state, notice generation, and sync status
+- bounded targeted undo records, attachment preview state, notice generation, and sync status
 
 `Msg` values describe user intent. `on` reduces them into state transitions. Delayed commands implement deterministic local refresh, autosave, notice expiry, and queued demo-send completion.
 
@@ -62,7 +62,7 @@ The domain model is provider-independent:
 - `OutgoingOperation`
 - provider capability and sync-state types
 
-Pure operations cover mailbox projections, search, custom labels, sorting, unread counts, recipient validation, duplicate detection, composer validation, bulk operations, undo snapshots, width clamping, and fixture generation.
+Pure operations cover mailbox projections, search, custom labels, sorting, unread counts, recipient validation, duplicate detection, composer validation, bulk operations, targeted undo capture/restoration, width clamping, and fixture generation.
 
 ## Projections and large lists
 
@@ -104,14 +104,14 @@ Implemented now:
 - schema-versioned theme, density, high-contrast, text zoom, and thread-list width preferences
 - schema-versioned synthetic draft lifecycle state for crash/restart recovery
 
-State is stored in small local text files. `BLOODMAIL_CONFIG` and `BLOODMAIL_STATE` override paths for deterministic validation; otherwise the user home is used when available. Writes create a backup and verified temporary file. Blood 0.0.26 exposes no filesystem rename operation in `std.sys.Fs`, so this is honest backup recovery rather than atomic rename durability. Corrupted/truncated primary files fall back to backups. Mail indexes, outgoing queue state, and provider cache are not yet durable across process restarts.
+State is stored in small local text files. `BLOODMAIL_CONFIG` and `BLOODMAIL_STATE` override paths for deterministic validation; otherwise the user home is used when available. Writes use Blood 0.0.26 `std.sys.Fs.write_atomic` and are verified after completion. A backup of the prior valid payload is retained, so corrupted/truncated or incompatible primary files fall back to backups. Mail indexes, outgoing queue state, and provider cache are not yet durable across process restarts.
 
 
 ## Offline MIME ingestion and fixture transport
 
 `mime_ingest.blood` is a pure-Blood local parser for generated `.eml` fixtures. It enforces bounded input, headers, parts, depth, and rendered body size; decodes UTF-8 encoded words, base64, and quoted-printable; handles multipart alternative/nested parts with line-aware boundary delimiters; validates canonical base64 padding; measures attachment sizes after transfer decoding; normalizes attachment filenames; blocks unsupported previews; and converts HTML deterministically to plain text without links, scripts, forms, images, trackers, or remote fetching. Malformed base64/quoted-printable bodies are import-blocking errors.
 
-`provider.blood` also contains a fixture-only synchronization transport. It is deterministic and local: cursor pagination, cancellation, offline retry backoff, idempotent duplicate/out-of-order event application, reversible archive/delete tombstones, and a bounded cache. It performs no network I/O and is not a Gmail/IMAP implementation.
+`provider.blood` also contains fixture-only IMAP/SMTP-style synchronization transports. They are deterministic and local: cursor pagination, cancellation, offline retry backoff, reconnect without cursor loss, idempotent duplicate/out-of-order event application, SMTP completion-ledger replay protection, reversible archive/delete tombstones, and a bounded cache. They perform no network I/O and are not Gmail/IMAP implementations.
 
 ## Provider boundary
 

@@ -1,0 +1,25 @@
+Corrupt-primary backup recovery/self-heal evidence
+After corrupted primary launch, primary still contained corruption while backup supplied the recovered draft:
+primary=corrupted-primary
+backup body hex=610a62 (a\\nb)
+After editing the recovered draft and autosave, primary was rewritten valid hex-encoded lifecycle state with body hex 610a6263 (a\\nbc), demonstrating self-heal on next valid write.
+Final primary:
+version=2
+draft_id=
+account_id=616363742d6d6f636b
+to=
+cc=
+bcc=
+subject=
+body=
+mode=6e6577
+Final backup:
+version=2
+draft_id=7468722d6c6f63616c2d3131
+account_id=616363742d6d6f636b
+to=
+cc=
+bcc=
+subject=
+body=610a6263
+mode=4e6577

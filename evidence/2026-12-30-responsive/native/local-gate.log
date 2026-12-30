@@ -1,0 +1,12 @@
+CHECK:
+ok: check
+LINT:
+ok: 0 lint findings
+TEST:
+note: test verdict cache disabled for .: native link inputs could not be proved
+ok listed=0 picked=129 executed=129 passed=129 failed=0 skipped=0 refused=0
+gate_exit=0
+
+BUILD exact CI mode:
+ok: built bloodmail.main -> /tmp/bloodmail-next-evidence/native/local-ci-mode-build
+0696bbccb7d6dea8ce3fcd55f00b56af3b2a515d5ceb794fe6c517906892aa7e  /tmp/bloodmail-next-evidence/native/local-ci-mode-build

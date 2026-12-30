@@ -1,0 +1,5 @@
+name                                              median ns/iter  p95 ns/iter   peak RSS
+----------------------------------------------------------------------------------------
+bloodmail.bench_legacy_full_undo_snapshot_100000        46150666     48286992  197.7 MiB
+bloodmail.bench_targeted_undo_capture_100000             1044343     11116827  141.4 MiB
+bench: 2 benchmarks (-O3)

@@ -1,0 +1,20 @@
+offline fixture network audit — exact final release validation binary
+binary_sha256: 9dacb8b18da7f89c35a8ef7fe3f9bd304dd2d003661a704302a35ff4255a604f
+source_commit: addfee96b8f547aa677a5aa66bb6167db19a6797
+
+Static source audit
+command: grep -RInE 'std\.net|std\.sys\.Process|Tcp|Udp|Socket' -- *.blood
+exit_status: 1
+match_count: 0
+stdout:
+stderr:
+
+Runtime syscall audit
+command: timeout 8s strace -f -qq -yy -e trace=network -o network-strace.txt env BLOODMAIL_CONFIG=/tmp/bloodmail-netenv BLOODMAIL_STATE=/tmp/bloodmail-netstate /tmp/bloodmail-current-release
+exit_status: 124 (expected timeout because the native GUI remained running)
+trace_lines: 1053
+address_family_counts: {'AF_UNIX': 40}
+AF_INET_or_AF_INET6_count: 0
+interpretation: every recorded socket operation is AF_UNIX local display/X11 IPC. No IPv4 or IPv6 socket, connect, bind, listen, accept, DNS, or Internet send/receive operation was recorded. The application was launched with isolated fixture config/state paths.
+raw_trace: network-strace.txt
+limitation: this audit covers the deterministic offline fixture startup/runtime path on Linux for eight seconds. It is not a proof about future real provider code, and local AF_UNIX display IPC is not counted as network mail access.

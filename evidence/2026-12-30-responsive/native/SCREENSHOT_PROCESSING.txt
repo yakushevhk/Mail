@@ -1,0 +1,5 @@
+source=/tmp/bloodmail-next-evidence/native produced by the persistent native testing agent
+raw_captures=unmodified full-screen PNG captures were produced first and inspected by the testing agent
+committed_files=only cropped/enlarged readability derivatives (*crop2x.png and *crop4x.png) are committed to avoid unrelated desktop chrome and excess repository size
+processing=crop plus integer upscale for readability; no application pixels were edited, retouched, or synthetically generated
+geometry=exact X11 window-manager geometry evidence is committed separately for 1280, 768, and 320 widths

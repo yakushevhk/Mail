@@ -1,0 +1,9 @@
+VmRSS KiB for 100k undo probe (pid 163309):
+before action: 349076 at 1798627725795
+while undo notice visible: 349132 at/around 1798627740764
+after undo: 349092 at/around 1798627745008
+after notice expiry: 349088 at/around 1798627755427
+Delta while visible vs before: +56 KiB
+Delta after undo vs before: +16 KiB
+Delta after expiry vs before: +12 KiB
+This is allocator noise scale, not full-corpus snapshot growth.

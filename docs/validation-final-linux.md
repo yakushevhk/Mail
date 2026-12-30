@@ -1,5 +1,7 @@
 # BloodMail final native validation matrix
 
+> Historical point-in-time matrix for the first continuous-virtualization/offline-core revision. It is superseded for current offline-polish status by [`validation-offline-polish-linux.md`](validation-offline-polish-linux.md).
+
 Commit: `f827aa0cdc6b6adc57488c101372c96cbd69a53a`  
 Binary: locally built `./bloodmail`  
 Binary SHA256: `8aab04fdefeecbd6b914aee09dd74e82e5325a1c67c6c7bcdd5e0fffeb3661fd` (1,752,280 bytes)  

@@ -1,0 +1,4 @@
+crop_rule=remove bottom 64px desktop panel only; application pixels unchanged; PNG losslessly recompressed
+exception=044_small_window_compact_layout.png was additionally tightly cropped to the application window bounds because the original capture exposed the unrelated Chrome window behind the intentionally small native window; no application pixels were edited
+source=/tmp/bloodmail-final-matrix/shots
+count=54

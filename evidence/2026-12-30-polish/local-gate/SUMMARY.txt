@@ -1,0 +1,12 @@
+exact local gate evidence for application commit addfee96b8f547aa677a5aa66bb6167db19a6797
+
+commands used BLOOD_CC=/usr/bin/clang-19:
+- blood check -> exit 0; raw check.txt
+- blood lint -> exit 0; raw lint.txt; 0 findings
+- blood test -> exit 0; raw test.txt; 122/122 passed, 0 failed/skipped/refused
+- blood build --frozen --release --opt 3 --lto thin -o /tmp/bloodmail-final-gate-release -> exit 0; raw build.txt
+
+reproduced release SHA256:
+9dacb8b18da7f89c35a8ef7fe3f9bd304dd2d003661a704302a35ff4255a604f
+
+note: documentation/evidence files changed after the application commit, but no .blood application source changed after addfee96b8f547aa677a5aa66bb6167db19a6797.

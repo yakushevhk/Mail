@@ -1,0 +1,3 @@
+Window 56623104
+  Position: 80,141 (screen: 0)
+  Geometry: 768x1100
