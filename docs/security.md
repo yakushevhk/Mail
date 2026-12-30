@@ -17,6 +17,20 @@ The active application uses deterministic synthetic fixtures only:
 
 “Send demo” operations are local state transitions. They are labeled as demo operations and do not claim delivery.
 
+## TLS/cryptography boundary audit posture
+
+The TLS decision in this repository is deliberately conservative and read-only. BloodMail does not patch, vendor, wrap, shell out to, or bypass upstream TLS/cryptography code. Endpoint metadata in `provider.blood` is declarative design data; declaring `imap.gmail.com:993` or Gmail OAuth scopes does not create a connection and is not a compatibility claim.
+
+The audit posture is:
+
+- **read-only upstream assessment:** treat upstream Blood 0.0.26 TLS/cryptography as unaudited because the upstream project warns that it is pre-alpha; do not infer production readiness from the presence of TLS-related upstream development branches or APIs
+- **no cleartext fallback:** the application does not expose a configuration that disables certificate validation, hostname verification, or encryption to make tests pass
+- **no external crypto shim:** a native helper process, Python/OpenSSL bridge, or another language runtime would move rather than solve the trust-boundary problem and is not an acceptable workaround
+- **fixture-first extensibility:** reconnect, duplicate delivery, out-of-order mutation, conflict, cancellation, checkpoint, and send-ledger behavior are proven against deterministic local transports before any real network implementation may be admitted
+- **separate approval gate:** a future real Gmail/IMAP/SMTP adapter requires its own security review, credential backend, protocol conformance tests, and explicit owner approval
+
+This is not a claim that the upstream implementation is broken. It is a claim that its audit status is insufficient for real mail credentials or message content, so the product keeps those inputs impossible to supply.
+
 ## What the demo does store
 
 Implemented persistent application files are small local state files containing:

@@ -8,7 +8,12 @@ OUT=${BLOODMAIL_SOAK_OUT:-/tmp/bloodmail-soak.csv}
 export DISPLAY=${DISPLAY:-:0}
 killall bloodmail 2>/dev/null || true
 sleep 0.25
-BLOODMAIL_CONFIG=/tmp/bloodmail-soak.prefs BLOODMAIL_STATE=/tmp/bloodmail-soak.state BLOODMAIL_FIXTURE="$FIXTURE" "$BIN" >/tmp/bloodmail-soak.out 2>/tmp/bloodmail-soak.err &
+CONFIG=${BLOODMAIL_SOAK_CONFIG:-/tmp/bloodmail-soak.prefs}
+STATE=${BLOODMAIL_SOAK_STATE:-/tmp/bloodmail-soak.state}
+APP_OUT=${BLOODMAIL_SOAK_APP_OUT:-/tmp/bloodmail-soak.out}
+APP_ERR=${BLOODMAIL_SOAK_APP_ERR:-/tmp/bloodmail-soak.err}
+rm -f "$CONFIG" "$STATE"
+BLOODMAIL_CONFIG="$CONFIG" BLOODMAIL_STATE="$STATE" BLOODMAIL_FIXTURE="$FIXTURE" "$BIN" >"$APP_OUT" 2>"$APP_ERR" &
 pid=$!
 printf 'sample,elapsed_seconds,rss_kb,threads,cpu_ticks\n' > "$OUT"
 start=$(date +%s)

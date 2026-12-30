@@ -80,3 +80,28 @@ The application wires UIDVALIDITY validation, cache invalidation, cursor checkpo
 ## Authentication boundary
 
 Authentication is provider-specific. The rest of the application receives only an authenticated provider session or a typed authentication error. Token refresh, expiration, revocation, and reauthorization belong inside the provider implementation and its credential backend.
+
+
+## Secure network adapter extensibility design
+
+The future real network provider is intentionally designed as a replaceable adapter, not as a TLS workaround inside the application shell. The current fixture transports already exercise the same contract shape: bounded request/response objects, typed errors, cancellation, reconnect, checkpoint validation, idempotency ledgers, and explicit conflict reporting. A real adapter must satisfy those semantics before it can replace the fixture implementation.
+
+Planned layering, in strict dependency order:
+
+1. **UI and workflow state** consume normalized mail operations only. They never see sockets, TLS state, bearer tokens, raw protocol literals, OAuth URLs, or provider-specific error strings.
+2. **Provider adapters** translate normalized operations into Gmail API or IMAP/SMTP semantics. They own pagination, checkpoint validation, UIDVALIDITY/history handling, conflict classification, retry policy, cancellation, replay suppression, and account isolation.
+3. **Credential custody** is a separate platform backend. Adapters receive a short-lived authenticated context or typed authentication failure, never a portable secret object or shell command that could leak credentials.
+4. **Transport security** is a separately reviewed boundary. Certificate validation, TLS version/cipher policy, hostname verification, revocation behavior where supported, and error redaction are transport-layer responsibilities.
+5. **Local persistence** commits provider events transactionally with checkpoint/ledger state. A process crash must not let a message event be acknowledged without being recoverable locally.
+
+Non-negotiable admission checks for enabling any real network implementation:
+
+- upstream Blood TLS/cryptography audit status has changed, or a separately reviewed transport implementation is approved in writing
+- no shelling out to another binary or language runtime to bypass Blood's TLS boundary
+- certificate and hostname validation cannot be disabled by ordinary configuration
+- credentials use the target platform credential backend rather than repository files, preferences, environment variables, source constants, diagnostics, or screenshots
+- replayed, reordered, duplicated, interrupted, cancelled, and generation-invalidated sync scenarios pass deterministic fixture contract tests before live provider tests
+- outgoing send uses the same exactly-once-at-the-application-boundary ledger semantics as the deterministic SMTP fixture
+- a local-only opt-in build mode remains available, so validation and demos never require a real account
+
+Until those checks are satisfied, endpoint and scope constants are design documentation only. They are not evidence of a working or safe Gmail/IMAP integration, and the application must keep the fixture-only boundary closed.
