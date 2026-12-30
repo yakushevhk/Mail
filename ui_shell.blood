@@ -389,7 +389,7 @@ priv fn thread_subject_lines(thread: ThreadSummary) -> u64 {
 }
 
 priv fn thread_snippet_lines(thread: ThreadSummary) -> u64 {
-    if thread.snippet.len() > 58u64 { 2u64 } else { 1u64 }
+    if thread.snippet.is_empty() || thread.snippet.len() > 58u64 { 2u64 } else { 1u64 }
 }
 
 priv fn thread_content_height(s: AppState, thread: ThreadSummary) -> f32 {
@@ -434,7 +434,7 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
         let thread = s.threads[i]
         let in_projection = if kind is .Custom { thread_in_custom_label(thread, custom_name) } else { thread_in_label(thread, kind) }
         if in_projection && thread_matches_account(s, thread)
-            && (thread_matches_ci_search(thread, search) || thread_body_matches_ci_search(s, thread, search))
+            && (thread_matches_ci_search(thread, search) || scaled_thread_snippet_matches_ci_search(thread.id, s.fixture_scale, search) || thread_body_matches_ci_search(s, thread, search))
             && (!s.unread_only || thread.unread_count > 0u64) {
             filtered.push(i)
         }
@@ -1850,7 +1850,7 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
                 v.space()
                 tiny_action(mut v, "star-row", if thread.starred { "Unstar conversation" } else { "Star conversation" }, if thread.starred { "★" } else { "☆" }, p, thread.starred, .ToggleStarThread(thread.id.clone()))
             }
-            v.text("snippet", ellipsize_for_width_lines(single_line_preview(thread.snippet), text_width - 74.0, size - 1.0, thread_snippet_lines(thread)), snippet_style)
+            v.text("snippet", ellipsize_for_width_lines(single_line_preview(effective_thread_snippet(thread, s.fixture_scale)), text_width - 74.0, size - 1.0, thread_snippet_lines(thread)), snippet_style)
         }
     }
 }
@@ -1871,7 +1871,7 @@ priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s
     let h = 1469598103934665603u64
     h = stamp_text(h, thread.participants)
     h = stamp_text(h, thread.subject)
-    h = stamp_text(h, thread.snippet)
+    h = stamp_text(h, effective_thread_snippet(thread, s.fixture_scale))
     h = stamp_mix(h, thread.updated_at)
     h = stamp_mix(h, thread.unread_count)
     h = stamp_mix(h, thread.attachment_count)

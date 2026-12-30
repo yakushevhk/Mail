@@ -1366,3 +1366,19 @@ test "narrow attachment filenames use middle ellipsis without broken wrapping" {
     assert ellipsize_filename_for_width("sync-plan.pdf", 150.0, 12.5) == "sync-plan.pdf"
     assert ellipsize_filename_for_width("quarterly-report-final.xlsx", 85.0, 12.5).contains("….xlsx")
 }
+
+test "scaled snippets are lazy yet preserve display and search semantics" {
+    let scaled = scaled_threads(100u64)
+    assert scaled[42].snippet.is_empty()
+    assert effective_thread_snippet(scaled[42], 100u64) == "Deterministic synthetic snippet 42 for resize and search fixtures"
+    let s = fixture_state(100u64)
+    s.search = "resize and search fixtures"
+    assert visible_thread_indices(s).len() > 50u64
+    s.search = "Scaled conversation 42"
+    let exact = visible_thread_indices(s)
+    let found = false
+    for ix in exact {
+        if ix == 42u64 { found = true }
+    }
+    assert found
+}

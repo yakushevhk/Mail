@@ -277,7 +277,7 @@ pub fn scaled_threads(count: u64) -> Vec<ThreadSummary> {
             account_id: scaled_account_id(i),
             subject: "Scaled conversation ${i}",
             participants: if i % 2u64 == 0u64 { "Mina Hart" } else { "Noah Chen" },
-            snippet: "Deterministic synthetic snippet ${i} for resize and search fixtures",
+            snippet: "",
             message_count: 1u64,
             unread_count: if unread { 1u64 } else { 0u64 },
             attachment_count: if i % 11u64 == 0u64 { 1u64 + i % 3u64 } else { 0u64 },
@@ -342,17 +342,40 @@ pub fn scaled_message_for_thread(thread_id: str, count: u64) -> Option<Message> 
 
 
 
+/// Materialize the deterministic scaled snippet only for visible rows or rare
+/// exact lazy-search confirmations. The resident 50k/100k thread projection
+/// stores an empty snippet slot for scaled rows so the redundant generated text
+/// does not occupy mailbox memory.
+pub fn scaled_thread_snippet(thread_id: str, count: u64) -> str {
+    if scaled_thread_index(thread_id, count) is .Some(i) {
+        return "Deterministic synthetic snippet ${i} for resize and search fixtures"
+    }
+    ""
+}
+
+pub fn effective_thread_snippet(thread: ThreadSummary, count: u64) -> str {
+    if !thread.snippet.is_empty() { return thread.snippet.clone() }
+    scaled_thread_snippet(thread.id, count)
+}
+
+pub fn scaled_thread_snippet_matches_ci_search(thread_id: str, count: u64, search: AsciiCiSearch) -> bool {
+    let q = search.needle
+    if q.is_empty() { return false }
+    if !(scaled_thread_index(thread_id, count) is .Some(_)) { return false }
+    if !scaled_alpha_segments_can_exist_in_fixed_text(q, "deterministic synthetic snippet 0 for resize and search fixtures") { return false }
+    ascii_ci_contains_search(scaled_thread_snippet(thread_id, count), search)
+}
+
 /// Search lazy generated-message fields not already present on ThreadSummary
 /// without constructing the whole message record. Subject/snippet metadata is
 /// deliberately excluded here because the caller searches the resident summary
 /// first; body, sender, attachment filename, and MIME type semantics remain intact.
-priv fn scaled_alpha_segments_can_exist_in_static_body(q: str) -> bool {
-    // The generated body is fixed text with only the decimal index substituted.
+priv fn scaled_alpha_segments_can_exist_in_fixed_text(q: str, fixed_text: str) -> bool {
+    // Generated fixture text is fixed with only the decimal index substituted.
     // Every contiguous alphabetic segment in a matching query must therefore be
     // present in that fixed text. Rejecting impossible segments here is exact:
-    // it never changes positive matches, but avoids formatting a temporary body
-    // string for the overwhelming majority of non-matching rows.
-    let fixed_text = "deterministic synthetic body 0. this corpus exists only for layout, search, pagination, and performance validation."
+    // it never changes positive matches, but avoids formatting temporary
+    // strings for the overwhelming majority of non-matching rows.
     let start = q.len()
     let i = 0u64
     while i <= q.len() {
@@ -384,7 +407,7 @@ pub fn scaled_message_body_matches_ci_search(thread_id: str, count: u64, search:
         // before this lazy body fallback runs; repeating those generated strings
         // here would double the per-row scan cost at 50k/100k without changing
         // semantics.
-        if scaled_alpha_segments_can_exist_in_static_body(q) {
+        if scaled_alpha_segments_can_exist_in_fixed_text(q, "deterministic synthetic body 0. this corpus exists only for layout, search, pagination, and performance validation.") {
             let body = "Deterministic synthetic body ${i}. This corpus exists only for layout, search, pagination, and performance validation."
             if ascii_ci_contains_search(body, search) { return true }
         }
