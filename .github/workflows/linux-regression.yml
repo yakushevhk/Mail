@@ -78,6 +78,10 @@ jobs:
           test -f /usr/local/include/webgpu/webgpu.h
           test -f /usr/local/lib/libwgpu_native.so
 
+      - name: Fetch pinned Blood package dependencies
+        run: |
+          "$BLOOD_BIN" pkg fetch
+
       - name: Check
         run: |
           "$BLOOD_BIN" check --frozen
