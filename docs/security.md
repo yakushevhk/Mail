@@ -71,6 +71,8 @@ grep -RInE 'std\.net|std\.sys\.Process|Tcp|Udp|Socket' -- *.blood
 At the documented revision this command produces no matches. The audit covers application source, not upstream Blood/wgpu/platform libraries; those native dependencies may use network-capable OS facilities even though BloodMail does not call them for mail access.
 
 
+The detailed read-only API audit is recorded in [TLS and cryptography boundary audit](tls-boundary-audit.md).
+
 ## Production-enablement checklist for real mail transport
 
 The minimum conditions below are all required before any real Gmail, IMAP, SMTP, OAuth, or personal mailbox code path may be enabled. They are intentionally more specific than “use TLS”:
