@@ -1301,3 +1301,62 @@ test "attachment export blocks retained bytes above the deterministic retention 
         assert !(std.sys.Fs.exists("exports/large.bin")?)
     }
 }
+
+
+test "mobile navigation escape closes navigation before selection or thread state" {
+    let s = AppState.mock()
+    s.mobile_nav_open = true
+    s.thread_open = true
+    s.checked_threads.push("thr-001")
+    close_or_escape(mut s)
+    assert !s.mobile_nav_open
+    assert s.thread_open
+    assert s.checked_threads.len() == 1u64
+}
+
+test "show mailbox returns to inbox list and closes mobile navigation" {
+    let s = AppState.mock()
+    s.mobile_nav_open = true
+    s.thread_open = true
+    s.selected_label = label_index_by_kind(s.labels, .Archive)
+    show_mailbox(mut s)
+    assert !s.mobile_nav_open
+    assert !s.thread_open
+    assert s.selected_label == 0u64
+}
+
+test "query highlighting matcher is deterministic and case-insensitive for ascii" {
+    assert query_matches_text("design", "Design review: calmer inbox")
+    assert query_matches_text("CALMER", "Design review: calmer inbox")
+    assert !query_matches_text("", "Design review")
+    assert !query_matches_text("missing", "Design review")
+}
+
+test "derived priority exposes only visible starred unread state" {
+    let thread = ThreadSummary {
+        id: "priority-test",
+        account_id: "acct-mock",
+        subject: "Priority",
+        participants: "Mina",
+        snippet: "Snippet",
+        message_count: 1u64,
+        unread_count: 1u64,
+        starred: true,
+        updated_at: 1u64,
+    }
+    assert derived_priority_label(thread) == "High"
+    thread.starred = false
+    assert derived_priority_label(thread).is_empty()
+    thread.starred = true
+    thread.unread_count = 0u64
+    assert derived_priority_label(thread).is_empty()
+}
+
+test "responsive folder and chrome widths preserve minimum desktop geometry" {
+    assert folder_pane_width(800.0) == 136.0
+    assert folder_pane_width(1024.0) == 168.0
+    assert folder_pane_width(1440.0) == 196.0
+    assert folder_pane_width(1920.0) == 216.0
+    assert chrome_width(320.0, false) == 0.0
+    assert chrome_width(1280.0, false) > chrome_width(1280.0, true)
+}

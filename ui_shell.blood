@@ -4084,6 +4084,14 @@ priv fn refresh_fixture_sync(mut s: AppState) -> FixtureSyncPage {
     page
 }
 
+priv fn show_mailbox(mut s: AppState) {
+    s.selected_label = 0u64
+    s.thread_open = false
+    s.mobile_nav_open = false
+    ensure_selection_visible(mut s)
+    rebuild_thread_vlist(mut s, false)
+}
+
 priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { std.sys.Fs, std.sys.Env } {
     let initial_notice = s.notice.clone()
     let close_message_actions = msg is .MarkRead || msg is .ToggleRead || msg is .Archive || msg is .MoveToTrash || msg is .ToggleProductLabel || msg is .ImportMimeFixture || msg is .RefreshMock || msg is .OpenSettings
@@ -4103,7 +4111,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         }
         .ToggleSidebar => s.sidebar_collapsed = !s.sidebar_collapsed
         .ToggleMobileNav => s.mobile_nav_open = !s.mobile_nav_open
-        .ShowMailbox => { s.selected_label = 0u64; s.thread_open = false; s.mobile_nav_open = false; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
+        .ShowMailbox => show_mailbox(mut s)
         .ToggleMailboxes => s.mailboxes_expanded = !s.mailboxes_expanded
         .ToggleLabels => s.labels_expanded = !s.labels_expanded
         .ToggleUnreadOnly => { s.unread_only = !s.unread_only; rebuild_thread_vlist(mut s, false) }
