@@ -103,3 +103,30 @@ test "mime parser bounds top-level header counts" {
     assert result.error.contains("header count")
     assert result.message is .None
 }
+
+test "binary attachment sizes use decoded bytes and encoded traversal filenames normalize" {
+    let raw = "Subject: binary sizes\nContent-Type: multipart/mixed; boundary=x\n\n--x\nContent-Type: text/plain\n\nbody\n--x\nContent-Type: application/pdf\nContent-Disposition: attachment; filename=\"=?UTF-8?Q?=2E=2E=2F=2E=2E=2Fsecret=2Etxt?=\"\nContent-Transfer-Encoding: base64\n\nAAECAwQ=\n--x\nContent-Type: image/png\nContent-Disposition: attachment; filename=\"..\\..\\evil.png\"\nContent-Transfer-Encoding: quoted-printable\n\n=89=50=4E=47\n--x--\n"
+    let result = parse_eml_fixture(raw)
+    assert result.error.is_empty()
+    let .Some(message) = result.message else { assert false; return }
+    assert message.attachments.len() == 2u64
+    assert message.attachments[0].filename == "secret.txt"
+    assert message.attachments[0].size_bytes == 5u64
+    assert message.attachments[1].filename == "evil.png"
+    assert message.attachments[1].size_bytes == 4u64
+}
+
+test "malformed attachment transfer encodings block import accurately" {
+    let bad64 = "Subject: bad attachment\nContent-Type: multipart/mixed; boundary=x\n\n--x\nContent-Type: application/pdf\nContent-Disposition: attachment; filename=\"bad.pdf\"\nContent-Transfer-Encoding: base64\n\nnot!!!base64\n--x--\n"
+    let result64 = parse_eml_fixture(bad64)
+    assert result64.error.contains("Malformed base64 attachment bad.pdf")
+    assert result64.message is .None
+    let badqp = "Subject: bad attachment\nContent-Type: multipart/mixed; boundary=x\n\n--x\nContent-Type: application/pdf\nContent-Disposition: attachment; filename=\"bad.pdf\"\nContent-Transfer-Encoding: quoted-printable\n\n=zz\n--x--\n"
+    let resultqp = parse_eml_fixture(badqp)
+    assert resultqp.error.contains("Malformed quoted-printable attachment bad.pdf")
+    assert resultqp.message is .None
+}
+
+test "encoded words whose payload starts with hex escapes decode fully" {
+    assert decode_header_text("=?UTF-8?Q?=2E=2E=2F=2E=2E=2Fsecret=2Etxt?=") == "../../secret.txt"
+}

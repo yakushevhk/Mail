@@ -740,3 +740,22 @@ test "virtual scroll anchor survives model updates above the viewport" {
     }
     assert still_anchor
 }
+
+test "offline mime fixture import is deterministic and idempotent" {
+    provide { std.sys.Host } {
+        let s = AppState.mock()
+        let threads_before = s.threads.len()
+        let messages_before = s.messages.len()
+        import_mime_fixture(mut s)
+        assert s.threads.len() == threads_before + 1u64
+        assert s.messages.len() == messages_before + 1u64
+        import_mime_fixture(mut s)
+        assert s.threads.len() == threads_before + 1u64
+        assert s.messages.len() == messages_before + 1u64
+        let matches = 0u64
+        for thread in s.threads {
+            if thread.subject == "Offline MIME!test import fixture" { matches += 1u64 }
+        }
+        assert matches == 1u64
+    }
+}
