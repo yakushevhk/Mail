@@ -537,13 +537,12 @@ test "virtual thread entries cover every visible thread exactly once at large sc
         let actual = Set.new<str>()
         for entry in s.thread_entries {
             if entry is .Thread(ix) {
-                assert ix < visible.len()
-                assert actual.insert(visible[ix].id.clone())
+                assert ix < s.threads.len()
+                assert actual.insert(s.threads[ix].id.clone())
             }
         }
         assert actual.len() == visible.len()
         assert s.thread_vlist.len() == s.thread_entries.len()
-        assert s.thread_entry_ids.len() == s.thread_entries.len()
     }
 }
 
@@ -756,10 +755,10 @@ test "virtual scroll anchor survives model updates above the viewport" {
     assert s.thread_vlist.scroll_to(ui.engine.units(6400.0))
     let before = s.thread_vlist.shown()
     let anchor_row = before.first
-    while anchor_row < s.thread_entry_ids.len() && s.thread_entry_ids[anchor_row].is_empty() {
+    while entry_thread_id(s, s.thread_entries, anchor_row).is_empty() && anchor_row < s.thread_entries.len() {
         anchor_row += 1u64
     }
-    let anchor = s.thread_entry_ids[anchor_row].clone()
+    let anchor = entry_thread_id(s, s.thread_entries, anchor_row)
     for thread in mut s.threads {
         if thread.id != anchor {
             thread.mailbox = .Archive
@@ -770,7 +769,7 @@ test "virtual scroll anchor survives model updates above the viewport" {
     let after = s.thread_vlist.shown()
     let still_anchor = false
     for row in after.first..after.end {
-        if row < s.thread_entry_ids.len() && s.thread_entry_ids[row] == anchor {
+        if entry_thread_id(s, s.thread_entries, row) == anchor {
             still_anchor = true
         }
     }
@@ -890,10 +889,10 @@ test "stable virtual scroll anchor survives search filtering" {
     assert s.thread_vlist.scroll_to(ui.engine.units(6400.0))
     let before = s.thread_vlist.shown()
     let anchor_row = before.first
-    while anchor_row < s.thread_entry_ids.len() && s.thread_entry_ids[anchor_row].is_empty() {
+    while entry_thread_id(s, s.thread_entries, anchor_row).is_empty() && anchor_row < s.thread_entries.len() {
         anchor_row += 1u64
     }
-    let anchor = s.thread_entry_ids[anchor_row].clone()
+    let anchor = entry_thread_id(s, s.thread_entries, anchor_row)
     let anchor_subject = ""
     for thread in visible_threads(s) {
         if thread.id == anchor { anchor_subject = thread.subject.clone() }
@@ -904,7 +903,7 @@ test "stable virtual scroll anchor survives search filtering" {
     let after = s.thread_vlist.shown()
     let still_anchor = false
     for row in after.first..after.end {
-        if row < s.thread_entry_ids.len() && s.thread_entry_ids[row] == anchor {
+        if entry_thread_id(s, s.thread_entries, row) == anchor {
             still_anchor = true
         }
     }
@@ -930,15 +929,15 @@ test "search anchor uses the viewport anchor rather than overscan rows" {
     assert s.thread_vlist.scroll_to(ui.engine.units(6400.0))
     let before = s.thread_vlist.shown()
     let first_row = before.first
-    while first_row < s.thread_entry_ids.len() && s.thread_entry_ids[first_row].is_empty() {
+    while entry_thread_id(s, s.thread_entries, first_row).is_empty() && first_row < s.thread_entries.len() {
         first_row += 1u64
     }
     let anchor_row = before.anchor
-    while anchor_row < s.thread_entry_ids.len() && s.thread_entry_ids[anchor_row].is_empty() {
+    while entry_thread_id(s, s.thread_entries, anchor_row).is_empty() && anchor_row < s.thread_entries.len() {
         anchor_row += 1u64
     }
-    let first_id = s.thread_entry_ids[first_row].clone()
-    let anchor = s.thread_entry_ids[anchor_row].clone()
+    let first_id = entry_thread_id(s, s.thread_entries, first_row)
+    let anchor = entry_thread_id(s, s.thread_entries, anchor_row)
     assert !first_id.is_empty()
     assert !anchor.is_empty()
     assert first_id != anchor
@@ -956,11 +955,11 @@ test "search anchor uses the viewport anchor rather than overscan rows" {
     rebuild_thread_vlist(mut s, true)
     let after = s.thread_vlist.shown()
     let first_after = after.first
-    while first_after < after.end && first_after < s.thread_entry_ids.len() && s.thread_entry_ids[first_after].is_empty() {
+    while first_after < after.end && entry_thread_id(s, s.thread_entries, first_after).is_empty() {
         first_after += 1u64
     }
-    assert first_after < s.thread_entry_ids.len()
-    assert s.thread_entry_ids[first_after] == anchor
+    assert first_after < s.thread_entries.len()
+    assert entry_thread_id(s, s.thread_entries, first_after) == anchor
 }
 
 test "composer ctrl cmd enter routing is reserved for send" {

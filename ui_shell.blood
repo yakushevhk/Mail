@@ -132,7 +132,6 @@ pub struct AppState {
     pub sort_mode: SortMode = .Newest
     pub thread_vlist: ui.VList
     pub thread_entries: Vec<ThreadListEntry> = []
-    pub thread_entry_ids: Vec<str> = []
     pub fixture_sync: FixtureSyncState = FixtureSyncState {}
     pub fixture_cache: Vec<FixtureCacheEntry> = []
     pub fixture_message_ledger: FixtureMessageLedger = FixtureMessageLedger {}
@@ -397,85 +396,117 @@ priv fn thread_header_height(s: AppState) -> f32 {
     base * zoom_scale(s)
 }
 
-priv fn flatten_thread_entries(visible: Vec<ThreadSummary>) -> Vec<ThreadListEntry> {
+priv fn sort_visible_thread_indices(move indices: Vec<u64>, threads: Vec<ThreadSummary>, mode: SortMode) -> Vec<u64> {
+    match mode {
+        .Newest => indices.sort_by { a, b => threads[b].updated_at.cmp(threads[a].updated_at) }
+        .Oldest => indices.sort_by { a, b => threads[a].updated_at.cmp(threads[b].updated_at) }
+        .Priority => indices.sort_by { a, b => {
+            let ta = threads[a]
+            let tb = threads[b]
+            let ap = (if ta.starred { 2u64 } else { 0u64 }) + (if ta.unread_count > 0u64 { 1u64 } else { 0u64 })
+            let bp = (if tb.starred { 2u64 } else { 0u64 }) + (if tb.unread_count > 0u64 { 1u64 } else { 0u64 })
+            if ap == bp { tb.updated_at.cmp(ta.updated_at) } else { bp.cmp(ap) }
+        } }
+    }
+    indices
+}
+
+/// Source-index projection used by the hot virtual-list path. Keeping only
+/// indices avoids cloning 50k-100k thread summaries on every redraw/search.
+priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
+    let kind = selected_label_kind(s)
+    let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
+    let q = std.text.ascii_lower_str(s.search.trim())
+    let filtered: Vec<u64> = []
+    for i in 0..s.threads.len() {
+        let thread = s.threads[i]
+        let in_projection = if kind is .Custom { thread_in_custom_label(thread, custom_name) } else { thread_in_label(thread, kind) }
+        if in_projection && thread_matches_account(s, thread)
+            && (thread_matches_lower_query(thread, q) || thread_body_matches_lower_query(s, thread, q))
+            && (!s.unread_only || thread.unread_count > 0u64) {
+            filtered.push(i)
+        }
+    }
+    sort_visible_thread_indices(move filtered, s.threads, s.sort_mode)
+}
+
+priv fn flatten_thread_entries(visible: Vec<u64>, threads: Vec<ThreadSummary>) -> Vec<ThreadListEntry> {
     let entries: Vec<ThreadListEntry> = []
     for group in 0..3u64 {
         let used = false
-        for i in 0..visible.len() {
-            if date_group(visible[i].updated_at) == group {
+        for source_ix in visible {
+            if date_group(threads[source_ix].updated_at) == group {
                 if !used {
                     entries.push(.Header(group))
                     used = true
                 }
-                entries.push(.Thread(i))
+                entries.push(.Thread(source_ix))
             }
         }
     }
     entries
 }
 
-priv fn build_thread_vlist(s: AppState, entries: Vec<ThreadListEntry>, visible: Vec<ThreadSummary>) -> ui.VList {
+priv fn build_thread_vlist(s: AppState, entries: Vec<ThreadListEntry>) -> ui.VList {
     let heights: Vec<i64> = []
     let heads: Vec<bool> = []
     for entry in entries {
         match entry {
             .Header(_) => heights.push(ui.engine.units(thread_header_height(s)))
-            .Thread(ix) => heights.push(ui.engine.units(if ix < visible.len() { thread_content_height(s, visible[ix]) } else { thread_row_height(s) }))
+            .Thread(ix) => heights.push(ui.engine.units(if ix < s.threads.len() { thread_content_height(s, s.threads[ix]) } else { thread_row_height(s) }))
         }
         heads.push(false)
     }
     ui.VList.from(entries.len() + 128u64, 64u64, heights, heads, 2000.0, 160.0)
 }
 
-priv fn entry_ids(entries: Vec<ThreadListEntry>, visible: Vec<ThreadSummary>) -> Vec<str> {
-    let ids: Vec<str> = []
-    for entry in entries {
-        match entry {
-            .Header(_) => ids.push("")
-            .Thread(ix) => ids.push(if ix < visible.len() { visible[ix].id.clone() } else { "" })
+priv fn entry_thread_id(s: AppState, entries: Vec<ThreadListEntry>, row: u64) -> str {
+    if row < entries.len() {
+        if entries[row] is .Thread(ix) {
+            if ix < s.threads.len() { return s.threads[ix].id.clone() }
         }
     }
-    ids
+    ""
 }
 
-priv fn entry_offset_units(s: AppState, entries: Vec<ThreadListEntry>, visible: Vec<ThreadSummary>, pos: u64) -> i64 {
+priv fn entry_offset_units(s: AppState, entries: Vec<ThreadListEntry>, pos: u64) -> i64 {
     let top = 0
     for i in 0..pos {
         if i < entries.len() {
             top += match entries[i] {
                 .Header(_) => ui.engine.units(thread_header_height(s))
-                .Thread(ix) => ui.engine.units(if ix < visible.len() { thread_content_height(s, visible[ix]) } else { thread_row_height(s) })
+                .Thread(ix) => ui.engine.units(if ix < s.threads.len() { thread_content_height(s, s.threads[ix]) } else { thread_row_height(s) })
             }
         }
     }
     top
 }
 
-priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool, visible: Vec<ThreadSummary>) {
+priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool, visible: Vec<u64>) {
     let old_shown = s.thread_vlist.shown()
+    let old_entries = s.thread_entries.clone()
     let anchor_id = ""
     if preserve_offset {
         let row = old_shown.anchor
-        while row < old_shown.end && row < s.thread_entry_ids.len() {
-            if !s.thread_entry_ids[row].is_empty() {
-                anchor_id = s.thread_entry_ids[row].clone()
+        while row < old_shown.end && row < old_entries.len() {
+            let id = entry_thread_id(s, old_entries, row)
+            if !id.is_empty() {
+                anchor_id = id
                 break
             }
             row += 1u64
         }
     }
-    let entries = flatten_thread_entries(visible)
-    let ids = entry_ids(entries, visible)
+    let entries = flatten_thread_entries(visible, s.threads)
     let old_offset = if preserve_offset && s.thread_vlist.len() > 0u64 { s.thread_vlist.offset() } else { 0 }
-    s.thread_vlist = build_thread_vlist(s, entries, visible)
+    s.thread_vlist = build_thread_vlist(s, entries)
     s.thread_entries = entries
-    s.thread_entry_ids = ids
     if preserve_offset {
         let next_offset = old_offset
         if !anchor_id.is_empty() {
-            for i in 0..s.thread_entry_ids.len() {
-                if s.thread_entry_ids[i] == anchor_id {
-                    next_offset = entry_offset_units(s, s.thread_entries, visible, i)
+            for i in 0..s.thread_entries.len() {
+                if entry_thread_id(s, s.thread_entries, i) == anchor_id {
+                    next_offset = entry_offset_units(s, s.thread_entries, i)
                     break
                 }
             }
@@ -485,33 +516,26 @@ priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool
 }
 
 priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
-    let visible = visible_threads(s)
+    let visible = visible_thread_indices(s)
     rebuild_thread_vlist_with_visible(mut s, preserve_offset, visible)
 }
 
 priv fn scroll_selected_into_view(mut s: AppState) {
-    let visible = visible_threads(s)
-    let thread_ix = thread_index(visible, s.selected_thread)
-    if thread_ix >= visible.len() { return }
-    let pos = visible.len()
+    let source_ix = thread_index(s.threads, s.selected_thread)
+    if source_ix >= s.threads.len() { return }
+    let pos = s.thread_entries.len()
     let found = false
     for i in 0..s.thread_entries.len() {
         if s.thread_entries[i] is .Thread(ix) {
-            if ix == thread_ix {
+            if ix == source_ix {
                 pos = i
                 found = true
             }
         }
     }
     if !found { return }
-    let top = 0
-    for i in 0..pos {
-        top += match s.thread_entries[i] {
-            .Header(_) => ui.engine.units(thread_header_height(s))
-            .Thread(ix) => ui.engine.units(if ix < visible.len() { thread_content_height(s, visible[ix]) } else { thread_row_height(s) })
-        }
-    }
-    let row_h = if s.thread_entries[pos] is .Thread(ix) && ix < visible.len() { ui.engine.units(thread_content_height(s, visible[ix])) } else { ui.engine.units(thread_row_height(s)) }
+    let top = entry_offset_units(s, s.thread_entries, pos)
+    let row_h = if s.thread_entries[pos] is .Thread(ix) && ix < s.threads.len() { ui.engine.units(thread_content_height(s, s.threads[ix])) } else { ui.engine.units(thread_row_height(s)) }
     let view_h = ui.engine.units(640.0)
     let offset = s.thread_vlist.offset()
     if top < offset {
@@ -1076,19 +1100,11 @@ priv fn thread_body_matches_lower_query(s: AppState, thread: ThreadSummary, q: s
 }
 
 priv fn visible_threads(s: AppState) -> Vec<ThreadSummary> {
-    let kind = selected_label_kind(s)
-    let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
-    let q = std.text.ascii_lower_str(s.search.trim())
-    let filtered: Vec<ThreadSummary> = []
-    for thread in s.threads {
-        let in_projection = if kind is .Custom { thread_in_custom_label(thread, custom_name) } else { thread_in_label(thread, kind) }
-        if in_projection && thread_matches_account(s, thread)
-            && (thread_matches_lower_query(thread, q) || thread_body_matches_lower_query(s, thread, q))
-            && (!s.unread_only || thread.unread_count > 0u64) {
-            filtered.push(thread.clone())
-        }
+    let rows: Vec<ThreadSummary> = []
+    for ix in visible_thread_indices(s) {
+        rows.push(s.threads[ix].clone())
     }
-    sort_visible_threads(move filtered, s.sort_mode)
+    rows
 }
 
 priv fn selected_label_kind(s: AppState) -> LabelKind {
@@ -1122,42 +1138,42 @@ priv fn thread_index(threads: Vec<ThreadSummary>, id: str) -> u64 {
     threads.len()
 }
 
-priv fn ensure_selection_in_visible(mut s: AppState, visible: Vec<ThreadSummary>) {
+priv fn ensure_selection_in_visible(mut s: AppState, visible: Vec<u64>) {
     if visible.len() == 0u64 {
         s.selected_thread = ""
         return
     }
-    for thread in visible {
-        if thread.id == s.selected_thread { return }
+    for ix in visible {
+        if s.threads[ix].id == s.selected_thread { return }
     }
-    s.selected_thread = visible[0].id.clone()
+    s.selected_thread = s.threads[visible[0]].id.clone()
 }
 
 priv fn ensure_selection_visible(mut s: AppState) {
-    let visible = visible_threads(s)
+    let visible = visible_thread_indices(s)
     ensure_selection_in_visible(mut s, visible)
 }
 
 priv fn set_search_query(mut s: AppState, text: str) {
     s.search = text.clone()
-    let visible = visible_threads(s)
+    let visible = visible_thread_indices(s)
     ensure_selection_in_visible(mut s, visible)
     rebuild_thread_vlist_with_visible(mut s, true, visible)
 }
 
 priv fn select_by_delta(mut s: AppState, forward: bool, count: u64) {
-    let visible = visible_threads(s)
+    let visible = visible_thread_indices(s)
     if visible.len() == 0u64 { return }
     let ix = 0u64
     let found = false
     for i in 0..visible.len() {
-        if visible[i].id == s.selected_thread {
+        if s.threads[visible[i]].id == s.selected_thread {
             ix = i
             found = true
         }
     }
     if !found {
-        s.selected_thread = visible[0].id.clone()
+        s.selected_thread = s.threads[visible[0]].id.clone()
         s.thread_open = true
         return
     }
@@ -1166,7 +1182,7 @@ priv fn select_by_delta(mut s: AppState, forward: bool, count: u64) {
     } else {
         ix = if count > ix { 0u64 } else { ix - count }
     }
-    s.selected_thread = visible[ix].id.clone()
+    s.selected_thread = s.threads[visible[ix]].id.clone()
     s.thread_open = true
 }
 
@@ -1669,10 +1685,18 @@ priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s
     stamp_mix(h, match s.density { .Compact => 1u64, .Comfortable => 2u64, .Roomy => 3u64 })
 }
 
+priv fn unread_visible_index_count(s: AppState, visible: Vec<u64>) -> u64 {
+    let count = 0u64
+    for ix in visible {
+        if ix < s.threads.len() && s.threads[ix].unread_count > 0u64 { count += 1u64 }
+    }
+    count
+}
+
 priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
     let panel = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 8.0) })
-    let visible = visible_threads(s)
-    let unread_visible = unread_thread_count(visible)
+    let visible = visible_thread_indices(s)
+    let unread_visible = unread_visible_index_count(s, visible)
     let mailbox_title = selected_label_name(s)
     let title = v.style(text_style(p, 16.0, ui.FACE_SEMIBOLD))
     let quiet = v.style(muted_style(p, 11.5))
@@ -1769,8 +1793,8 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
                                 }
                             }
                             .Thread(thread_ix) => {
-                                if thread_ix < visible.len() {
-                                    let thread = visible[thread_ix].clone()
+                                if thread_ix < s.threads.len() {
+                                    let thread = s.threads[thread_ix].clone()
                                     let selected = thread.id == s.selected_thread
                                     let checked = thread_checked(s, thread.id)
                                     let stamp = thread_row_stamp(thread, selected, checked, s, text_width, p)
@@ -4069,7 +4093,7 @@ pub fn bench_visible_projection_1000(mut b: std.perf.Bencher) -> u64 {
     let s = fixture_state(1000u64)
     let acc = 0u64
     while b.step() {
-        let rows = visible_threads(s)
+        let rows = visible_thread_indices(s)
         acc = acc.wrapping_add(rows.len().black_box())
     }
     acc
@@ -4079,7 +4103,7 @@ pub fn bench_visible_projection_10000(mut b: std.perf.Bencher) -> u64 {
     let s = fixture_state(10000u64)
     let acc = 0u64
     while b.step() {
-        let rows = visible_threads(s)
+        let rows = visible_thread_indices(s)
         acc = acc.wrapping_add(rows.len().black_box())
     }
     acc
@@ -4090,7 +4114,7 @@ pub fn bench_search_projection_10000(mut b: std.perf.Bencher) -> u64 {
     s.search = "synthetic"
     let acc = 0u64
     while b.step() {
-        let rows = visible_threads(s)
+        let rows = visible_thread_indices(s)
         acc = acc.wrapping_add(rows.len().black_box())
     }
     acc
@@ -4101,7 +4125,7 @@ pub fn bench_virtual_search_50000(mut b: std.perf.Bencher) -> u64 {
     s.search = "Scaled conversation 49999"
     let acc = 0u64
     while b.step() {
-        let rows = visible_threads(s)
+        let rows = visible_thread_indices(s)
         acc = acc.wrapping_add(rows.len().black_box())
     }
     acc
@@ -4112,7 +4136,7 @@ pub fn bench_virtual_search_100000(mut b: std.perf.Bencher) -> u64 {
     s.search = "Scaled conversation 99999"
     let acc = 0u64
     while b.step() {
-        let rows = visible_threads(s)
+        let rows = visible_thread_indices(s)
         acc = acc.wrapping_add(rows.len().black_box())
     }
     acc
@@ -4131,10 +4155,10 @@ pub fn bench_thread_row_stamp(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_virtual_entries_50000(mut b: std.perf.Bencher) -> u64 {
     let s = fixture_state(50000u64)
-    let rows = visible_threads(s)
+    let rows = visible_thread_indices(s)
     let acc = 0u64
     while b.step() {
-        let entries = flatten_thread_entries(rows)
+        let entries = flatten_thread_entries(rows, s.threads)
         acc = acc.wrapping_add(entries.len().black_box())
     }
     acc

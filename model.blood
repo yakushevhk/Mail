@@ -144,7 +144,7 @@ pub fn thread_in_label(thread: ThreadSummary, kind: LabelKind) -> bool {
 }
 
 /// Count unread threads in a projected mailbox list.
-pub fn unread_thread_count(threads: Vec<ThreadSummary>) -> u64 {
+priv fn unread_thread_count(threads: Vec<ThreadSummary>) -> u64 {
     let total = 0u64
     for thread in threads {
         if thread.unread_count > 0u64 {
