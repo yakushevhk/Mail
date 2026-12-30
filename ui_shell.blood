@@ -42,6 +42,7 @@ pub enum Msg {
     CancelDiscard
     AddComposeAttachment
     RemoveComposeAttachment(u64)
+    ToggleComposerRecipients
     RemoveRecipientToken(u64, u64)
     RemoveLastRecipientToken(u64)
     SendCompose
@@ -172,6 +173,7 @@ pub struct AppState {
     pub compose_preedit_caret: u64 = 0u64
     pub compose_undo: Vec<ComposeSnapshot> = []
     pub compose_redo: Vec<ComposeSnapshot> = []
+    pub composer_recipients_expanded: bool = false
     pub compose_attachments: Vec<Attachment> = []
     pub compose_validation: str = ""
     pub editing_draft: str = ""
@@ -2915,10 +2917,18 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
             }
             draw_composer_field(mut v, "to-row", ComposerFieldCopy { label: "To", placeholder: "recipient@example.com" }, s.compose_to, p, 0u64, |move text| .SetComposeTo(move text))
             draw_recipient_chips(mut v, "to-chips", 0u64, s.compose_to_tokens, p)
-            draw_composer_field(mut v, "cc-row", ComposerFieldCopy { label: "Cc", placeholder: "Optional" }, s.compose_cc, p, 1u64, |move text| .SetComposeCc(move text))
-            draw_recipient_chips(mut v, "cc-chips", 1u64, s.compose_cc_tokens, p)
-            draw_composer_field(mut v, "bcc-row", ComposerFieldCopy { label: "Bcc", placeholder: "Optional" }, s.compose_bcc, p, 2u64, |move text| .SetComposeBcc(move text))
-            draw_recipient_chips(mut v, "bcc-chips", 2u64, s.compose_bcc_tokens, p)
+            let has_secondary_recipients = !s.compose_cc.is_empty() || !s.compose_bcc.is_empty() || s.compose_cc_tokens.len() > 0u64 || s.compose_bcc_tokens.len() > 0u64
+            let show_secondary_recipients = !full_width || s.composer_recipients_expanded || has_secondary_recipients
+            if show_secondary_recipients {
+                draw_composer_field(mut v, "cc-row", ComposerFieldCopy { label: "Cc", placeholder: "Optional" }, s.compose_cc, p, 1u64, |move text| .SetComposeCc(move text))
+                draw_recipient_chips(mut v, "cc-chips", 1u64, s.compose_cc_tokens, p)
+                draw_composer_field(mut v, "bcc-row", ComposerFieldCopy { label: "Bcc", placeholder: "Optional" }, s.compose_bcc, p, 2u64, |move text| .SetComposeBcc(move text))
+                draw_recipient_chips(mut v, "bcc-chips", 2u64, s.compose_bcc_tokens, p)
+            } else {
+                v.row("secondary-recipient-toggle", ui.Box { align: .Center }) { mut v =>
+                    text_button(mut v, "show-cc-bcc", "Cc/Bcc", p, false, false, false, .ToggleComposerRecipients)
+                }
+            }
             draw_composer_field(mut v, "subject-row", ComposerFieldCopy { label: "Subject", placeholder: "Subject" }, s.compose_subject, p, 99u64, |move text| .SetComposeSubject(move text))
             let body_label = v.style(ui.Style { color: .Some(p.subtle), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
             v.text("body-label", "Message", body_label)
@@ -2945,7 +2955,7 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                         v.text("compose-editing-status", "IME composition active", v.style(subtle_style(p, 10.5)))
                     } else if compose_has_selection(s) {
                         v.text("compose-editing-status", "Selection · ${compose_selection_len(s)} bytes · Ctrl/Cmd+C/X/V, Shift+arrows", v.style(subtle_style(p, 10.5)))
-                    } else {
+                    } else if !full_width {
                         v.text("compose-editing-status", "Ctrl/Cmd+A select all · Ctrl/Cmd+Z undo · Shift+arrows select", v.style(subtle_style(p, 10.5)))
                     }
                 }
@@ -2992,10 +3002,15 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
             if !validation.is_empty() {
                 v.text("validation", validation, error)
             }
-            v.row("composer-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-                v.text("demo-note", "Demo only · nothing leaves this device", quiet)
-                v.space()
-                text_button(mut v, "send-demo", "Send demo", p, true, false, !validation.is_empty() || s.send_in_progress, .SendCompose)
+            v.row("composer-actions", ui.Box { align: .Center, justify: if full_width { .End } else { .Start }, gap: 8.0 }) { mut v =>
+                if !full_width {
+                    v.text("demo-note", "Demo only · nothing leaves this device", quiet)
+                    v.space()
+                }
+                text_button(mut v, "send-demo", if full_width { "Send" } else { "Send demo" }, p, true, false, !validation.is_empty() || s.send_in_progress, .SendCompose)
+                if full_width {
+                    v.rect("send-safe-area", ui.Box { w: .Fixed { pt: 12.0 }, h: .Fixed { pt: 1.0 } })
+                }
             }
         }
     }
@@ -4172,6 +4187,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             })
             schedule_draft_autosave(mut s, mut cmds)
         }
+        .ToggleComposerRecipients => s.composer_recipients_expanded = !s.composer_recipients_expanded
         .RemoveRecipientToken(field_ix, ix) => { remove_recipient_token(mut s, field_ix, ix); schedule_draft_autosave(mut s, mut cmds) }
         .RemoveLastRecipientToken(field_ix) => { remove_last_recipient_token(mut s, field_ix); schedule_draft_autosave(mut s, mut cmds) }
         .RemoveComposeAttachment(i) => {
