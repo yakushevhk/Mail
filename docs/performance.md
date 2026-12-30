@@ -14,9 +14,9 @@ This page records measured evidence for the deterministic native demo. It separa
 | Data | deterministic synthetic fixtures only |
 | Baseline commit | `a6a283bea48be6b8a947b79ef54ae2bbae406e92` |
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
-| Current application-code commit | `20d4ee84591b11a00eea3deed517f5f213d4ef61` |
-| Current release SHA256 | `646eaccb59cf23a6fb44411064e9ce7badb226ca5f43d08e5c015de564cfa454` |
-| Interactive validation binary SHA256 | `646eaccb59cf23a6fb44411064e9ce7badb226ca5f43d08e5c015de564cfa454` |
+| Current application-code commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
+| Current release SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
+| Interactive validation binary SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -27,7 +27,7 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 136/136 pass
+blood test   — 155/155 pass
 blood bench  — 16 benchmark entry points pass
 blood build  — pass
 ```
@@ -56,9 +56,56 @@ The cold-runner CI medians below are from exact final application commit `7d2efe
 These are model/projection measurements, not full render-time measurements. The 100k scroll benchmark is a model-level virtual-window operation; native wheel/keyboard scrolling at 1k/50k/100k was also verified in the live-window matrix.
 
 
+
+## December 30 product/security milestone evidence
+
+This subsection is the current application evidence at `e03cbf74eb025825128cb612a4b0562be00c6714`; older subsections remain as historical proofs for individual optimizations. Exact application CI is [run 52806071942](https://github.com/yakushevhk/Mail/actions/runs/52806071942), which passed check, lint, 155/155 tests, all benchmark entry points, and release build on the free Ubuntu runner. Raw key lines: [`../evidence/2026-12-30-milestone1940/perf/ci-52806071942-key-lines.txt`](../evidence/2026-12-30-milestone1940/perf/ci-52806071942-key-lines.txt).
+
+### Search and virtual projection
+
+Two measured search optimizations were kept because they preserved semantics and improved both local and hosted exact-query evidence:
+
+1. ASCII case-insensitive matching no longer allocates lowercase copies for every subject/participant/snippet/body scan. Non-ASCII bytes retain exact-byte semantics; Unicode case folding is not claimed.
+2. Lazy generated-message fallback no longer rescans subject/snippet fields already searched on the resident `ThreadSummary`; it searches only sender/body/attachment/MIME fields not present in that summary.
+
+| 100k workload | Local median | Local p95 | Hosted CI median | Hosted CI p95 |
+|---|---:|---:|---:|---:|
+| exact typed update `Scaled conversation 99999` | 19.423 ms | 21.439 ms | 24.132 ms | 24.291 ms |
+| exact virtual search projection | 19.085 ms | 20.097 ms | 23.909 ms | 25.193 ms |
+| broad typed prefix `Scaled` | 3.815 ms | 4.062 ms | 3.952 ms | 4.040 ms |
+
+The exact-query p95 target of <=30 ms is met locally and on hosted CI. Local raw output: [`../evidence/2026-12-30-milestone1940/perf/bench-e03cbf7-samples20.txt`](../evidence/2026-12-30-milestone1940/perf/bench-e03cbf7-samples20.txt). These are reducer/model measurements, not input-to-present latency.
+
+### Source-index virtual projection and RSS
+
+The hot virtual-list path no longer clones a `Vec<ThreadSummary>` for every redraw/search/rebuild. It projects source indices into the resident thread index; virtual entries store source indices, row rendering reads resident summaries, and stable anchors resolve ids only during rebuilds. The duplicate per-row thread-entry-id vector was removed.
+
+### Paired final process measurement
+
+The paired comparison uses exact previous application binary `20d4ee8` versus exact final `e03cbf7`, 20 alternating runs each, same 1k deterministic fixture, host, display, and script. Raw CSV/analysis: [`../evidence/2026-12-30-milestone1940/perf/paired-e03cbf7-n20.csv`](../evidence/2026-12-30-milestone1940/perf/paired-e03cbf7-n20.csv), [`../evidence/2026-12-30-milestone1940/perf/paired-e03cbf7-n20-analysis.txt`](../evidence/2026-12-30-milestone1940/perf/paired-e03cbf7-n20-analysis.txt).
+
+| Build | Window-visible median | Window-visible mean | RSS median | PSS median | Threads | Idle CPU median |
+|---|---:|---:|---:|---:|---:|---:|
+| Previous `20d4ee8` | 28.0 ms | 30.50 ms | 162870 KiB | 91430.5 KiB | 36 | 0.333% |
+| Final `e03cbf7` | 27.0 ms | 29.25 ms | 162578 KiB | 90258.5 KiB | 36 | 0.333% |
+
+Paired startup-proxy deltas (final minus previous) have median `-1.0 ms`, mean `-1.25 ms`, range `-15..+13 ms`, with 3 positive and 12 negative pairs. The roughly 10 ms polling quantum still prevents a precise first-presented-frame claim, but there is no startup regression and the final median is below the <=35.5 ms target envelope.
+
+### Exact concurrent 50k/100k thirty-minute soaks
+
+Two exact final release processes ran concurrently for 1803 seconds, one with the deterministic 50k fixture and one with the deterministic 100k fixture, using isolated config/state files. The raw CSV and logs are in [`../evidence/2026-12-30-milestone1940/perf/soak-concurrent-e03cbf7.csv`](../evidence/2026-12-30-milestone1940/perf/soak-concurrent-e03cbf7.csv) and [`../evidence/2026-12-30-milestone1940/perf/soak-logs/`](../evidence/2026-12-30-milestone1940/perf/soak-logs/); analysis is in [`../evidence/2026-12-30-milestone1940/perf/soak-concurrent-e03cbf7-analysis.txt`](../evidence/2026-12-30-milestone1940/perf/soak-concurrent-e03cbf7-analysis.txt).
+
+| Scale | Warm RSS | Final RSS | RSS behavior | Threads | Post-60s CPU median | Post-60s CPU mean/range |
+|---|---:|---:|---|---:|---:|---:|
+| 50k concurrent process | 184384 KiB | 184384 KiB | exactly flat after warm-up | 36 throughout | 0.233% | mean 0.241%, range 0.167–0.333% |
+| 100k concurrent process | 206572 KiB | 206692 KiB | one early +120 KiB page-residency/allocator step at 390 s, then exactly flat for the final 1413 s | 36 throughout | 0.233% | mean 0.266%, range 0.167–1.700% |
+
+This is honest evidence of no sustained memory/thread growth, not a claim of byte-identical RSS for the 100k process from the first warm sample. The isolated CPU maxima coincide with concurrent process/system scheduling and the medians remain well below 0.5%. Against the previous exact baselines, final RSS is down 31208 KiB (14.5%) at 50k and 54236 KiB (20.8%) at 100k. Final memory also satisfies the milestone ceilings: 50k `184384 <= 205000 KiB`; 100k `206692 <= 235000 KiB`.
+
+
 ## December 30 product-polish process evidence
 
-This subsection is the current final application evidence at `20d4ee84591b11a00eea3deed517f5f213d4ef61`; older subsections remain as historical proofs for the individual optimizations.
+This subsection is historical product-polish application evidence at `20d4ee84591b11a00eea3deed517f5f213d4ef61`; it is superseded as current evidence by the product/security subsection above.
 
 Local `blood bench --samples 20` exact-final output is committed as [`../evidence/2026-12-30-product/perf/bench-final.txt`](../evidence/2026-12-30-product/perf/bench-final.txt). The two requested typed-update workloads remain below the 35 ms p95 requirement on both the local host and exact hosted CI:
 

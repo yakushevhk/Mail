@@ -31,6 +31,7 @@
 - [x] schema-versioned v1/v2→v3 preference/state migration and corrupt-file backup recovery
 - [x] bounded offline MIME `.eml` fixture ingestion, deterministic sanitization, and exact attachment export
 - [x] deterministic local IMAP/SMTP-style transport contract with UIDVALIDITY/checkpoint handling, pagination, duplicate message-id suppression, conflict classification, retry, reconnect, and idempotency
+- [x] isolated `.invalid` loopback IMAP/SMTP/Gmail-HTTP-shaped state machines with timeout/crash/restart, cancellation, reversible flags, draft generations, exactly-once ledgers, and uncertain-delivery reconciliation
 - [x] bounded targeted undo for local mailbox actions
 - [ ] broader mailbox/cache migration framework
 

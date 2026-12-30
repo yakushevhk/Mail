@@ -6,7 +6,7 @@ BloodMail is being built as a cross-platform mail client targeting Linux, macOS,
 
 > **Pre-alpha safety notice:** Blood's upstream cryptography and TLS are explicitly unaudited. Real Gmail/IMAP access, OAuth, tokens, and live sending are therefore disabled. This build uses deterministic synthetic mail only and must not be connected to a personal mailbox.
 
-![BloodMail dark unified inbox on Linux](evidence/2026-12-30-polish/native/shots/001_unified_inbox_threaded_reader.png)
+![BloodMail dark unified inbox on Linux](evidence/2026-12-30-milestone1940/native/shots/001-dark-inbox.png)
 
 ## Why BloodMail
 
@@ -38,7 +38,10 @@ The native shell already includes:
 - versioned local persistence for theme, density, high contrast, zoom, split width, and crash-recoverable synthetic draft state, using atomic verified writes plus backup recovery for corrupted/truncated primary files
 - loading, offline, failed-auth, error, truthful empty-account, and zero-result demo states with visible fixture reconnect actions and no fake completion
 - bounded offline MIME `.eml` fixture parsing with line-aware multipart alternative/nested attachments, encoded-word/canonical-base64/quoted-printable decoding, transfer-decoded attachment sizes, deterministic HTML-to-text sanitization, path-safe attachment names, accurate import errors, and no network or remote-content fetch
-- fixture-only IMAP/SMTP-style synchronization pages with cursors, UIDVALIDITY/checkpoint validation, exact page-boundary coverage, message-id duplicate suppression, explicit sync-conflict classification, cancellation, offline retry backoff, reconnect without cursor loss, idempotent duplicate/out-of-order event handling, SMTP completion-ledger replay protection, and reversible archive/delete tombstones
+- deterministic isolated `.invalid` loopback protocol state machines for fake IMAP, SMTP, and Gmail-HTTP-shaped contracts: ordered connect/auth/select/fetch, synthetic OAuth/token-placeholder transitions without token material, UIDVALIDITY/history checkpoints, pagination, incremental fetch, duplicate suppression, reversible flag mutations, conflict accounting, offline retry/backoff, timeout/crash/restart cursor preservation, draft-generation reconciliation, and exactly-once operation ledgers
+- explicit uncertain delivery after timeout-after-write, reconciled by operation id and never collapsed into fake sent/failed state; outgoing reconciliation is account-scoped and cannot cross-submit after an account switch
+- generation-based asynchronous refresh cancellation before fixture page application, plus truthful loading/offline/retry/error/empty states
+- allocation-free ASCII case-insensitive search over resident thread metadata with lazy body/attachment fallback; source-index virtual projection avoids cloning 50k/100k rows on redraw/search
 
 ## Screenshots
 
@@ -126,6 +129,7 @@ Detailed documentation lives in [`docs/`](docs/):
 - [December 30 offline-polish Linux validation](docs/validation-offline-polish-linux.md)
 - [December 30 responsive/offline validation](docs/validation-responsive-linux.md)
 - [December 30 product-polish validation](docs/validation-product-linux.md)
+- [December 30 product/security validation](docs/validation-milestone1940-linux.md)
 - [Development guide](docs/development.md)
 - [Roadmap](docs/roadmap.md)
 
@@ -147,7 +151,7 @@ BLOOD_CC=/usr/bin/clang-19 blood build -o bloodmail
 ./bloodmail
 ```
 
-The current validation snapshot is `136/136` automated tests, zero lint findings, sixteen passing benchmark entry points, exact free Linux regression CI, paired baseline/current native-process runs, concurrent 30-minute 50k/100k passive soaks, and a final exact-binary native smoke of 9/9 PASS after a broad 46-row product matrix plus focused retests. See [`docs/validation-product-linux.md`](docs/validation-product-linux.md) and [`docs/performance.md`](docs/performance.md) for exact measurements, raw evidence paths, and limitations.
+The current validation snapshot is `155/155` automated tests, zero lint findings, sixteen passing benchmark entry points, exact free Linux regression CI, paired baseline/current native-process runs, concurrent 30-minute 50k/100k passive soaks, a broad 43-row physical interaction matrix, and exact final-binary focused retests. See [`docs/validation-milestone1940-linux.md`](docs/validation-milestone1940-linux.md) and [`docs/performance.md`](docs/performance.md) for exact measurements, raw evidence paths, and limitations.
 
 ## Security boundary
 

@@ -1,0 +1,14 @@
+file: evidence/2026-12-30-milestone1940/perf/paired-c00cadf-n20.csv
+baseline
+  first_window_ms: median=27.000 mean=29.600 min=25.000 max=67.000
+  rss_kb: median=162758.000 mean=162776.600 min=162332.000 max=163228.000
+  pss_kb: median=106016.000 mean=106033.350 min=105792.000 max=106237.000
+  threads: median=36.000 mean=36.000 min=36.000 max=36.000
+  idle_cpu_percent: median=0.000 mean=0.183 min=0.000 max=0.667
+current
+  first_window_ms: median=28.000 mean=28.550 min=26.000 max=38.000
+  rss_kb: median=162510.000 mean=162517.600 min=162208.000 max=162956.000
+  pss_kb: median=105720.000 mean=105729.550 min=105441.000 max=106068.000
+  threads: median=36.000 mean=36.000 min=36.000 max=36.000
+  idle_cpu_percent: median=0.000 mean=0.133 min=0.000 max=0.333
+paired_first_window_delta_ms: median=0.000 mean=-1.050 min=-38.000 max=11.000 positive=9 negative=7

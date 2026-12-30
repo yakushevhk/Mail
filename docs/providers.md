@@ -75,6 +75,7 @@ The current offline implementation includes local IMAP/SMTP-style transport cont
 - SMTP-style completion ledger replay protection
 - transient retry scheduling and duplicate-submit suppression
 - explicit uncertain delivery after a timeout following fixture write, reconciled by operation id rather than blindly creating a second accepted operation
+- account-scoped outgoing reconciliation: a delayed completion cannot submit through whichever account is currently active; it remains queued until the owning account is active again
 - deterministic flag mutations for read/unread/star/unstar with equal-sequence conflict accounting
 - `.invalid` loopback endpoint identifiers for fake IMAP, SMTP, and Gmail-HTTP-shaped contracts; these names are documentation-only protocol identifiers and are never opened
 - ordered connect/authenticate/select/fetch state validation for the loopback IMAP contract

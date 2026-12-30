@@ -1,0 +1,68 @@
+240224 connect(5, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+240224 recvfrom(5, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+240224 recvfrom(5, "\214\245\270\0\0\0\300\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+240224 recvfrom(5, "\0\0\0\0{\377\10\20\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0L\0\0\0L\0\0\0"..., 2880, 0, NULL, NULL) = 2880
+240224 connect(6, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+240224 connect(6, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+240224 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+240224 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+240224 recvfrom(6, "\214\245\270\0\0\0\340\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+240224 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+240224 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+240224 recvfrom(6, "\214\245\270\0\0\0\340\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+240224 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+240224 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+240224 recvfrom(6, "\214\245\270\0\0\0\340\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+240224 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+240224 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+240224 recvfrom(6, "\214\245\270\0\0\0\340\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+240224 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+240224 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+240224 recvfrom(6, "\214\245\270\0\0\0\340\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+240224 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+240224 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+240224 recvfrom(6, "\214\245\270\0\0\0\340\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+240224 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+240224 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+240224 recvfrom(6, "\214\245\270\0\0\0\340\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+240224 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+240224 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+240224 recvfrom(6, "\214\245\270\0\0\0\340\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+240224 --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=240220, si_uid=1000} ---
+240233 ????( <unfinished ...>
+240252 +++ killed by SIGTERM +++
+240248 +++ killed by SIGTERM +++
+240244 +++ killed by SIGTERM +++
+240240 +++ killed by SIGTERM +++
+240236 +++ killed by SIGTERM +++
+240233 +++ killed by SIGTERM +++
+240226 +++ killed by SIGTERM +++
+240256 +++ killed by SIGTERM +++
+240245 +++ killed by SIGTERM +++
+240234 +++ killed by SIGTERM +++
+240225 +++ killed by SIGTERM +++
+240251 +++ killed by SIGTERM +++
+240250 +++ killed by SIGTERM +++
+240237 +++ killed by SIGTERM +++
+240254 +++ killed by SIGTERM +++
+240247 +++ killed by SIGTERM +++
+240239 +++ killed by SIGTERM +++
+240257 +++ killed by SIGTERM +++
+240229 +++ killed by SIGTERM +++
+240241 +++ killed by SIGTERM +++
+240249 +++ killed by SIGTERM +++
+240243 +++ killed by SIGTERM +++
+240235 +++ killed by SIGTERM +++
+240231 +++ killed by SIGTERM +++
+240238 +++ killed by SIGTERM +++
+240253 +++ killed by SIGTERM +++
+240232 +++ killed by SIGTERM +++
+240230 +++ killed by SIGTERM +++
+240228 +++ killed by SIGTERM +++
+240259 +++ killed by SIGTERM +++
+240258 +++ killed by SIGTERM +++
+240255 +++ killed by SIGTERM +++
+240242 +++ killed by SIGTERM +++
+240227 +++ killed by SIGTERM +++
+240246 +++ killed by SIGTERM +++
+240224 +++ killed by SIGTERM +++

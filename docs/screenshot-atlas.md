@@ -58,6 +58,23 @@ The December 30 product-polish round compared the previously accepted responsive
 
 Additional exact-final captures cover the flattened multiline Sent preview, unified account card, truthful empty account, keyboard read/unread, PageDown paging, composer validation/send, attachment export confirmation, offline retry, high contrast/density/zoom, and continuous 50k scrolling in [`../evidence/2026-12-30-product/native/`](../evidence/2026-12-30-product/native/).
 
+
+## December 30 product/security milestone
+
+These six captures are the required real native evidence set for the loopback-transport/product milestone. Application pixels are unedited; files are committed directly from the testing captures.
+
+| Dark inbox | Light inbox | Composer/reply all |
+|---|---|---|
+| ![Dark inbox](../evidence/2026-12-30-milestone1940/native/shots/001-dark-inbox.png) | ![Light inbox](../evidence/2026-12-30-milestone1940/native/shots/017-light-inbox.png) | ![Reply-all composer](../evidence/2026-12-30-milestone1940/native/shots/003-reply-all.png) |
+
+| Narrow 320 composer | Error state | Settings |
+|---|---|---|
+| ![Narrow composer](../evidence/2026-12-30-milestone1940/native/shots/032-dark-320-composer.png) | ![Error state](../evidence/2026-12-30-milestone1940/native/shots/020-failed-state.png) | ![Settings](../evidence/2026-12-30-milestone1940/native/shots/016-settings-dark.png) |
+
+| Uncertain outgoing | Refresh cancellation | Exact final 100k search |
+|---|---|---|
+| ![Uncertain outgoing](../evidence/2026-12-30-milestone1940/native/shots/021-uncertain-outgoing.png) | ![Refresh cancelled](../evidence/2026-12-30-milestone1940/native/shots/024-refresh-cancelled.png) | ![100k mixed-case search](../evidence/2026-12-30-milestone1940/native/final-e03-smoke/shots/002-mixedcase-exact-search.png) |
+
 ## Scope and limitations
 
 

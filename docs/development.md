@@ -76,6 +76,7 @@ Reproducible native evidence helpers:
 
 # passive RSS/thread/CPU soak; use 30 for the release-evidence interval
 ./scripts/soak_process.sh ./bloodmail 30
+python3 scripts/soak_concurrent_scales.py ./bloodmail --minutes 30 --scales 50000,100000
 
 # deterministic light/dark, contrast, density, and zoom window atlas
 ./scripts/capture_accessibility_atlas.sh ./bloodmail assets

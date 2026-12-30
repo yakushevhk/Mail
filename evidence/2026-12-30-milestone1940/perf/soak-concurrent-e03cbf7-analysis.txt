@@ -1,0 +1,11 @@
+file: evidence/2026-12-30-milestone1940/perf/soak-concurrent-e03cbf7.csv
+scale 50000:
+  samples=61 duration_seconds=1803
+  rss_first_warm_kb=184384 rss_last_kb=184384 rss_min_kb=184384 rss_max_kb=184384 rss_growth_kb=0
+  threads_first=36 threads_last=36 threads_min=36 threads_max=36
+  post_60s_cpu_percent mean=0.241 median=0.233 min=0.167 max=0.333
+scale 100000:
+  samples=61 duration_seconds=1803
+  rss_first_warm_kb=206572 rss_last_kb=206692 rss_min_kb=206572 rss_max_kb=206692 rss_growth_kb=120
+  threads_first=36 threads_last=36 threads_min=36 threads_max=36
+  post_60s_cpu_percent mean=0.266 median=0.233 min=0.167 max=1.700

@@ -60,7 +60,7 @@ HTML is never rendered as HTML in the demo. It is deterministically converted to
 
 ## Source-level no-network audit
 
-A source audit of `*.blood` in this repository finds no use of `std.net`, sockets, TLS APIs, OAuth clients, provider network calls, or subprocess execution (`std.sys.Process`) in production or test code. The only URL strings are provider endpoint/scopes documentation constants and malicious-fixture test strings that are parsed as data, never fetched. MIME import uses `std.sys.Fs` only for the explicitly selected local fixture path. This is a static source audit, not a kernel-level sandbox proof; the binary is not yet run under seccomp or an equivalent network deny policy.
+A source audit of `*.blood` in this repository finds no use of `std.net`, sockets, TLS APIs, OAuth clients, provider network calls, or subprocess execution (`std.sys.Process`) in production or test code. The only URL strings are provider endpoint/scopes documentation constants and malicious-fixture test strings that are parsed as data, never fetched. MIME import uses `std.sys.Fs` only for the explicitly selected local fixture path. The exact final Linux release binary was also launched under `strace` with zero IPv4/IPv6 endpoint connection attempts; observed sockets were local Unix desktop/X11 plumbing. This is still not a kernel-level sandbox proof; the binary is not yet run under seccomp or an equivalent network deny policy.
 
 Reproducible audit command from the repository root:
 
