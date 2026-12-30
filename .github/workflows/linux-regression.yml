@@ -95,15 +95,18 @@ jobs:
 
       - name: Check
         run: |
-          "$BLOOD_BIN" check --frozen
+          set -euxo pipefail
+          "$BLOOD_BIN" check --frozen 2>&1 | tee check-results.txt
 
       - name: Lint
         run: |
-          "$BLOOD_BIN" lint --frozen
+          set -euxo pipefail
+          "$BLOOD_BIN" lint --frozen 2>&1 | tee lint-results.txt
 
       - name: Run regression tests
         run: |
-          "$BLOOD_BIN" test --frozen
+          set -euxo pipefail
+          "$BLOOD_BIN" test --frozen 2>&1 | tee test-results.txt
 
       - name: Run deterministic benches
         run: |
@@ -124,5 +127,8 @@ jobs:
           path: |
             clang-version.txt
             blood-version.txt
+            check-results.txt
+            lint-results.txt
+            test-results.txt
             bench-results.txt
             bloodmail-ci.sha256

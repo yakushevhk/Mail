@@ -64,6 +64,10 @@ blood build
 
 The project intentionally keeps domain logic independent from native UI code so most regressions can be caught without opening a window. Native interaction behavior still requires live-window validation; the current Linux matrix artifacts are summarized in `docs/performance.md`.
 
+## Linux regression CI
+
+`.github/workflows/linux-regression.yml` runs on the free public `ubuntu-24.04` GitHub-hosted runner. It downloads the official Blood 0.0.26 Linux x86-64 archive and `wgpu-native` v29.0.1.1 by exact SHA-256, installs Clang 19.1.7 from the official LLVM apt repository using a pinned repository-key hash and package version, fetches the lockfile-pinned Blood package receipts, then runs frozen check, lint, tests, deterministic benches, and a release build. The workflow uploads only small text evidence (versions, check/lint/test output, bench output, binary checksum); it does not redistribute source or dependency archives and does not use real mail credentials or network access.
+
 Reproducible native evidence helpers:
 
 ```sh
