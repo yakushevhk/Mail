@@ -398,6 +398,35 @@ priv fn mime_type_base(content_type: str) -> str {
     if base.is_empty() { "text/plain" } else { ascii_lower(base) }
 }
 
+priv fn split_multipart_sections(body: str, boundary: str) -> Vec<str> {
+    let delimiter = "--${boundary}"
+    let close_delimiter = "${delimiter}--"
+    let sections: Vec<str> = []
+    let current = ""
+    let active = false
+    for line in body.split("\n") {
+        let boundary_line = line.trim()
+        if boundary_line == delimiter {
+            if active { sections.push(current.clone()) }
+            current = ""
+            active = true
+            continue
+        }
+        if boundary_line == close_delimiter {
+            if active { sections.push(current.clone()) }
+            current = ""
+            active = false
+            break
+        }
+        if active {
+            if !current.is_empty() { current.push("\n") }
+            current.push(line)
+        }
+    }
+    if active && !current.is_empty() { sections.push(current.clone()) }
+    sections
+}
+
 priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
     if depth > 8u64 {
         acc.error = "MIME part depth exceeds the bounded parser limit"
@@ -424,11 +453,14 @@ priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
             acc.error = "multipart MIME part is missing its boundary"
             return
         }
-        let delimiter = "--${boundary}"
-        for section in body.split(delimiter) {
+        let sections = split_multipart_sections(body, boundary)
+        if sections.len() == 0u64 {
+            acc.error = "multipart MIME boundary was not found"
+            return
+        }
+        for section in sections {
             let item = section.trim()
-            if item.is_empty() || item == "--" { continue }
-            if item.starts_with("--") { break }
+            if item.is_empty() { continue }
             parse_mime_part(mut acc, item, depth + 1u64)
             if !acc.error.is_empty() { return }
         }

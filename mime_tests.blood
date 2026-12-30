@@ -179,3 +179,18 @@ test "noncanonical base64 padding blocks eml import accurately" {
     let parsed_mixed = parse_eml_fixture(mixed)
     assert parsed_mixed.error == "Malformed base64 attachment bad.pdf"
 }
+
+test "multipart boundaries are line delimiters not arbitrary body substrings" {
+    let raw = "Subject: boundary content\nContent-Type: multipart/mixed; boundary=x\n\n--x\nContent-Type: text/plain\n\nbefore --x inside text\nafter\n--x\nContent-Type: text/plain\nContent-Disposition: attachment; filename=notes.txt\n\nattachment body\n--x--\n"
+    let result = parse_eml_fixture(raw)
+    assert result.error.is_empty()
+    let .Some(message) = result.message else { assert false; return }
+    assert message.plain_text.contains("before --x inside text")
+    assert message.plain_text.contains("after")
+    assert message.attachments.len() == 1u64
+}
+
+test "multipart missing boundary reports an accurate import error" {
+    let result = parse_eml_fixture("Subject: missing boundary\nContent-Type: multipart/mixed; boundary=absent\n\nContent-Type: text/plain\n\nhello")
+    assert result.error == "multipart MIME boundary was not found"
+}
