@@ -10,6 +10,18 @@ FIXTURE=${BLOODMAIL_MEASURE_FIXTURE:-1000}
 OUT=${BLOODMAIL_MEASURE_OUT:-/tmp/bloodmail-perf.csv}
 export DISPLAY=${DISPLAY:-:0}
 printf 'run,binary,first_window_ms,rss_kb,pss_kb,threads,idle_cpu_percent\n' > "$OUT"
+new_bloodmail_window() {
+  local before="$1" ids id
+  ids=$(xdotool search --name BloodMail 2>/dev/null || true)
+  for id in $ids; do
+    case " $before " in
+      *" $id "*) ;;
+      *) echo "$id"; return 0 ;;
+    esac
+  done
+  return 1
+}
+
 measure_one() {
   local run=$1 label=$2 bin=$3
   killall bloodmail bloodmail-base 2>/dev/null || true
@@ -17,13 +29,14 @@ measure_one() {
   local cfg="/tmp/bloodmail-measure-${label}.prefs"
   local state="/tmp/bloodmail-measure-${label}.state"
   rm -f "$cfg" "$cfg.bak" "$state" "$state.bak"
-  local start end visible pid rss pss threads cpu1 cpu2 ticks cpu
+  local start end visible pid rss pss threads cpu1 cpu2 ticks cpu existing
+  existing=$(xdotool search --name BloodMail 2>/dev/null | tr '\n' ' ' || true)
   start=$(date +%s%N)
   BLOODMAIL_CONFIG="$cfg" BLOODMAIL_STATE="$state" BLOODMAIL_FIXTURE="$FIXTURE" "$bin" >/tmp/bloodmail-measure.out 2>/tmp/bloodmail-measure.err &
   pid=$!
   visible=''
   for _ in $(seq 1 400); do
-    if xdotool search --name BloodMail >/dev/null 2>&1; then visible=1; break; fi
+    if new_bloodmail_window "$existing" >/dev/null 2>&1; then visible=1; break; fi
     sleep 0.01
   done
   end=$(date +%s%N)
