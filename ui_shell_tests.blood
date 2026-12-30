@@ -1382,3 +1382,12 @@ test "scaled snippets are lazy yet preserve display and search semantics" {
     }
     assert found
 }
+
+test "large unread badges are compact and account emails use meaningful middle ellipsis" {
+    assert badge_count_label(999u64) == "999"
+    assert badge_count_label(1000u64) == "999+"
+    let email = ellipsize_filename_for_width("ada@bloodmail.dev", 92.0, 10.5)
+    assert email.contains("…")
+    assert email.ends_with(".dev")
+    assert !email.contains("\n")
+}

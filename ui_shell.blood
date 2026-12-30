@@ -936,6 +936,11 @@ priv fn selection_indicator(p: Palette, selected: bool, mut v: ui.View<Msg>) {
     v.rect("selection-indicator", ui.Box { w: .Fixed { pt: 3.0 }, h: .Fixed { pt: 18.0 }, style: st })
 }
 
+priv fn badge_count_label(count: u64) -> str {
+    if count > 999u64 { return "999+" }
+    "${count}"
+}
+
 priv fn unread_badge(mut v: ui.View<Msg>, key: str, count: u64, p: Palette, selected: bool) {
     if count == 0u64 { return }
     let badge = v.style(ui.Style {
@@ -947,7 +952,7 @@ priv fn unread_badge(mut v: ui.View<Msg>, key: str, count: u64, p: Palette, sele
         pad: ui.Insets.xy(6.0, 2.0),
     })
     v.row(key, ui.Box { w: .Hug, align: .Center, justify: .Center, style: badge }) { mut v =>
-        v.text("count", "${count}", badge)
+        v.text("count", badge_count_label(count), badge)
     }
 }
 
@@ -1009,9 +1014,16 @@ priv fn draw_account_row(account: Account, selected: bool, index: u64, s: AppSta
         v.on_click(Msg.SelectAccount(index))
         selection_indicator(p, active, mut v)
         if !collapsed {
-            v.text("email", ellipsize_for_width(account.email, folder_pane_width(v.width()) - 76.0, 10.5), st)
-            v.space()
-            unread_badge(mut v, "account-unread", account_unread_count(s, account.id), p, active)
+            let account_unread = account_unread_count(s, account.id)
+            let parts = account.email.split("@")
+            let local_part = if parts.len() > 0u64 { parts[0].clone() } else { account.email.clone() }
+            let domain_part = if parts.len() > 1u64 { parts[1].clone() } else { "" }
+            let domain_style = v.style(ui.Style { color: .Some(if active { p.accent } else { p.subtle }), font: ui.Font.sized(9.5, ui.FACE_REGULAR) })
+            v.col("account-copy", ui.Box { w: .Fill, gap: 0.0 }) { mut v =>
+                v.text("local", ellipsize_for_width(local_part, folder_pane_width(v.width()) - 96.0, 10.5), st)
+                v.text("domain", ellipsize_for_width(domain_part, folder_pane_width(v.width()) - 96.0, 9.5), domain_style)
+            }
+            unread_badge(mut v, "account-unread", account_unread, p, active)
         }
     }
 }
