@@ -1830,6 +1830,7 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
         sender_style = v.style(ui.Style { color: .Some(p.accent), font: ui.Font.sized(size, ui.FACE_SEMIBOLD) })
     }
     let priority_label = derived_priority_label(thread)
+    let narrow_row = text_width < 500.0
     let avatar = v.style(ui.Style {
         bg: .Some(avatar_color(p, thread.participants)),
         color: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)),
@@ -1847,13 +1848,13 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
         v.col("content", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
             v.row("sender-line", ui.Box { align: .Center, gap: 5.0 }) { mut v =>
                 if unread { v.text("unread-dot", "●", dot_style) }
-                v.text("sender", ellipsize_for_width(thread.participants, text_width - 150.0, size), sender_style)
+                v.text("sender", ellipsize_for_width(thread.participants, text_width - (if narrow_row { 220.0 } else { 150.0 }), size), sender_style)
                 v.space()
                 if !priority_label.is_empty() {
-                    v.text("priority", "! ${priority_label}", v.style(ui.Style { color: .Some(p.warning), font: ui.Font.sized(size - 2.0, ui.FACE_SEMIBOLD) }))
+                    v.text("priority", if narrow_row { "!" } else { "! ${priority_label}" }, v.style(ui.Style { color: .Some(p.warning), font: ui.Font.sized(size - 2.0, ui.FACE_SEMIBOLD) }))
                 }
                 if thread.attachment_count > 0u64 {
-                    v.text("attachments", "▣ ${attachment_count_label(thread.attachment_count)}", meta_style)
+                    v.text("attachments", if narrow_row { "▣" } else { "▣ ${attachment_count_label(thread.attachment_count)}" }, meta_style)
                 }
                 v.text("time", thread_time(thread.updated_at), meta_style)
             }
