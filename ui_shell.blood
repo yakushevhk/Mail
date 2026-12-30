@@ -1884,11 +1884,11 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
                 v.text("time", thread_time(thread.updated_at), meta_style)
             }
             v.row("subject-line", ui.Box { align: .Center, gap: 5.0 }) { mut v =>
-                v.text("subject", ellipsize_for_width_lines(subject_text, text_width - 92.0, size, thread_subject_lines(thread)), subject_style)
+                v.text("subject", ellipsize_for_width_lines(subject_text, text_width - (if narrow_row { 150.0 } else { 92.0 }), size, thread_subject_lines(thread)), subject_style)
                 v.space()
                 tiny_action(mut v, "star-row", if thread.starred { "Unstar conversation" } else { "Star conversation" }, if thread.starred { "★" } else { "☆" }, p, thread.starred, .ToggleStarThread(thread.id.clone()))
             }
-            v.text("snippet", ellipsize_for_width_lines(single_line_preview(effective_thread_snippet(thread, s.fixture_scale)), text_width - 74.0, size - 1.0, thread_snippet_lines(thread)), snippet_style)
+            v.text("snippet", ellipsize_for_width_lines(single_line_preview(effective_thread_snippet(thread, s.fixture_scale)), text_width - (if narrow_row { 110.0 } else { 74.0 }), size - 1.0, thread_snippet_lines(thread)), snippet_style)
         }
     }
 }
