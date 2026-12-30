@@ -1098,7 +1098,7 @@ priv fn thread_body_matches_lower_query(s: AppState, thread: ThreadSummary, q: s
         }
     }
     if materialized { return false }
-    scaled_message_matches_lower_query(thread.id, s.fixture_scale, q)
+    scaled_message_body_matches_lower_query(thread.id, s.fixture_scale, q)
 }
 
 priv fn visible_threads(s: AppState) -> Vec<ThreadSummary> {
