@@ -244,6 +244,23 @@ test "dirty composer close requires confirmation and discard clears the draft" {
     assert !s.confirm_discard
 }
 
+
+test "read state toggles both directions with targeted undo" {
+    let s = fixture_state(1000u64)
+    s.selected_thread = "scale-thr-3"
+    toggle_selected_read(mut s)
+    let ix = thread_index(s.threads, "scale-thr-3")
+    assert s.threads[ix].unread_count == 0u64
+    assert s.messages.len() == 1u64
+    assert s.messages[0].read
+    toggle_selected_read(mut s)
+    assert s.threads[ix].unread_count == 1u64
+    assert !s.messages[0].read
+    undo_bulk(mut s)
+    assert s.threads[ix].unread_count == 0u64
+    assert s.messages[0].read
+}
+
 test "bulk archive is undoable across threads and messages" {
     let s = AppState.mock()
     toggle_thread_check(mut s, "thr-001")

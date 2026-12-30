@@ -56,6 +56,7 @@ pub enum Msg {
     ToggleStar
     ToggleStarThread(str)
     MarkRead
+    ToggleRead
     Archive
     MoveToTrash
     ToggleMessageActions
@@ -1904,7 +1905,7 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                 glyph_button(mut v, "archive-message", "Archive", "▣", p, false, false, .Archive)
                             }
                             glyph_button(mut v, "star-message", if message.starred { "Unstar" } else { "Star" }, if message.starred { "★" } else { "☆" }, p, message.starred, false, .ToggleStar)
-                            glyph_button(mut v, "read-message", "Mark read", "✓", p, false, false, .MarkRead)
+                            glyph_button(mut v, "read-message", if message.read { "Mark unread" } else { "Mark read" }, if message.read { "●" } else { "✓" }, p, false, false, .ToggleRead)
                             glyph_button(mut v, "label-message", "Apply Product label", "#", p, false, false, .ToggleProductLabel)
                             v.space()
                             glyph_button(mut v, "trash-message", "Move to trash", "×", p, false, true, .MoveToTrash)
@@ -1935,10 +1936,10 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                         }
                         glyph_button(mut v, "star-message", if message.starred { "Unstar" } else { "Star" }, if message.starred { "★" } else { "☆" }, p, message.starred, false, .ToggleStar)
                         if dense_toolbar {
-                            glyph_button(mut v, "read-message", "Mark read", "✓", p, false, false, .MarkRead)
+                            glyph_button(mut v, "read-message", if message.read { "Mark unread" } else { "Mark read" }, if message.read { "●" } else { "✓" }, p, false, false, .ToggleRead)
                             glyph_button(mut v, "label-message", "Apply Product label", "#", p, false, false, .ToggleProductLabel)
                         } else {
-                            text_button(mut v, "read-message", "Read", p, false, false, false, .MarkRead)
+                            text_button(mut v, "read-message", if message.read { "Unread" } else { "Read" }, p, false, false, false, .ToggleRead)
                             text_button(mut v, "label-message", "Label", p, false, false, false, .ToggleProductLabel)
                         }
                         v.space()
@@ -1956,7 +1957,7 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                     v.col("message-actions-menu", ui.Box { style: menu_style, gap: 6.0 }) { mut v =>
                         v.text("menu-title", "More actions", v.style(subtle_style(p, 11.0)))
                         v.row("menu-primary", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
-                            text_button(mut v, "menu-read", "Read", p, false, false, false, .MarkRead)
+                            text_button(mut v, "menu-read", if message.read { "Mark unread" } else { "Mark read" }, p, false, false, false, .ToggleRead)
                             text_button(mut v, "menu-label", "Label", p, false, false, false, .ToggleProductLabel)
                             text_button(mut v, "menu-archive", "Archive", p, false, false, false, .Archive)
                         }
@@ -3013,7 +3014,7 @@ priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                     v.text("sync-copy", outgoing_summary(s), quiet)
                     divider_h(mut v, "settings-div-2", p)
                     v.text("shortcuts", "Keyboard shortcuts", section)
-                    v.text("shortcut-copy", "↑/↓ move selection · Enter open · Ctrl/Cmd+N compose · Ctrl/Cmd+R reply · Ctrl/Cmd+Shift+R reply all · Ctrl/Cmd+F forward · Ctrl/Cmd+Enter send demo · Esc dismiss", quiet)
+                    v.text("shortcut-copy", "↑/↓ move selection · Enter open · U read/unread · S star · E archive · Delete trash · Ctrl/Cmd+N compose · Ctrl/Cmd+R reply · Ctrl/Cmd+Shift+R reply all · Ctrl/Cmd+F forward · Ctrl/Cmd+Enter send demo · Esc dismiss", quiet)
                     divider_h(mut v, "settings-div-3", p)
                     v.text("diagnostics", "Diagnostics", section)
                     v.text("provider-diagnostic", provider_diagnostic(), quiet)
@@ -3130,6 +3131,10 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
         v.key(ui.KeyIn.Down, ui.Mods {}, Msg.SelectNext)
         v.key(ui.KeyIn.Up, ui.Mods {}, Msg.SelectPrevious)
         v.key(ui.KeyIn.Enter, ui.Mods {}, Msg.OpenSelected)
+        v.key(ui.KeyIn.Char { ch: 117u32 }, ui.Mods {}, Msg.ToggleRead)
+        v.key(ui.KeyIn.Char { ch: 115u32 }, ui.Mods {}, Msg.ToggleStar)
+        v.key(ui.KeyIn.Char { ch: 101u32 }, ui.Mods {}, Msg.Archive)
+        v.key(ui.KeyIn.Delete, ui.Mods {}, Msg.MoveToTrash)
         v.key(ui.KeyIn.Char { ch: 110u32 }, ui.Mods { cmd: true }, Msg.Compose)
         v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true }, Msg.Reply)
         v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true, shift: true }, Msg.ReplyAll)
@@ -3193,6 +3198,24 @@ priv fn mark_selected_read(mut s: AppState) {
     for i in 0..s.messages.len() {
         if s.messages[i].thread_id == thread_id {
             s.messages[i].read = true
+        }
+    }
+}
+
+priv fn toggle_selected_read(mut s: AppState) {
+    let ix = thread_index(s.threads, s.selected_thread)
+    if ix >= s.threads.len() { return }
+    let becoming_read = s.threads[ix].unread_count > 0u64
+    remember_thread_undo(mut s, s.threads[ix].id.clone(), if becoming_read { "Marked conversation read" } else { "Marked conversation unread" })
+    let thread_id = s.threads[ix].id.clone()
+    if becoming_read {
+        s.threads[ix].unread_count = 0u64
+    } else {
+        s.threads[ix].unread_count = 1u64
+    }
+    for i in 0..s.messages.len() {
+        if s.messages[i].thread_id == thread_id {
+            s.messages[i].read = becoming_read
         }
     }
 }
@@ -3702,7 +3725,7 @@ priv fn refresh_fixture_sync(mut s: AppState) -> FixtureSyncPage {
 
 priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { std.sys.Fs, std.sys.Env } {
     let initial_notice = s.notice.clone()
-    let close_message_actions = msg is .MarkRead || msg is .Archive || msg is .MoveToTrash || msg is .ToggleProductLabel || msg is .ImportMimeFixture || msg is .RefreshMock || msg is .OpenSettings
+    let close_message_actions = msg is .MarkRead || msg is .ToggleRead || msg is .Archive || msg is .MoveToTrash || msg is .ToggleProductLabel || msg is .ImportMimeFixture || msg is .RefreshMock || msg is .OpenSettings
     match msg {
         .SelectLabel(i) => { s.selected_label = i; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
         .SelectThread(id) => { s.selected_thread = id.clone(); s.thread_open = true }
@@ -3815,6 +3838,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .ToggleStar => { toggle_selected_star(mut s); rebuild_thread_vlist(mut s, true) }
         .ToggleStarThread(id) => { toggle_thread_star(mut s, id); rebuild_thread_vlist(mut s, true) }
         .MarkRead => { mark_selected_read(mut s); rebuild_thread_vlist(mut s, true) }
+        .ToggleRead => { toggle_selected_read(mut s); rebuild_thread_vlist(mut s, true) }
         .Archive => { archive_selected(mut s); rebuild_thread_vlist(mut s, true) }
         .MoveToTrash => { trash_selected(mut s); rebuild_thread_vlist(mut s, true) }
         .ClearSelection => s.checked_threads.clear()
