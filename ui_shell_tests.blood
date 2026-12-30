@@ -872,3 +872,41 @@ test "high contrast palette differs in both themes and preserves dark semantics"
     assert light.border != light_base.border
     assert dark.text != dark_base.muted
 }
+
+test "search anchor uses the viewport anchor rather than overscan rows" {
+    let s = fixture_state(1000u64)
+    assert s.thread_vlist.scroll_to(ui.engine.units(6400.0))
+    let before = s.thread_vlist.shown()
+    let first_row = before.first
+    while first_row < s.thread_entry_ids.len() && s.thread_entry_ids[first_row].is_empty() {
+        first_row += 1u64
+    }
+    let anchor_row = before.anchor
+    while anchor_row < s.thread_entry_ids.len() && s.thread_entry_ids[anchor_row].is_empty() {
+        anchor_row += 1u64
+    }
+    let first_id = s.thread_entry_ids[first_row].clone()
+    let anchor = s.thread_entry_ids[anchor_row].clone()
+    assert !first_id.is_empty()
+    assert !anchor.is_empty()
+    assert first_id != anchor
+    let anchor_model_ix = thread_index(s.threads, anchor)
+    assert anchor_model_ix < s.threads.len()
+    for i in 0..s.threads.len() {
+        if s.threads[i].id == anchor {
+            s.threads[i].subject = "zz viewport anchor"
+        } else if i > anchor_model_ix && i < anchor_model_ix + 260u64 {
+            s.threads[i].subject = "zz filler after anchor"
+        }
+    }
+    rebuild_thread_vlist(mut s, true)
+    s.search = "zz"
+    rebuild_thread_vlist(mut s, true)
+    let after = s.thread_vlist.shown()
+    let first_after = after.first
+    while first_after < after.end && first_after < s.thread_entry_ids.len() && s.thread_entry_ids[first_after].is_empty() {
+        first_after += 1u64
+    }
+    assert first_after < s.thread_entry_ids.len()
+    assert s.thread_entry_ids[first_after] == anchor
+}

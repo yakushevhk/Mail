@@ -425,7 +425,7 @@ priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
     let old_shown = s.thread_vlist.shown()
     let anchor_id = ""
     if preserve_offset {
-        let row = old_shown.first
+        let row = old_shown.anchor
         while row < old_shown.end && row < s.thread_entry_ids.len() {
             if !s.thread_entry_ids[row].is_empty() {
                 anchor_id = s.thread_entry_ids[row].clone()
