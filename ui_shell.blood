@@ -69,7 +69,8 @@ pub enum Msg {
     BulkTrash
     UndoBulk
     RefreshMock
-    FinishRefresh
+    CancelRefresh
+    FinishRefresh(u64)
     CycleSyncState
     CycleFixtureScale
     ImportMimeFixture
@@ -176,6 +177,7 @@ pub struct AppState {
     pub confirm_discard: bool = false
     pub draft_autosave_generation: u64 = 0u64
     pub notice_generation: u64 = 0u64
+    pub refresh_generation: u64 = 0u64
     pub undo_available: bool = false
     pub undo_entries: Vec<UndoThreadState> = []
     pub notice: str = ""
@@ -1763,6 +1765,9 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
                 v.text("copy", banner, banner_style)
                 if s.account.status is .Offline || s.account.status is .Failed || s.account.status is .AuthRequired {
                     text_button(mut v, "reconnect", "Reconnect", p, false, false, false, .RefreshMock)
+                }
+                if s.account.status is .Syncing {
+                    text_button(mut v, "cancel-refresh", "Cancel", p, false, true, false, .CancelRefresh)
                 }
             }
         }
@@ -3724,11 +3729,19 @@ priv fn edit_selected_draft(mut s: AppState) {
     s.composer_open = true
 }
 
+priv fn recipient_tokens_without(tokens: Vec<str>, excluded_email: str) -> Vec<str> {
+    let filtered: Vec<str> = []
+    for token in tokens {
+        if token != excluded_email { filtered.push(token.clone()) }
+    }
+    filtered
+}
+
 priv fn prepare_reply(mut s: AppState, all: bool) {
     let .Some(message) = selected_message(s) else { return }
     s.compose_to_tokens = [message.from_email.clone()]
     s.compose_to = ""
-    s.compose_cc_tokens = if all { tokens_from_recipient_text(message.to) } else { [] }
+    s.compose_cc_tokens = if all { recipient_tokens_without(tokens_from_recipient_text(message.to), s.account.email) } else { [] }
     s.compose_cc = ""
     s.compose_bcc_tokens.clear()
     s.compose_bcc = ""
@@ -3801,6 +3814,37 @@ priv fn dismiss_notice(mut s: AppState, generation: u64) {
         s.notice = ""
         s.undo_available = false
         s.undo_entries.clear()
+    }
+}
+
+priv fn begin_fixture_refresh(mut s: AppState) -> u64 {
+    s.refresh_generation += 1u64
+    set_selected_sync_status(mut s, refresh_begin_status(s.account.status))
+    if s.account.status is .Syncing {
+        s.notice = "Refreshing deterministic demo data…"
+    }
+    s.refresh_generation
+}
+
+/// Cancel the not-yet-applied fixture refresh. Cancellation is intentionally
+/// generation-based: the provider session remains reusable, while the delayed
+/// completion message can no longer apply its page.
+priv fn cancel_fixture_refresh(mut s: AppState) {
+    if !(s.account.status is .Syncing) { return }
+    s.refresh_generation += 1u64
+    let cursor = s.imap_transport.lifecycle.cursor
+    let _ = loopback_session_transition(mut s.imap_transport.lifecycle, .Cancel)
+    s.imap_transport.lifecycle = LoopbackSessionState { cursor }
+    set_selected_sync_status(mut s, .Ready)
+    s.notice = "Fixture sync cancelled before applying a page"
+}
+
+priv fn finish_fixture_refresh(mut s: AppState, generation: u64) {
+    if generation != s.refresh_generation { return }
+    let _ = refresh_fixture_sync(mut s)
+    set_selected_sync_status(mut s, refresh_finish_status(s.account.status))
+    if s.notice.starts_with("Fixture sync page") {
+        s.notice = "${s.notice} · completed locally"
     }
 }
 
@@ -3969,15 +4013,11 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .BulkTrash => { bulk_apply(mut s, .Some(.Trash), .None, .None, "Moved selected conversations to trash"); rebuild_thread_vlist(mut s, true) }
         .UndoBulk => { undo_bulk(mut s); rebuild_thread_vlist(mut s, true) }
         .RefreshMock => {
-            let _ = refresh_fixture_sync(mut s)
-            cmds.after(std.time.millis(450), .FinishRefresh)
+            let generation = begin_fixture_refresh(mut s)
+            cmds.after(std.time.millis(450), .FinishRefresh(generation))
         }
-        .FinishRefresh => {
-            set_selected_sync_status(mut s, refresh_finish_status(s.account.status))
-            if s.notice.starts_with("Fixture sync page") {
-                s.notice = "${s.notice} · completed locally"
-            }
-        }
+        .CancelRefresh => cancel_fixture_refresh(mut s)
+        .FinishRefresh(generation) => finish_fixture_refresh(mut s, generation)
         .CycleSyncState => {
             let next: SyncStatus = match s.account.status {
                 .Ready => .Syncing

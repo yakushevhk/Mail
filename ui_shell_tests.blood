@@ -776,6 +776,35 @@ test "virtual scroll anchor survives model updates above the viewport" {
     assert still_anchor
 }
 
+
+
+test "reply all excludes the active account address from cc recipients" {
+    let s = AppState.mock()
+    s.selected_thread = "thr-001"
+    prepare_reply(mut s, true)
+    assert s.compose_to_tokens.len() == 1u64
+    for token in s.compose_cc_tokens {
+        assert token != s.account.email
+    }
+}
+
+test "cancellable refresh applies only the current generation" {
+    let s = fixture_state(100u64)
+    let before = s.fixture_cache.len()
+    let generation = begin_fixture_refresh(mut s)
+    assert s.account.status is .Syncing
+    cancel_fixture_refresh(mut s)
+    assert s.account.status is .Ready
+    finish_fixture_refresh(mut s, generation)
+    assert s.fixture_cache.len() == before
+    assert s.notice.contains("cancelled")
+    let current = begin_fixture_refresh(mut s)
+    finish_fixture_refresh(mut s, current)
+    assert s.account.status is .Ready
+    assert s.fixture_cache.len() > before
+    assert s.notice.contains("completed locally")
+}
+
 test "offline mime fixture import is deterministic and idempotent" {
     provide { std.sys.Host } {
         let s = AppState.mock()

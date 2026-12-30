@@ -60,7 +60,7 @@ pub fn mock_messages() -> Vec<Message> {
             account_id: "acct-mock",
             from_name: "Mina Hart",
             from_email: "mina@anomaly.example",
-            to: "ada@bloodmail.dev",
+            to: "ada@bloodmail.dev, team@bloodmail.dev",
             subject: "Design review: calmer unified inbox",
             snippet: "I tightened the spacing scale and reduced the visual noise around read mail.",
             body_text: "I tightened the spacing scale and reduced the visual noise around read mail. The important change is hierarchy: unread threads now carry the weight, while read threads recede without becoming unreadable.",
