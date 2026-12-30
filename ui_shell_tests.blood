@@ -778,6 +778,28 @@ test "virtual scroll anchor survives model updates above the viewport" {
 
 
 
+
+test "outgoing send reconciliation never crosses the active account boundary" {
+    let s = AppState.mock()
+    select_account(mut s, 1u64)
+    s.composer_open = true
+    s.compose_to_tokens = ["teammate@work.example"]
+    s.compose_subject = "Account isolation"
+    s.compose_body = "This fixture body must remain account-scoped."
+    assert send_compose(mut s)
+    assert s.outgoing.len() == 1u64
+    let operation = s.outgoing[0].id.clone()
+    select_account(mut s, 0u64)
+    let retry = finish_send(mut s, operation)
+    assert retry == 0u64
+    assert s.outgoing[0].state is .Queued
+    assert s.notice.contains("no cross-account submit")
+    select_account(mut s, 1u64)
+    let retry = finish_send(mut s, operation)
+    assert retry == 0u64
+    assert s.outgoing[0].state is .Sent
+}
+
 test "reply all excludes the active account address from cc recipients" {
     let s = AppState.mock()
     s.selected_thread = "thr-001"

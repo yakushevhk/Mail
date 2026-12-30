@@ -3634,8 +3634,26 @@ priv fn send_compose(mut s: AppState) -> bool {
 /// Complete a queued demo send through the deterministic local SMTP contract.
 /// Successful operation ids are idempotent; offline or injected fixture failure
 /// schedules a bounded retry without claiming delivery or using a network.
+priv fn queued_outgoing_for_account(s: AppState, account_id: str) -> str {
+    for op in s.outgoing {
+        if op.account_id == account_id && outgoing_needs_queue(op.state) { return op.id.clone() }
+    }
+    ""
+}
+
 priv fn finish_send(mut s: AppState, operation_id: str) -> u64 {
     let found = false
+    let operation_account = ""
+    for op in s.outgoing {
+        if op.id == operation_id {
+            operation_account = op.account_id.clone()
+        }
+    }
+    if operation_account.is_empty() { return 0u64 }
+    if operation_account != s.account.id {
+        s.notice = "Demo send remains queued for its original account; no cross-account submit was attempted"
+        return 0u64
+    }
     let offline = s.account.status is .Offline || s.account.status is .AuthRequired
     let failed = s.account.status is .Failed
     let result = if s.account.provider is .Gmail {
@@ -3658,17 +3676,18 @@ priv fn finish_send(mut s: AppState, operation_id: str) -> u64 {
     for i in 0..s.outgoing.len() {
         if s.outgoing[i].id == operation_id {
             found = true
+            let transport_attempts = if s.account.provider is .Gmail { s.gmail_transport.attempts } else { s.smtp_transport.status.attempts }
             if result.kind is .Accepted {
                 s.outgoing[i].state = .Sent
                 s.outgoing[i].attempts = 0u64
                 s.outgoing[i].last_error = ""
             } else if result.kind is .RetryScheduled {
                 s.outgoing[i].state = .RetryScheduled
-                s.outgoing[i].attempts = s.smtp_transport.status.attempts
+                s.outgoing[i].attempts = transport_attempts
                 s.outgoing[i].last_error = result.error.clone()
             } else if result.kind is .Uncertain {
                 s.outgoing[i].state = .Uncertain
-                s.outgoing[i].attempts = s.smtp_transport.status.attempts + 1u64
+                s.outgoing[i].attempts = transport_attempts + 1u64
                 s.outgoing[i].last_error = result.error.clone()
             }
         }
@@ -3894,7 +3913,14 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .SelectThread(id) => { s.selected_thread = id.clone(); s.thread_open = true }
         .ToggleThreadCheck(id) => toggle_thread_check(mut s, id.clone())
         .SelectUnified => { s.unified_inbox = true; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
-        .SelectAccount(i) => { select_account(mut s, i); rebuild_thread_vlist(mut s, false) }
+        .SelectAccount(i) => {
+            select_account(mut s, i)
+            rebuild_thread_vlist(mut s, false)
+            let pending = queued_outgoing_for_account(s, s.account.id)
+            if !pending.is_empty() {
+                cmds.after(std.time.millis(250), .FinishSend(move pending))
+            }
+        }
         .ToggleSidebar => s.sidebar_collapsed = !s.sidebar_collapsed
         .ToggleMailboxes => s.mailboxes_expanded = !s.mailboxes_expanded
         .ToggleLabels => s.labels_expanded = !s.labels_expanded
