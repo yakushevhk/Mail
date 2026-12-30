@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - main
-      - 'devin/**'
 
 permissions:
   contents: read
@@ -122,7 +121,7 @@ jobs:
         with:
           name: linux-regression-evidence
           retention-days: 30
-          files: |
+          path: |
             clang-version.txt
             blood-version.txt
             bench-results.txt
