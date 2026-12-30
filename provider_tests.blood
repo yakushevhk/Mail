@@ -172,3 +172,73 @@ test "mock smtp retry reconnect and replay are idempotent" {
     assert replay.kind is .DuplicateIgnored
     assert transport.completed_operation_ids.len() == 1u64
 }
+
+test "fixture imap uidvalidity transitions require resync on generation changes" {
+    assert uidvalidity_transition(1u64, 0u64) is .InitialSync
+    assert uidvalidity_transition(7u64, 7u64) is .ResumeIncremental
+    assert uidvalidity_transition(8u64, 7u64) is .ResyncRequired
+    assert uidvalidity_transition(0u64, 7u64) is .ResyncRequired
+}
+
+
+test "fixture imap checkpoint validation uses account and uidvalidity" {
+    let transport = mock_imap_transport("acct-contract")
+    transport.uid_validity = 42u64
+    assert mock_imap_checkpoint_transition(transport, SyncCheckpoint { account_id: "acct-contract", provider: .Imap, uid_validity: 0u64 }) is .InitialSync
+    assert mock_imap_checkpoint_transition(transport, SyncCheckpoint { account_id: "acct-contract", provider: .Imap, uid_validity: 42u64 }) is .ResumeIncremental
+    assert mock_imap_checkpoint_transition(transport, SyncCheckpoint { account_id: "acct-contract", provider: .Imap, uid_validity: 41u64 }) is .ResyncRequired
+    assert mock_imap_checkpoint_transition(transport, SyncCheckpoint { account_id: "other", provider: .Imap, uid_validity: 42u64 }) is .ResyncRequired
+}
+
+test "fixture imap pagination covers exactly once across cursor pages" {
+    let transport = mock_imap_transport("acct-contract")
+    transport.page_size = 4u64
+    let seen: Vec<u64> = []
+    let first = mock_imap_fetch_page(mut transport, 10u64, MockImapFetchOptions {})
+    assert first.next_cursor == 4u64
+    assert first.has_more
+    for event in first.events {
+        if !seen.contains(event.sequence) { seen.push(event.sequence) }
+    }
+    let second = mock_imap_fetch_page(mut transport, 10u64, MockImapFetchOptions {})
+    assert second.next_cursor == 8u64
+    assert second.has_more
+    for event in second.events {
+        if !seen.contains(event.sequence) { seen.push(event.sequence) }
+    }
+    let third = mock_imap_fetch_page(mut transport, 10u64, MockImapFetchOptions {})
+    assert third.next_cursor == 10u64
+    assert !third.has_more
+    for event in third.events {
+        if !seen.contains(event.sequence) { seen.push(event.sequence) }
+    }
+    assert seen.len() == 10u64
+    for sequence in 0..10u64 {
+        assert seen.contains(sequence)
+    }
+}
+
+test "duplicate fixture message ids are ignored after reconnected page replay" {
+    let ledger = FixtureMessageLedger {}
+    assert fixture_message_ledger_record(mut ledger, "fixture-message-1")
+    assert !fixture_message_ledger_record(mut ledger, "fixture-message-1")
+    assert ledger.message_ids.len() == 1u64
+    assert fixture_message_ledger_record(mut ledger, "fixture-message-2")
+    assert ledger.message_ids.len() == 2u64
+    assert fixture_message_id_is_duplicate(ledger, "fixture-message-1")
+    assert !fixture_message_id_is_duplicate(ledger, "fixture-message-3")
+    assert !fixture_message_ledger_record(mut ledger, "")
+}
+
+test "same sequence divergent fixture events are explicit sync conflicts" {
+    let entries: Vec<FixtureCacheEntry> = []
+    assert apply_fixture_event(mut entries, FixtureEvent { sequence: 8u64, thread_id: "t", kind: .Archive, message_id: "m8" })
+    let entry = fixture_cache_entry(entries, "t").unwrap_or(FixtureCacheEntry { thread_id: "", sequence: 0u64 })
+    assert classify_fixture_event(entry, FixtureEvent { sequence: 9u64, thread_id: "t", kind: .Delete, message_id: "m9" }) is .ApplyServer
+    assert classify_fixture_event(entry, FixtureEvent { sequence: 7u64, thread_id: "t", kind: .Delete, message_id: "m7" }) is .DuplicateIgnored
+    assert classify_fixture_event(entry, FixtureEvent { sequence: 8u64, thread_id: "t", kind: .Archive, message_id: "m8" }) is .DuplicateIgnored
+    assert classify_fixture_event(entry, FixtureEvent { sequence: 8u64, thread_id: "t", kind: .Delete, message_id: "m8" }) is .ConflictRequiresResync
+    let before = entries.len()
+    assert !apply_fixture_event(mut entries, FixtureEvent { sequence: 8u64, thread_id: "t", kind: .Delete, message_id: "m8" })
+    assert entries.len() == before
+}

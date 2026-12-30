@@ -58,6 +58,7 @@ pub enum Msg {
     MarkRead
     Archive
     MoveToTrash
+    ToggleMessageActions
     ClearSelection
     BulkArchive
     BulkMarkRead
@@ -130,9 +131,12 @@ pub struct AppState {
     pub thread_entry_ids: Vec<str> = []
     pub fixture_sync: FixtureSyncState = FixtureSyncState {}
     pub fixture_cache: Vec<FixtureCacheEntry> = []
+    pub fixture_message_ledger: FixtureMessageLedger = FixtureMessageLedger {}
+    pub sync_checkpoint: SyncCheckpoint = SyncCheckpoint { account_id: "acct-mock", provider: .Mock }
     pub fixture_scale: u64 = 7u64
     pub thread_open: bool = false
     pub conversation_expanded: bool = true
+    pub message_actions_open: bool = false
     pub preview_attachment: str = ""
     pub attachment_download_armed: bool = false
     pub list_width: f32 = 396.0
@@ -764,7 +768,7 @@ priv fn divider_v(mut v: ui.View<Msg>, key: str, p: Palette) {
     v.rect(key, ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: st })
 }
 
-priv fn section_header(mut v: ui.View<Msg>, key: str, title: str, expanded: bool, p: Palette, move msg: Msg) {
+priv fn section_header(mut v: ui.View<Msg>, key: str, title: str, expanded: bool, collapsed: bool, p: Palette, move msg: Msg) {
     let st = v.style(ui.Style {
         color: .Some(p.subtle),
         font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD),
@@ -774,8 +778,10 @@ priv fn section_header(mut v: ui.View<Msg>, key: str, title: str, expanded: bool
     })
     v.row(key, ui.Box { align: .Center, style: st }) { mut v =>
         v.on_click(move msg)
-        v.text("title", title, st)
-        v.space()
+        if !collapsed {
+            v.text("title", title, st)
+            v.space()
+        }
         v.text("chevron", if expanded { "▾" } else { "▸" }, st)
     }
 }
@@ -867,7 +873,7 @@ priv fn draw_label_row(label: Label, selected: bool, index: u64, s: AppState, p:
     let display_name = if label.name.is_empty() { label_kind_name(label.kind) } else { label.name.clone() }
     v.row("label-${index}", ui.Box { style: row_style, align: .Center, gap: 8.0 }) { mut v =>
         v.on_click(Msg.SelectLabel(index))
-        if !s.sidebar_collapsed {
+        if !(s.sidebar_collapsed || v.width() < 520.0) {
             v.text("icon", label_icon(label.kind), icon_style)
             v.text("name", display_name, name_style)
             v.space()
@@ -892,28 +898,29 @@ priv fn draw_account_row(account: Account, selected: bool, index: u64, s: AppSta
     v.row("account-${index}", ui.Box { align: .Center, gap: 7.0, style: st }) { mut v =>
         v.on_click(Msg.SelectAccount(index))
         v.text("dot", "●", st)
-        if !s.sidebar_collapsed {
+        if !(s.sidebar_collapsed || v.width() < 520.0) {
             v.text("email", account.email, st)
         }
     }
 }
 
 priv fn draw_sidebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
-    let width = if s.sidebar_collapsed { 62.0 } else { 208.0 }
+    let collapsed = s.sidebar_collapsed || v.width() < 520.0
+    let width = if collapsed { 62.0 } else { 208.0 }
     let side = v.style(ui.Style { bg: .Some(p.bg), pad: ui.Insets.xy(10.0, 12.0) })
     v.col("sidebar", ui.Box { w: .Fixed { pt: width }, h: .Fill, style: side, gap: 13.0 }) { mut v =>
         v.row("sidebar-top", ui.Box { align: .Center }) { mut v =>
-            if !s.sidebar_collapsed {
+            if !collapsed {
                 let title = v.style(text_style(p, 14.0, ui.FACE_SEMIBOLD))
                 v.text("app-title", "BloodMail", title)
                 v.space()
             }
-            glyph_button(mut v, "collapse-sidebar", "Collapse sidebar", if s.sidebar_collapsed { "»" } else { "«" }, p, false, false, .ToggleSidebar)
+            glyph_button(mut v, "collapse-sidebar", "Collapse sidebar", if collapsed { "»" } else { "«" }, p, false, false, .ToggleSidebar)
         }
-        if !s.sidebar_collapsed {
+        if !collapsed {
             draw_account_card(s, p, mut v)
         }
-        section_header(mut v, "mailboxes-head", "MAILBOXES", s.mailboxes_expanded, p, .ToggleMailboxes)
+        section_header(mut v, "mailboxes-head", "MAILBOXES", s.mailboxes_expanded, collapsed, p, .ToggleMailboxes)
         if s.mailboxes_expanded {
             v.col("mailboxes", ui.Box { gap: 1.0 }) { mut v =>
                 for i in 0..s.labels.len() {
@@ -923,7 +930,7 @@ priv fn draw_sidebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 }
             }
         }
-        section_header(mut v, "accounts-head", "ACCOUNTS", s.labels_expanded, p, .ToggleLabels)
+        section_header(mut v, "accounts-head", "ACCOUNTS", s.labels_expanded, collapsed, p, .ToggleLabels)
         if s.labels_expanded {
             v.col("accounts", ui.Box { gap: 1.0 }) { mut v =>
                 let unified_style = v.style(ui.Style {
@@ -937,19 +944,19 @@ priv fn draw_sidebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 v.row("unified-account", ui.Box { align: .Center, gap: 7.0, style: unified_style }) { mut v =>
                     v.on_click(Msg.SelectUnified)
                     v.text("dot", "●", unified_style)
-                    if !s.sidebar_collapsed { v.text("name", "Unified inbox", unified_style) }
+                    if !collapsed { v.text("name", "Unified inbox", unified_style) }
                 }
                 for i in 0..s.accounts.len() {
                     draw_account_row(s.accounts[i].clone(), i == s.selected_account, i, s, p, mut v)
                 }
                 let custom = v.style(subtle_style(p, 11.0))
-                if !s.sidebar_collapsed {
+                if !collapsed {
                     v.text("labels-note", "User labels are fixture-only in demo", custom)
                 }
             }
         }
         v.space()
-        if !s.sidebar_collapsed {
+        if !collapsed {
             let foot = v.style(subtle_style(p, 10.5))
             v.text("privacy-note", "Local deterministic demo\nNo real mailbox connected", foot)
         }
@@ -1600,7 +1607,8 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
     let mailbox_title = selected_label_name(s)
     let title = v.style(text_style(p, 16.0, ui.FACE_SEMIBOLD))
     let quiet = v.style(muted_style(p, 11.5))
-    let text_width = if compact { v.width() - 63.0 } else { s.list_width }
+    let compact_sidebar = if s.sidebar_collapsed || v.width() < 520.0 { 63.0 } else { 209.0 }
+    let text_width = if compact { v.width() - compact_sidebar } else { s.list_width }
     let panel_width = if compact { ui.Sizing.Fill } else { ui.Sizing.Fixed { pt: s.list_width } }
     v.col("thread-panel", ui.Box { w: panel_width, h: .Fill, style: panel, gap: 6.0 }) { mut v =>
         v.row("list-heading", ui.Box { align: .Center, pad: ui.Insets.xy(12.0, 3.0) }) { mut v =>
@@ -1616,12 +1624,26 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
             }
         }
         if s.checked_threads.len() > 0u64 {
-            v.row("bulk-actions", ui.Box { align: .Center, gap: 4.0, pad: ui.Insets.xy(10.0, 4.0) }) { mut v =>
-                text_button(mut v, "bulk-archive", "Archive", p, false, false, false, .BulkArchive)
-                text_button(mut v, "bulk-read", "Read", p, false, false, false, .BulkMarkRead)
-                text_button(mut v, "bulk-star", "Star", p, false, false, false, .BulkStar)
-                text_button(mut v, "bulk-trash", "Trash", p, false, true, false, .BulkTrash)
-                text_button(mut v, "clear-selection", "Clear", p, false, false, false, .ClearSelection)
+            if v.width() < 520.0 {
+                v.col("bulk-actions", ui.Box { gap: 3.0, pad: ui.Insets.xy(10.0, 4.0) }) { mut v =>
+                    v.row("bulk-primary", ui.Box { align: .Center, gap: 4.0 }) { mut v =>
+                        text_button(mut v, "bulk-archive", "Archive", p, false, false, false, .BulkArchive)
+                        text_button(mut v, "bulk-read", "Read", p, false, false, false, .BulkMarkRead)
+                        text_button(mut v, "bulk-star", "Star", p, false, false, false, .BulkStar)
+                    }
+                    v.row("bulk-secondary", ui.Box { align: .Center, gap: 4.0 }) { mut v =>
+                        text_button(mut v, "bulk-trash", "Trash", p, false, true, false, .BulkTrash)
+                        text_button(mut v, "clear-selection", "Clear", p, false, false, false, .ClearSelection)
+                    }
+                }
+            } else {
+                v.row("bulk-actions", ui.Box { align: .Center, gap: 4.0, pad: ui.Insets.xy(10.0, 4.0) }) { mut v =>
+                    text_button(mut v, "bulk-archive", "Archive", p, false, false, false, .BulkArchive)
+                    text_button(mut v, "bulk-read", "Read", p, false, false, false, .BulkMarkRead)
+                    text_button(mut v, "bulk-star", "Star", p, false, false, false, .BulkStar)
+                    text_button(mut v, "bulk-trash", "Trash", p, false, true, false, .BulkTrash)
+                    text_button(mut v, "clear-selection", "Clear", p, false, false, false, .ClearSelection)
+                }
             }
         }
         if !s.search.trim().is_empty() {
@@ -1643,8 +1665,13 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
         let banner = sync_banner_copy(s.account.status)
         if !banner.is_empty() {
             let banner_color = if s.account.status is .Failed || s.account.status is .AuthRequired { p.danger } else if s.account.status is .Syncing { p.warning } else { p.muted }
-            let banner_style = v.style(ui.Style { color: .Some(banner_color), font: ui.Font.sized(11.5, ui.FACE_MEDIUM), pad: ui.Insets.xy(12.0, 4.0) })
-            v.text("sync-banner", banner, banner_style)
+            let banner_style = v.style(ui.Style { color: .Some(banner_color), font: ui.Font.sized(11.5, ui.FACE_MEDIUM) })
+            v.row("sync-banner", ui.Box { align: .Center, gap: 8.0, pad: ui.Insets.xy(12.0, 4.0) }) { mut v =>
+                v.text("copy", banner, banner_style)
+                if s.account.status is .Offline || s.account.status is .Failed || s.account.status is .AuthRequired {
+                    text_button(mut v, "reconnect", "Reconnect", p, false, false, false, .RefreshMock)
+                }
+            }
         }
         divider_h(mut v, "list-header-divider", p)
         if visible.len() == 0u64 {
@@ -1829,67 +1856,128 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
     v.col("reader-pane", ui.Box { w: .Fill, h: .Fill, style: pane_style, align: .Center }) { mut v =>
         if selected_message(s) is .Some(message) {
             v.col("reader-column", ui.Box { w: .Fill, h: .Fill, max_w: 860.0, gap: 0.0 }) { mut v =>
-                v.row("reader-toolbar", ui.Box { align: .Center, gap: 3.0, pad: ui.Insets.xy(16.0, 8.0) }) { mut v =>
-                    if compact {
-                        glyph_button(mut v, "back-list", "Back to list", "←", p, false, false, .BackToList)
-                    }
-                    let dense_toolbar = v.width() < 1500.0
-                    if dense_toolbar {
-                        glyph_button(mut v, "reply", "Reply", "↩", p, false, false, .Reply)
-                        glyph_button(mut v, "reply-all", "Reply all", "⇇", p, false, false, .ReplyAll)
-                        glyph_button(mut v, "forward", "Forward", "↪", p, false, false, .Forward)
-                    } else {
-                        text_button(mut v, "reply", "Reply", p, false, false, false, .Reply)
-                        text_button(mut v, "reply-all", "Reply all", p, false, false, false, .ReplyAll)
-                        text_button(mut v, "forward", "Forward", p, false, false, false, .Forward)
-                    }
-                    if capabilities_for(s.account.provider).labels || capabilities_for(s.account.provider).folders {
-                        if dense_toolbar {
-                            glyph_button(mut v, "archive-message", "Archive", "▣", p, false, false, .Archive)
-                        } else {
-                            text_button(mut v, "archive-message", "Archive", p, false, false, false, .Archive)
+                let narrow_toolbar = v.width() < 520.0
+                if narrow_toolbar {
+                    v.col("reader-toolbar", ui.Box { gap: 2.0, pad: ui.Insets.xy(8.0, 6.0) }) { mut v =>
+                        v.row("primary-actions", ui.Box { align: .Center, gap: 3.0 }) { mut v =>
+                            if compact {
+                                glyph_button(mut v, "back-list", "Back to list", "←", p, false, false, .BackToList)
+                            }
+                            glyph_button(mut v, "reply", "Reply", "↩", p, false, false, .Reply)
+                            glyph_button(mut v, "reply-all", "Reply all", "⇇", p, false, false, .ReplyAll)
+                            glyph_button(mut v, "forward", "Forward", "↪", p, false, false, .Forward)
+                        }
+                        v.row("secondary-actions", ui.Box { align: .Center, gap: 3.0 }) { mut v =>
+                            if capabilities_for(s.account.provider).labels || capabilities_for(s.account.provider).folders {
+                                glyph_button(mut v, "archive-message", "Archive", "▣", p, false, false, .Archive)
+                            }
+                            glyph_button(mut v, "star-message", if message.starred { "Unstar" } else { "Star" }, if message.starred { "★" } else { "☆" }, p, message.starred, false, .ToggleStar)
+                            glyph_button(mut v, "read-message", "Mark read", "✓", p, false, false, .MarkRead)
+                            glyph_button(mut v, "label-message", "Apply Product label", "#", p, false, false, .ToggleProductLabel)
+                            v.space()
+                            glyph_button(mut v, "trash-message", "Move to trash", "×", p, false, true, .MoveToTrash)
+                            glyph_button(mut v, "more-message", "More actions", "⋯", p, s.message_actions_open, false, .ToggleMessageActions)
                         }
                     }
-                    glyph_button(mut v, "star-message", if message.starred { "Unstar" } else { "Star" }, if message.starred { "★" } else { "☆" }, p, message.starred, false, .ToggleStar)
-                    if dense_toolbar {
-                        glyph_button(mut v, "read-message", "Mark read", "✓", p, false, false, .MarkRead)
-                        glyph_button(mut v, "label-message", "Apply Product label", "#", p, false, false, .ToggleProductLabel)
-                    } else {
-                        text_button(mut v, "read-message", "Read", p, false, false, false, .MarkRead)
-                        text_button(mut v, "label-message", "Label", p, false, false, false, .ToggleProductLabel)
+                } else {
+                    v.row("reader-toolbar", ui.Box { align: .Center, gap: 3.0, pad: ui.Insets.xy(16.0, 8.0) }) { mut v =>
+                        if compact {
+                            glyph_button(mut v, "back-list", "Back to list", "←", p, false, false, .BackToList)
+                        }
+                        let dense_toolbar = v.width() < 1500.0
+                        if dense_toolbar {
+                            glyph_button(mut v, "reply", "Reply", "↩", p, false, false, .Reply)
+                            glyph_button(mut v, "reply-all", "Reply all", "⇇", p, false, false, .ReplyAll)
+                            glyph_button(mut v, "forward", "Forward", "↪", p, false, false, .Forward)
+                        } else {
+                            text_button(mut v, "reply", "Reply", p, false, false, false, .Reply)
+                            text_button(mut v, "reply-all", "Reply all", p, false, false, false, .ReplyAll)
+                            text_button(mut v, "forward", "Forward", p, false, false, false, .Forward)
+                        }
+                        if capabilities_for(s.account.provider).labels || capabilities_for(s.account.provider).folders {
+                            if dense_toolbar {
+                                glyph_button(mut v, "archive-message", "Archive", "▣", p, false, false, .Archive)
+                            } else {
+                                text_button(mut v, "archive-message", "Archive", p, false, false, false, .Archive)
+                            }
+                        }
+                        glyph_button(mut v, "star-message", if message.starred { "Unstar" } else { "Star" }, if message.starred { "★" } else { "☆" }, p, message.starred, false, .ToggleStar)
+                        if dense_toolbar {
+                            glyph_button(mut v, "read-message", "Mark read", "✓", p, false, false, .MarkRead)
+                            glyph_button(mut v, "label-message", "Apply Product label", "#", p, false, false, .ToggleProductLabel)
+                        } else {
+                            text_button(mut v, "read-message", "Read", p, false, false, false, .MarkRead)
+                            text_button(mut v, "label-message", "Label", p, false, false, false, .ToggleProductLabel)
+                        }
+                        v.space()
+                        glyph_button(mut v, "trash-message", "Move to trash", "×", p, false, true, .MoveToTrash)
+                        glyph_button(mut v, "more-message", "More actions", "⋯", p, s.message_actions_open, false, .ToggleMessageActions)
                     }
-                    v.space()
-                    glyph_button(mut v, "trash-message", "Move to trash", "×", p, false, true, .MoveToTrash)
-                    glyph_button(mut v, "more-message", "More actions", "⋯", p, false, false, .OpenSettings)
+                }
+                if s.message_actions_open {
+                    let menu_style = v.style(ui.Style {
+                        bg: .Some(p.surface_alt),
+                        border_w: 1.0,
+                        border: .Some(p.border),
+                        pad: ui.Insets.xy(14.0, 8.0),
+                    })
+                    v.col("message-actions-menu", ui.Box { style: menu_style, gap: 6.0 }) { mut v =>
+                        v.text("menu-title", "More actions", v.style(subtle_style(p, 11.0)))
+                        v.row("menu-primary", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
+                            text_button(mut v, "menu-read", "Read", p, false, false, false, .MarkRead)
+                            text_button(mut v, "menu-label", "Label", p, false, false, false, .ToggleProductLabel)
+                            text_button(mut v, "menu-archive", "Archive", p, false, false, false, .Archive)
+                        }
+                        v.row("menu-secondary", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
+                            text_button(mut v, "menu-import", "MIME", p, false, false, false, .ImportMimeFixture)
+                            text_button(mut v, "menu-reconnect", "Reconnect", p, false, false, false, .RefreshMock)
+                            text_button(mut v, "menu-settings", "Settings", p, false, false, false, .OpenSettings)
+                        }
+                    }
                 }
                 divider_h(mut v, "reader-toolbar-divider", p)
                 v.scroll("reader-scroll", ui.Box { h: .Fill }) { mut v =>
-                    v.col("reader-content", ui.Box { gap: 18.0, pad: ui.Insets.xy(24.0, 24.0) }) { mut v =>
+                    v.col("reader-content", ui.Box { gap: 18.0, pad: ui.Insets.xy(if narrow_toolbar { 10.0 } else { 24.0 }, 24.0) }) { mut v =>
                         let subject = v.style(text_style(p, 22.0, ui.FACE_SEMIBOLD))
-                        v.text("subject", message.subject, subject)
-                        v.row("sender-block", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
-                            let av = v.style(ui.Style {
-                                bg: .Some(avatar_color(p, message.from_name)),
-                                color: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)),
-                                radius: 18.0,
-                                corners: .Circle,
-                                font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD),
-                            })
-                            v.row("avatar", ui.Box { w: .Fixed { pt: 36.0 }, h: .Fixed { pt: 36.0 }, align: .Center, justify: .Center, style: av }) { mut v =>
-                                v.text("initial", account_avatar_label(message.from_name), av)
+                        v.text_box("subject", message.subject, .Fill, .Hug, subject)
+                        let av = v.style(ui.Style {
+                            bg: .Some(avatar_color(p, message.from_name)),
+                            color: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)),
+                            radius: 18.0,
+                            corners: .Circle,
+                            font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD),
+                        })
+                        let from_style = v.style(text_style(p, 13.5, ui.FACE_SEMIBOLD))
+                        let quiet = v.style(muted_style(p, 12.0))
+                        let time = v.style(ui.Style {
+                            color: .Some(p.subtle),
+                            font: ui.Font { scale: 1.0, face: ui.FACE_TABULAR_MONO, line_height: 12.0, ..ui.Font.body() },
+                        })
+                        if narrow_toolbar {
+                            v.col("sender-block", ui.Box { gap: 8.0 }) { mut v =>
+                                v.row("sender-main", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+                                    v.row("avatar", ui.Box { w: .Fixed { pt: 36.0 }, h: .Fixed { pt: 36.0 }, align: .Center, justify: .Center, style: av }) { mut v =>
+                                        v.text("initial", account_avatar_label(message.from_name), av)
+                                    }
+                                    v.col("sender-copy", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                                        v.text_box("from", "${message.from_name} <${message.from_email}>", .Fill, .Hug, from_style)
+                                        v.text_box("to", "to ${message.to}", .Fill, .Hug, quiet)
+                                    }
+                                }
+                                v.text("timestamp", friendly_timestamp(message.clone()), time)
                             }
-                            v.col("sender-copy", ui.Box { gap: 2.0 }) { mut v =>
-                                let from_style = v.style(text_style(p, 13.5, ui.FACE_SEMIBOLD))
-                                let quiet = v.style(muted_style(p, 12.0))
-                                v.text("from", "${message.from_name} <${message.from_email}>", from_style)
-                                v.text("to", "to ${message.to}", quiet)
+                        } else {
+                            v.row("sender-block", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+                                v.row("avatar", ui.Box { w: .Fixed { pt: 36.0 }, h: .Fixed { pt: 36.0 }, align: .Center, justify: .Center, style: av }) { mut v =>
+                                    v.text("initial", account_avatar_label(message.from_name), av)
+                                }
+                                v.col("sender-copy", ui.Box { gap: 2.0 }) { mut v =>
+                                    v.text("from", "${message.from_name} <${message.from_email}>", from_style)
+                                    v.text("to", "to ${message.to}", quiet)
+                                }
+                                v.space()
+                                v.text("timestamp", friendly_timestamp(message.clone()), time)
                             }
-                            v.space()
-                            let time = v.style(ui.Style {
-                                color: .Some(p.subtle),
-                                font: ui.Font { scale: 1.0, face: ui.FACE_TABULAR_MONO, line_height: 12.0, ..ui.Font.body() },
-                            })
-                            v.text("timestamp", friendly_timestamp(message.clone()), time)
                         }
                         let state_line = v.style(subtle_style(p, 11.5))
                         v.text("message-state", if message.read { "Read · plain text demo · remote images blocked" } else { "Unread · plain text demo · remote images blocked" }, state_line)
@@ -2526,6 +2614,15 @@ priv fn draw_composer_field(mut v: ui.View<Msg>, key: str, copy: ComposerFieldCo
     })
 }
 
+
+priv fn composer_to_input_id() -> ui.Id {
+    ui.key("root").child("composer-layer").child("composer-dock").child("to-row").child("input")
+}
+
+priv fn composer_body_editor_id() -> ui.Id {
+    ui.key("root").child("composer-layer").child("composer-dock").child("compose-body-editor")
+}
+
 priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     if !s.composer_open { return }
     let card = v.style(ui.Style {
@@ -2543,7 +2640,7 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let quiet = v.style(muted_style(p, 11.5))
     let error = v.style(ui.Style { color: .Some(p.danger), font: ui.Font.sized(11.5, ui.FACE_MEDIUM) })
     v.row("composer-layer", ui.Box { w: .Fill, h: .Fill, justify: .End, style: v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets { left: 0.0, top: 70.0, right: 18.0, bottom: 18.0, specified: true } }) }) { mut v =>
-        v.col("composer-dock", ui.Box { w: .Fixed { pt: 560.0 }, h: .Fill, max_h: 690.0, style: card, gap: 10.0 }) { mut v =>
+        v.col("composer-dock", ui.Box { w: if v.width() < 620.0 { .Fill } else { .Fixed { pt: 560.0 } }, h: .Fill, max_h: 690.0, style: card, gap: 10.0 }) { mut v =>
             v.row("composer-head", ui.Box { align: .Center }) { mut v =>
                 v.text("composer-title", composer_mode_name(s.composer_mode), title)
                 v.space()
@@ -2683,7 +2780,7 @@ priv fn draw_attachment_preview(s: AppState, p: Palette, mut v: ui.View<Msg>) {
         pad: ui.Insets.all(10.0),
         font: ui.Font { scale: 1.0, face: ui.FACE_TABULAR_MONO, line_height: 17.0, ..ui.Font.body() },
     })
-    v.col("attachment-preview-layer", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(p.overlay), pad: ui.Insets.all(72.0) }) }) { mut v =>
+    v.col("attachment-preview-layer", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(p.overlay), pad: if v.width() < 760.0 { ui.Insets.all(16.0) } else { ui.Insets.all(72.0) } }) }) { mut v =>
         v.key(ui.KeyIn.Escape, ui.Mods {}, Msg.CloseAttachmentPreview)
         v.col("attachment-preview", ui.Box { w: .Fill, max_w: 560.0, h: .Hug, style: card, gap: 12.0 }) { mut v =>
             v.row("preview-head", ui.Box { align: .Center }) { mut v =>
@@ -2855,7 +2952,7 @@ priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let title = v.style(text_style(p, 20.0, ui.FACE_SEMIBOLD))
     let section = v.style(text_style(p, 13.0, ui.FACE_SEMIBOLD))
     let quiet = v.style(muted_style(p, 12.0))
-    v.col("settings-overlay", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(p.overlay), pad: ui.Insets.all(72.0) }) }) { mut v =>
+    v.col("settings-overlay", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(p.overlay), pad: if v.width() < 760.0 { ui.Insets.all(16.0) } else { ui.Insets.all(72.0) } }) }) { mut v =>
         v.key(ui.KeyIn.Escape, ui.Mods {}, Msg.CloseSettings)
         v.col("settings-card", ui.Box { w: .Fill, max_w: 680.0, h: .Fill, max_h: 640.0, style: card, gap: 14.0 }) { mut v =>
             v.row("settings-head", ui.Box { align: .Center }) { mut v =>
@@ -2909,7 +3006,12 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     })
     let quiet = v.style(muted_style(p, 11.5))
     v.row("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 52.0 }, align: .Center, gap: 10.0, style: bar }) { mut v =>
-        text_button(mut v, "compose-top", "+ Compose", p, true, false, false, .Compose)
+        let narrow_chrome = v.width() < 560.0
+        if narrow_chrome {
+            glyph_button(mut v, "compose-top", "Compose", "+", p, false, false, .Compose)
+        } else {
+            text_button(mut v, "compose-top", "+ Compose", p, true, false, false, .Compose)
+        }
         v.space()
         v.row("search-wrap", ui.Box { w: .Fill, max_w: 680.0, align: .Center, gap: 6.0 }) { mut v =>
             v.field("search", "Search mail, people, attachments", s.search,
@@ -2920,7 +3022,9 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
             }
         }
         v.space()
-        v.text("sync-state", "Demo · ${sync_status_name(s.account.status)}", quiet)
+        if !narrow_chrome {
+            v.text("sync-state", "Demo · ${sync_status_name(s.account.status)}", quiet)
+        }
         glyph_button(mut v, "refresh", "Refresh demo data", "↻", p, false, false, .RefreshMock)
         glyph_button(mut v, "settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
     }
@@ -3498,6 +3602,7 @@ priv fn dismiss_notice(mut s: AppState, generation: u64) {
 
 priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { std.sys.Fs, std.sys.Env } {
     let initial_notice = s.notice.clone()
+    let close_message_actions = msg is .MarkRead || msg is .Archive || msg is .MoveToTrash || msg is .ToggleProductLabel || msg is .ImportMimeFixture || msg is .RefreshMock || msg is .OpenSettings
     match msg {
         .SelectLabel(i) => { s.selected_label = i; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
         .SelectThread(id) => { s.selected_thread = id.clone(); s.thread_open = true }
@@ -3523,10 +3628,23 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .ScrollThreadList(dy) => { let _ = s.thread_vlist.scroll_by(dy) }
         .OpenSelected => s.thread_open = true
         .BackToList => s.thread_open = false
-        .Compose => { s.composer_mode = .New; s.composer_open = true }
-        .Reply => prepare_reply(mut s, false)
-        .ReplyAll => prepare_reply(mut s, true)
-        .Forward => prepare_forward(mut s)
+        .Compose => {
+            s.composer_mode = .New
+            s.composer_open = true
+            cmds.focus(composer_to_input_id())
+        }
+        .Reply => {
+            prepare_reply(mut s, false)
+            cmds.focus(composer_body_editor_id())
+        }
+        .ReplyAll => {
+            prepare_reply(mut s, true)
+            cmds.focus(composer_body_editor_id())
+        }
+        .Forward => {
+            prepare_forward(mut s)
+            cmds.focus(composer_body_editor_id())
+        }
         .CloseComposer => request_close_composer(mut s)
         .DiscardComposer => { clear_composer(mut s); let _ = persist_empty_lifecycle(s) }
         .CancelDiscard => s.confirm_discard = false
@@ -3607,12 +3725,28 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .UndoBulk => { undo_bulk(mut s); rebuild_thread_vlist(mut s, true) }
         .RefreshMock => {
             if s.account.status is .AuthRequired { mock_imap_disconnect(mut s.imap_transport, "authentication required") }
+            let checkpoint_transition = mock_imap_checkpoint_transition(s.imap_transport, s.sync_checkpoint)
+            if checkpoint_transition is .ResyncRequired {
+                s.fixture_cache.clear()
+                s.fixture_message_ledger.message_ids.clear()
+            }
             let page = mock_imap_fetch_page(mut s.imap_transport, 512u64, MockImapFetchOptions { offline: s.account.status is .Offline || s.account.status is .AuthRequired, inject_failure: s.account.status is .Failed })
             let applied = 0u64
+            let duplicates = 0u64
             let page_ids: Vec<str> = []
             for event in page.events {
                 if !page_ids.contains(event.thread_id.clone()) { page_ids.push(event.thread_id.clone()) }
-                if apply_fixture_event(mut s.fixture_cache, event) { applied += 1u64 }
+                if fixture_message_ledger_record(mut s.fixture_message_ledger, event.message_id) {
+                    if apply_fixture_event(mut s.fixture_cache, event) { applied += 1u64 }
+                } else {
+                    duplicates += 1u64
+                }
+            }
+            if page.retry_delay_seconds == 0u64 && !page.cancelled {
+                s.sync_checkpoint.account_id = s.imap_transport.account_id.clone()
+                s.sync_checkpoint.provider = .Mock
+                s.sync_checkpoint.uid_validity = s.imap_transport.uid_validity
+                s.sync_checkpoint.updated_at = page.next_cursor
             }
             let active = 0u64
             for id in page_ids {
@@ -3626,7 +3760,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             } else if page.retry_delay_seconds > 0u64 {
                 "Fixture sync offline; retry in ${page.retry_delay_seconds}s"
             } else {
-                "Fixture sync page ${page.next_cursor}/512 · ${applied} changes · ${active} active"
+                "Fixture sync page ${page.next_cursor}/512 · ${applied} changes · ${duplicates} duplicates ignored · ${active} active"
             }
             cmds.after(std.time.millis(450), .FinishRefresh)
         }
@@ -3690,11 +3824,13 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             rebuild_thread_vlist(mut s, true)
             save_preferences(s)
         }
+        .ToggleMessageActions => s.message_actions_open = !s.message_actions_open
         .OpenSettings => s.settings_open = true
         .CloseSettings => s.settings_open = false
         .EscapePressed => close_or_escape(mut s)
         .Quit => cmds.quit()
     }
+    if close_message_actions { s.message_actions_open = false }
     if !s.notice.is_empty() && s.notice != initial_notice {
         s.notice_generation += 1u64
         cmds.after(std.time.millis(6500), .DismissNotice(s.notice_generation))

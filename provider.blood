@@ -255,6 +255,7 @@ pub struct FixtureEvent {
     pub sequence: u64
     pub thread_id: str
     pub kind: FixtureEventKind
+    pub message_id: str = ""
 }
 
 pub struct FixtureSyncPage {
@@ -268,8 +269,60 @@ pub struct FixtureSyncPage {
 pub struct FixtureCacheEntry {
     pub thread_id: str
     pub sequence: u64
+    pub kind: FixtureEventKind = .Upsert
     pub archived: bool = false
     pub deleted: bool = false
+}
+
+/// Deterministic UIDVALIDITY checkpoint transition for the local IMAP contract.
+/// A changed mailbox generation invalidates incremental cache state instead of
+/// silently mixing messages from two different server generations.
+@derive(Copy, Eq, Show)
+pub enum UidValidityTransition {
+    InitialSync
+    ResumeIncremental
+    ResyncRequired
+}
+
+pub fn uidvalidity_transition(server_uid_validity: u64, checkpoint_uid_validity: u64) -> UidValidityTransition {
+    if server_uid_validity == 0u64 { return .ResyncRequired }
+    if checkpoint_uid_validity == 0u64 { return .InitialSync }
+    if checkpoint_uid_validity != server_uid_validity { return .ResyncRequired }
+    .ResumeIncremental
+}
+
+/// Result of comparing one cached fixture entry with an incoming server event.
+/// Equal-sequence divergent mutations are conflicts, not silently merged state.
+@derive(Copy, Eq, Show)
+pub enum FixtureEventResolution {
+    ApplyServer
+    DuplicateIgnored
+    ConflictRequiresResync
+}
+
+pub fn classify_fixture_event(entry: FixtureCacheEntry, event: FixtureEvent) -> FixtureEventResolution {
+    if event.sequence > entry.sequence { return .ApplyServer }
+    if event.sequence < entry.sequence || event.kind == entry.kind { return .DuplicateIgnored }
+    .ConflictRequiresResync
+}
+
+/// Append-only deterministic message-id ledger used to reject duplicate delivery
+/// even when a fixture transport replays a page after reconnect.
+pub struct FixtureMessageLedger {
+    pub message_ids: Vec<str> = []
+}
+
+pub fn fixture_message_id_is_duplicate(ledger: FixtureMessageLedger, message_id: str) -> bool {
+    for existing in ledger.message_ids {
+        if existing == message_id { return true }
+    }
+    false
+}
+
+pub fn fixture_message_ledger_record(mut ledger: FixtureMessageLedger, message_id: str) -> bool {
+    if message_id.trim().is_empty() || fixture_message_id_is_duplicate(ledger, message_id) { return false }
+    ledger.message_ids.push(message_id.clone())
+    true
 }
 
 /// Advance a fixture sync by one deterministic cursor page. Offline state does
@@ -296,7 +349,7 @@ pub fn fixture_transport_step(mut state: FixtureSyncState, total_events: u64) ->
         } else {
             FixtureEventKind.Upsert
         }
-        page.events.push(FixtureEvent { sequence, thread_id: "fixture-thread-${sequence}", kind })
+        page.events.push(FixtureEvent { sequence, thread_id: "fixture-thread-${sequence}", kind, message_id: "fixture-message-${sequence}" })
     }
     // Deterministically simulate transport reordering and duplication without
     // changing cursor semantics: a prior event may arrive again and one newer
@@ -319,8 +372,9 @@ pub fn fixture_transport_step(mut state: FixtureSyncState, total_events: u64) ->
 pub fn apply_fixture_event(mut entries: Vec<FixtureCacheEntry>, event: FixtureEvent) -> bool {
     for i in 0..entries.len() {
         if entries[i].thread_id == event.thread_id {
-            if event.sequence <= entries[i].sequence { return false }
+            if classify_fixture_event(entries[i], event) != .ApplyServer { return false }
             entries[i].sequence = event.sequence
+            entries[i].kind = event.kind
             match event.kind {
                 .Upsert => { entries[i].archived = false; entries[i].deleted = false }
                 .Archive => { entries[i].archived = true; entries[i].deleted = false }
@@ -333,6 +387,7 @@ pub fn apply_fixture_event(mut entries: Vec<FixtureCacheEntry>, event: FixtureEv
     entries.push(FixtureCacheEntry {
         thread_id: event.thread_id.clone(),
         sequence: event.sequence,
+        kind: event.kind,
         archived: event.kind is .Archive,
         deleted: event.kind is .Delete,
     })
@@ -441,6 +496,14 @@ pub fn mock_imap_fetch_page(mut transport: MockImapTransport, total_events: u64,
 pub fn mock_imap_disconnect(mut transport: MockImapTransport, error: str) {
     transport.status.phase = if error.is_empty() { .Disconnected } else { .Failed }
     transport.status.last_error = error.clone()
+}
+
+/// Validate a durable checkpoint against the current deterministic IMAP fixture
+/// generation. Wrong-account checkpoints and generation changes both force a
+/// resync rather than mixing incompatible cache entries.
+pub fn mock_imap_checkpoint_transition(transport: MockImapTransport, checkpoint: SyncCheckpoint) -> UidValidityTransition {
+    if checkpoint.account_id != transport.account_id { return .ResyncRequired }
+    uidvalidity_transition(transport.uid_validity, checkpoint.uid_validity)
 }
 
 @derive(Copy, Eq, Show)
