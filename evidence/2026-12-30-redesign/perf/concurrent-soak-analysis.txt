@@ -1,0 +1,11 @@
+file: evidence/2026-12-30-redesign/perf/concurrent-soak-3aedb9a.csv
+scale 50000:
+  samples=61 duration_seconds=1803
+  rss_first_warm_kb=181128 rss_last_kb=181128 rss_min_kb=181128 rss_max_kb=181128 rss_growth_kb=0
+  threads_first=36 threads_last=36 threads_min=36 threads_max=36
+  post_60s_cpu_percent mean=0.258 median=0.233 min=0.167 max=0.419
+scale 100000:
+  samples=61 duration_seconds=1803
+  rss_first_warm_kb=197888 rss_last_kb=198060 rss_min_kb=197888 rss_max_kb=198060 rss_growth_kb=172
+  threads_first=36 threads_last=36 threads_min=36 threads_max=36
+  post_60s_cpu_percent mean=1.585 median=0.267 min=0.167 max=16.600

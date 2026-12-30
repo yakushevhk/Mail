@@ -1,0 +1,10 @@
+/tmp/mail-redesign/testing/final-shots/final3aed-side-1280-dark.png PNG 2560x828 1280x28+0+0 16-bit sRGB 566375B 0.000u 0:00.000
+/tmp/mail-redesign/testing/final-shots/final3aed-side-1280-light.png PNG 2560x828 1280x28+0+0 16-bit sRGB 574821B 0.000u 0:00.000
+/tmp/mail-redesign/testing/final-shots/final3aed-side-1440-dark.png PNG 2880x828 1440x28+0+0 16-bit sRGB 578024B 0.000u 0:00.000
+/tmp/mail-redesign/testing/final-shots/final3aed-side-1440-light.png PNG 2880x828 1440x28+0+0 16-bit sRGB 584450B 0.000u 0:00.000
+/tmp/mail-redesign/testing/final-shots/final3aed-side-320-dark.png PNG 640x828 320x28+0+0 16-bit sRGB 194398B 0.000u 0:00.000
+/tmp/mail-redesign/testing/final-shots/final3aed-side-320-light.png PNG 640x828 320x28+0+0 16-bit sRGB 199601B 0.000u 0:00.000
+/tmp/mail-redesign/testing/final-shots/final3aed-side-390-dark.png PNG 780x828 390x28+0+0 16-bit sRGB 208993B 0.000u 0:00.000
+/tmp/mail-redesign/testing/final-shots/final3aed-side-390-light.png PNG 780x828 390x28+0+0 16-bit sRGB 216184B 0.000u 0:00.000
+/tmp/mail-redesign/testing/final-shots/final3aed-side-768-dark.png PNG 1536x828 768x28+0+0 16-bit sRGB 343703B 0.000u 0:00.000
+/tmp/mail-redesign/testing/final-shots/final3aed-side-768-light.png PNG 1536x828 768x28+0+0 16-bit sRGB 351618B 0.000u 0:00.000

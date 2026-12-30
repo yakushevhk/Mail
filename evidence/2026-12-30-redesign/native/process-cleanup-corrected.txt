@@ -1,0 +1,3 @@
+remaining-windows
+0x03600000  0 281700 640  548  1280 820  devin-box BloodMail
+0x03800000  0 281701 640  548  1280 820  devin-box BloodMail

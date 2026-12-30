@@ -75,6 +75,24 @@ These six captures are the required real native evidence set for the loopback-tr
 |---|---|---|
 | ![Uncertain outgoing](../evidence/2026-12-30-milestone1940/native/shots/021-uncertain-outgoing.png) | ![Refresh cancelled](../evidence/2026-12-30-milestone1940/native/shots/024-refresh-cancelled.png) | ![100k mixed-case search](../evidence/2026-12-30-milestone1940/native/final-e03-smoke/shots/002-mixedcase-exact-search.png) |
 
+## December 30 Outlook-inspired redesign
+
+Corrected exact-final redesign before/after pairs are full native windows at exact physical widths, composed side-by-side without generated mockups. They were captured at application SHA `3aedb9a` with binary SHA256 `f1757315a6568cb64a7d534c6bc4afc468fd1f5dded02c9b8467c66df82be191`. Provenance and row-level evidence are in [`validation-redesign-linux.md`](validation-redesign-linux.md).
+
+| 320 dark before/after | 768 dark before/after | 1280 light before/after |
+|---|---|---|
+| ![320 dark redesign comparison](../evidence/2026-12-30-redesign/native/final-shots/final3aed-side-320-dark.png) | ![768 dark redesign comparison](../evidence/2026-12-30-redesign/native/final-shots/final3aed-side-768-dark.png) | ![1280 light redesign comparison](../evidence/2026-12-30-redesign/native/final-shots/final3aed-side-1280-light.png) |
+
+| Compact badges and split account rows | 320 dark final rows | 390 light final rows |
+|---|---|---|
+| ![Compact badges](../evidence/2026-12-30-redesign/native/final-shots/final3aed-100k-badge-ceiling.png) | ![320 dark final](../evidence/2026-12-30-redesign/native/final-shots/static-final3aed-dark-320.png) | ![390 light final](../evidence/2026-12-30-redesign/native/final-shots/static-final3aed-light-390.png) |
+
+| Earlier workflow search | Earlier workflow settings | Earlier offline/retry |
+|---|---|---|
+| ![Search](../evidence/2026-12-30-redesign/native/final-shots/final3-exact-search-12345.png) | ![Settings](../evidence/2026-12-30-redesign/native/final-shots/workflow-settings-final.png) | ![Offline retry](../evidence/2026-12-30-redesign/native/final-shots/workflow-offline-retry-final.png) |
+
+The workflow captures in the last row were physically exercised at earlier redesign SHAs and are labeled in the matrix; the exact-final supplement refreshed the responsive geometry and visual-defect evidence affected by the last commits.
+
 ## Scope and limitations
 
 

@@ -1,0 +1,2 @@
+scale 50000: duration=1803s rss_first_warm=181128KiB rss_last=181128KiB rss_growth_after_warm=0KiB rss_min_warm=181128KiB rss_max_warm=181128KiB threads_warm=36..36 post600_cpu_mean=0.269% median=0.267% range=0.200..0.419%
+scale 100000: duration=1803s rss_first_warm=197888KiB rss_last=198060KiB rss_growth_after_warm=172KiB rss_min_warm=197888KiB rss_max_warm=198060KiB threads_warm=36..36 post600_cpu_mean=0.263% median=0.233% range=0.167..0.419%

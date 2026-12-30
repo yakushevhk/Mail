@@ -14,9 +14,11 @@ This page records measured evidence for the deterministic native demo. It separa
 | Data | deterministic synthetic fixtures only |
 | Baseline commit | `a6a283bea48be6b8a947b79ef54ae2bbae406e92` |
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
-| Current application-code commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
-| Current release SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
-| Interactive validation binary SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
+| Redesign paired baseline commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
+| Redesign paired baseline SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
+| Current application-code commit | `2e6aa3506085266aeeb42917cdec2bba08a31efb` |
+| Current release SHA256 | `7c4b5455e45c18f4d9b9048412f33e0a425754c9920096ea492adb8c05cfc590` |
+| Interactive validation binary SHA256 | `7c4b5455e45c18f4d9b9048412f33e0a425754c9920096ea492adb8c05cfc590` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -27,12 +29,55 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 155/155 pass
+blood test   — 164/164 pass
 blood bench  — 16 benchmark entry points pass
 blood build  — pass
 ```
 
 Hosted Linux regression CI is executable on the free GitHub-hosted `ubuntu-24.04` runner and has repeatedly run `check`, `test`, benchmarks, and release build on same-branch commits. Exact final-run links are recorded in the pull request and responsive validation report; no paid runner is used.
+
+## December 30 Outlook-inspired redesign performance
+
+This is the current redesign evidence at application SHA `3aedb9a75ee673038ccdf53deb2e9cf86eddc2f4`. Exact application CI is [run 52847380996](https://github.com/yakushevhk/Mail/actions/runs/52847380996), which passed check, lint, 165/165 tests, all 16 benchmark entry points, and release build on the free Ubuntu runner.
+
+### Search after reusable query plans and lazy snippets
+
+The redesign first retained the prior exact-search envelope, then two additional measured optimizations were kept:
+
+1. ASCII case-insensitive matching builds one reusable Boyer-Moore-Horspool-style query plan per visible search instead of restarting a byte-at-a-time scan independently for every row.
+2. deterministic scaled snippets are materialized only for visible rows and matched lazily for search instead of being resident for every thread.
+
+| 100k exact query | Local median | Local p95 | Hosted CI median | Hosted CI p95 |
+|---|---:|---:|---:|---:|
+| typed update `Scaled conversation 99999` | 17.950 ms | 19.454 ms | 23.776 ms | 24.001 ms |
+| direct virtual search projection | 17.629 ms | 18.440 ms | 23.751 ms | 24.992 ms |
+
+The redesign target p95 <=25 ms is met locally and in exact hosted CI. Local raw output: [`../evidence/2026-12-30-redesign/perf/bench-redesign-3aedb9a.txt`](../evidence/2026-12-30-redesign/perf/bench-redesign-3aedb9a.txt); CI key lines: [`../evidence/2026-12-30-redesign/perf/ci-52847380996-key-lines.txt`](../evidence/2026-12-30-redesign/perf/ci-52847380996-key-lines.txt). These remain reducer/model measurements, not input-to-present latency.
+
+### Exact paired baseline/redesign process comparison
+
+The paired comparison alternated exact baseline `e03cbf7` and final redesign `3aedb9a` for 12 runs each with the same 1k fixture, host, display, and script. Raw CSV: [`../evidence/2026-12-30-redesign/perf/paired-e03cbf7-redesign-n12.csv`](../evidence/2026-12-30-redesign/perf/paired-e03cbf7-redesign-n12.csv); analysis: [`../evidence/2026-12-30-redesign/perf/paired-analysis.txt`](../evidence/2026-12-30-redesign/perf/paired-analysis.txt).
+
+| Build | Window-visible median | Window-visible mean | RSS median | PSS median | Threads | Idle CPU median |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline `e03cbf7` | 27.5 ms | 27.750 ms | 162642 KiB | 105772 KiB | 36 | 0.333% |
+| Redesign `3aedb9a` | 29.0 ms | 28.667 ms | 164934 KiB | 106467 KiB | 36 | 0.333% |
+
+Paired startup-proxy deltas have median `+1.0 ms`, mean `+0.917 ms`, range `−1..+3 ms`, with eight positive and three negative pairs. This is a small measured cost, not a major startup regression, subject to the same polling-quantum caveat. The redesign carries about 2.3 MiB additional 1k RSS; at 50k/100k the lazy-snippet optimization more than paid for the richer chrome.
+
+### Lazy snippet memory proof
+
+The first final-candidate 50k measurement was `186136 KiB` RSS, slightly above the required `185000 KiB` ceiling. Storing deterministic generated snippets for every scaled thread was the avoidable resident cost. After lazy snippet materialization, a direct one-shot before/after probe at the same 50k workload measured `185792 KiB` before and `180140 KiB` after. That probe is optimization evidence; the authoritative flatness/ceiling evidence is the exact concurrent thirty-minute soak below.
+
+### Exact concurrent thirty-minute 50k/100k soak
+
+| Fixture scale | Duration | Warm RSS first | Warm RSS last | Warm RSS growth | Threads | Post-600s CPU median |
+|---|---:|---:|---:|---:|---:|---:|
+| 50k | 1803 s | 181128 KiB | 181128 KiB | 0 KiB | exactly 36 | 0.267% |
+| 100k | 1803 s | 197888 KiB | 198060 KiB | 172 KiB | exactly 36 | 0.233% |
+
+Both scale ceilings are met: 50k `181128 <= 185000 KiB`; 100k `198060 <= 210000 KiB`. The 100k series has one early +172 KiB allocator/page-residency step during warm-up and then remains exactly flat for the remainder; there is no sustained memory or thread growth. Early CPU samples include initialization plus concurrent physical screenshot validation on the same display, so the stable idle figure is reported after 600 s: 50k mean 0.269% / median 0.267% / range 0.200–0.419%; 100k mean 0.263% / median 0.233% / range 0.167–0.419%. Raw CSV: [`../evidence/2026-12-30-redesign/perf/concurrent-soak-3aedb9a.csv`](../evidence/2026-12-30-redesign/perf/concurrent-soak-3aedb9a.csv); analyses: [`concurrent-soak-analysis.txt`](../evidence/2026-12-30-redesign/perf/concurrent-soak-analysis.txt), [`concurrent-soak-post600-analysis.txt`](../evidence/2026-12-30-redesign/perf/concurrent-soak-post600-analysis.txt).
+
 
 ## Model/projection benchmarks
 

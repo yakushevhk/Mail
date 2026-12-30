@@ -1,0 +1,19 @@
+name                                               median ns/iter  p95 ns/iter  peak RSS
+----------------------------------------------------------------------------------------
+bloodmail.bench_fixture_build_1000                         138673       193306   2.3 MiB
+bloodmail.bench_fixture_build_10000                       1567919      2321013   6.6 MiB
+bloodmail.bench_legacy_full_undo_snapshot_100000         12451093     14382544  78.8 MiB
+bloodmail.bench_search_projection_10000                    481977      1772785   6.6 MiB
+bloodmail.bench_targeted_undo_capture_100000               372577       390379  45.8 MiB
+bloodmail.bench_thread_row_stamp                            41.29        51.68   2.4 MiB
+bloodmail.bench_typed_search_prefix_update_100000         4351302     12915657  51.8 MiB
+bloodmail.bench_typed_search_update_100000               20514526     39377031  46.1 MiB
+bloodmail.bench_virtual_entries_50000                      493413      1092298  24.6 MiB
+bloodmail.bench_virtual_rebuild_50000                     1776339      1844891  27.6 MiB
+bloodmail.bench_virtual_search_100000                    26004550     48602366  45.8 MiB
+bloodmail.bench_virtual_search_50000                     10180001     10597754  24.6 MiB
+bloodmail.bench_virtual_window_scroll_100000               210819       520611  46.4 MiB
+bloodmail.bench_virtual_window_scroll_50000                 88204       101865  24.6 MiB
+bloodmail.bench_visible_projection_1000                    5601.4       5813.4   2.3 MiB
+bloodmail.bench_visible_projection_10000                    60152        73309   6.6 MiB
+bench: 16 benchmarks (-O3)
