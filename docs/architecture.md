@@ -32,7 +32,7 @@ Important UI mechanisms:
 - declarative rows, columns, stacks, scroll regions, fields, buttons, overlays, drag handlers, and keyboard bindings
 - a reusable palette/token layer for Light, Dark, and System-fallback themes
 - Comfortable, Compact, and Roomy density-dependent spacing and typography
-- memoized thread-row regions keyed by state-covering stamps
+- memoized thread-row regions keyed by state-covering stamps, including theme, density, zoom, contrast, width, selection, and content inputs
 - modal overlays with input blocking and explicit Escape behavior
 - compact-width navigation that switches between list and reader instead of squeezing three panes
 - a custom committed-text multiline composer editor because upstream `SharedDocument` does not expose enough document state for send validation and body extraction
@@ -43,7 +43,7 @@ Important UI mechanisms:
 
 - selected account, unified/per-account mode, label, thread, and multiselect set
 - search query, unread filter, sort mode, continuous virtual-list state, and fixture scale
-- thread-list width, sidebar collapse state, theme, and density
+- thread-list width, sidebar collapse state, theme, density, high contrast, and text zoom
 - composer mode, recipient chips, subject/body/caret/selection anchor, application-local clipboard, undo/redo stacks, IME preedit state, attachments, validation, editing-draft identity, and discard confirmation
 - outgoing demo operations and pending-send identity
 - bulk undo snapshots, attachment preview state, notice generation, and sync status
@@ -76,9 +76,9 @@ Thread projection is deliberately fused into a single pass:
 6. flatten grouped date headers and thread rows into virtual entries
 7. realize only the bounded upstream `ui.VList` window around the current scroll offset
 
-This replaced an earlier quadratic nested scan and then replaced the temporary 100-row pagination facade. Logical data can still be processed in pages where necessary, but the user-visible thread list is continuous. Regression tests cover exact duplicate/missing-free coverage at 100/1k/10k/50k scales, bounded realized windows, continuous scroll offsets, stable thread-id scroll anchors across model updates, and keyboard selection scroll-to-index behavior. Benchmarks are documented in [`performance.md`](performance.md).
+This replaced an earlier quadratic nested scan and then replaced the temporary 100-row pagination facade. Logical data can still be processed in pages where necessary, but the user-visible thread list is continuous. Regression tests cover exact duplicate/missing-free coverage at 100/1k/10k/50k scales, bounded realized windows, continuous scroll offsets, stable thread-id scroll anchors across model updates and search filtering, and keyboard selection scroll-to-index behavior. Benchmarks are documented in [`performance.md`](performance.md).
 
-Row height is variable by row kind (date header versus thread row) and row text is UTF-8-safely ellipsized. Arbitrary measured variable-height thread rows are not claimed; thread rows are fixed-height within each density mode.
+Thread rows use bounded content-variable heights: long subjects and snippets may occupy two measured lines, with deliberate UTF-8-safe ellipsis beyond that bound. Heights are not arbitrary unbounded layout measurement; they are deterministic one-or-two-line rows scaled by density and text zoom. Date headers remain separate shorter rows.
 
 ## Composer
 
@@ -91,7 +91,7 @@ The composer uses tokenized recipients:
 
 Drafts are local deterministic mail objects. Manual save and generation-guarded autosave update an existing draft rather than creating duplicates. A dirty close requires an explicit choice.
 
-The custom editor supports committed Unicode text input, multiline Enter newlines, grapheme-aware Left/Right traversal, column-preserving Up/Down movement, Home/End line navigation, Backspace/Delete, anchored Shift-selection, Ctrl/Cmd+A select-all, application-local copy/cut/paste, undo/redo, and native composition/preedit event routing when the host supplies it. It does **not** claim native system clipboard integration because upstream `SharedDocument` does not expose clipboard/document extraction primitives to application code in Blood 0.0.26. Live IME remains unproven in the Linux VNC validation environment and is documented as blocked.
+The custom editor supports committed Unicode text input, multiline Enter newlines, grapheme-aware Left/Right traversal, column-preserving Up/Down movement, Home/End line navigation, Backspace/Delete, anchored Shift-selection, Ctrl/Cmd+Enter demo-send routing, Ctrl/Cmd+A select-all, application-local copy/cut/paste, undo/redo, and native composition/preedit event routing when the host supplies it. It does **not** claim native system clipboard integration because upstream `SharedDocument` does not expose clipboard/document extraction primitives to application code in Blood 0.0.26. Live IME remains unproven in the Linux VNC validation environment and is documented as blocked.
 
 ## Attachments and remote content safety
 
@@ -101,7 +101,7 @@ Attachments are synthetic metadata-only fixtures. Preview content is generated l
 
 Implemented now:
 
-- schema-versioned theme, density, and thread-list width preferences
+- schema-versioned theme, density, high-contrast, text zoom, and thread-list width preferences
 - schema-versioned synthetic draft lifecycle state for crash/restart recovery
 
 State is stored in small local text files. `BLOODMAIL_CONFIG` and `BLOODMAIL_STATE` override paths for deterministic validation; otherwise the user home is used when available. Writes create a backup and verified temporary file. Blood 0.0.26 exposes no filesystem rename operation in `std.sys.Fs`, so this is honest backup recovery rather than atomic rename durability. Corrupted/truncated primary files fall back to backups. Mail indexes, outgoing queue state, and provider cache are not yet durable across process restarts.
@@ -109,7 +109,7 @@ State is stored in small local text files. `BLOODMAIL_CONFIG` and `BLOODMAIL_STA
 
 ## Offline MIME ingestion and fixture transport
 
-`mime_ingest.blood` is a pure-Blood local parser for generated `.eml` fixtures. It enforces bounded input, headers, parts, depth, and rendered body size; decodes UTF-8 encoded words, base64, and quoted-printable; handles multipart alternative/nested parts; normalizes attachment filenames; blocks unsupported previews; and converts HTML deterministically to plain text without links, scripts, forms, images, trackers, or remote fetching. Malformed base64/quoted-printable bodies are import-blocking errors.
+`mime_ingest.blood` is a pure-Blood local parser for generated `.eml` fixtures. It enforces bounded input, headers, parts, depth, and rendered body size; decodes UTF-8 encoded words, base64, and quoted-printable; handles multipart alternative/nested parts with line-aware boundary delimiters; validates canonical base64 padding; measures attachment sizes after transfer decoding; normalizes attachment filenames; blocks unsupported previews; and converts HTML deterministically to plain text without links, scripts, forms, images, trackers, or remote fetching. Malformed base64/quoted-printable bodies are import-blocking errors.
 
 `provider.blood` also contains a fixture-only synchronization transport. It is deterministic and local: cursor pagination, cancellation, offline retry backoff, idempotent duplicate/out-of-order event application, reversible archive/delete tombstones, and a bounded cache. It performs no network I/O and is not a Gmail/IMAP implementation.
 

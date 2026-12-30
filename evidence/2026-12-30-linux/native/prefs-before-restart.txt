@@ -1,0 +1,6 @@
+version=3
+theme=light
+density=compact
+list_width=396
+high_contrast=1
+zoom=130

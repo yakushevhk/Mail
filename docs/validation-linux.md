@@ -6,7 +6,7 @@ Config: `BLOODMAIL_CONFIG=/tmp/bloodmail-matrix.prefs`
 OS/display: Linux X11/VNC, physical display 2560x1920; computer-tool coordinate space 1024x768 (2.5x scale).  
 Primary maximized app viewport/window capture: 2560x1795 physical px. Compact capture: 900x1450 physical px (360x580 logical). Wide compact check: 2000x1450 physical px (800x580 logical).  
 Data: deterministic demo/mock fixture only. No real mailbox, OAuth, secrets, network send, or personal data used.  
-Automated validation at the time of the first matrix was 51/51. Current automated validation is 86/86 with zero lint findings.
+Automated validation at the time of the first matrix was 51/51. Automated validation after the December 30 hardening pass is 105/105 with zero lint findings.
 
 Screenshot filenames below are the raw evidence manifest from the validation workstation. The full 179-file raw capture bundle is not committed to keep the public repository small; representative final native captures are committed under `../assets/`. The original recording path was local to the validation workstation.
 
@@ -226,4 +226,9 @@ The full 53-check matrix was then run again against final application-code revis
 | Windows native runtime | BLOCKED | no Windows machine available |
 | Real Gmail/IMAP/OAuth/send | UNSUPPORTED by design | upstream TLS/cryptography remain unaudited; no network account access is enabled |
 
-The final automated validation for the code revision is `blood check` pass, `blood lint` zero findings, `blood test` 86/86 pass, `blood build` pass, and `blood bench` ten benchmark entry points. Performance raw results and soak methodology are in `docs/performance.md` and `scripts/`.
+The automated validation for the prior final revision was `blood check` pass, `blood lint` zero findings, `blood test` 86/86 pass, `blood build` pass, and `blood bench` ten benchmark entry points. The December 30 hardening pass is reported in the new final section below with 105/105 tests and raw evidence. Performance raw results and soak methodology are in `docs/performance.md` and `scripts/`.
+
+
+## December 30 hardening final validation
+
+A targeted 42-row native matrix at `4f2b863` produced 38 PASS, 1 FAIL, 2 BLOCKED, and 1 UNSUPPORTED. The one FAIL was a real virtual-list anchor bug: search preservation used the first overscan row instead of the actual viewport anchor. It was fixed in `23828d2`; a focused live retest against that working-tree binary SHA256 `5cca39959eaad645084ef9ad9a33785e308ed8c9801b286508e05e5e806a909b` passed 6/6 rows. Final application commit `cdf367b07e6ccf37582caddee20fc259b82c49be` adds line-aware multipart parsing after parser hardening in `59e7d49` and composer Ctrl/Cmd+Enter routing in `ee00e0d`; final binary SHA256 is `0a9ede3367206c267bff32862c84de347238f28913e7008e1ee9a3f549032b3f`. A focused final-binary native smoke passed 8/8 rows, covering exact hash, line-aware MIME boundaries, malformed padding blocking, invalid and valid Ctrl+Enter behavior, plain-Enter newline preservation, and final-binary search anchoring; it is recorded separately rather than claiming a full-matrix rerun at that SHA. Final status: no known native product failures in the targeted matrix, with IME and exact input-to-paint decomposition still BLOCKED by platform/instrumentation limits and exact render-node/allocation counters UNSUPPORTED in Blood 0.0.26. The row-level final report is in [`validation-dec30-linux.md`](validation-dec30-linux.md); raw evidence is committed in `../evidence/2026-12-30-linux/`.

@@ -1,0 +1,6 @@
+Application-level diagnostic search at 4f2b863:
+no application-level matches for public render-node/allocation/latency counters
+Binary exposed strings:
+(empty binary-string result means no obvious runtime diagnostic surface)
+Latency harness note: computer/xdotool inputs and screen captures provide no correlated event/frame timestamps; VNC repaint can lag 1-2 seconds.
+IME note: computer type injected no Cyrillic; xdotool type produced ASCII substitution na; xdotool key Cyrillic_PE did not replace selected text with committed Cyrillic.

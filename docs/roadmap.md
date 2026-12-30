@@ -28,7 +28,7 @@
 - [x] local search over thread metadata and message bodies
 - [x] label/folder abstractions
 - [x] account capability matrix
-- [x] schema-versioned v1→v2 preference/state migration and corrupt-file backup recovery
+- [x] schema-versioned v1/v2→v3 preference/state migration and corrupt-file backup recovery
 - [ ] broader mailbox/cache migration framework
 
 ## Milestone 3 — Gmail development preview
@@ -45,7 +45,7 @@
 - Windows x86_64 validation
 - Linux x86_64 validation
 - packaging and installation documentation
-- accessibility audit
+- accessibility audit (high contrast, density, text zoom, and keyboard navigation exist; platform screen-reader validation remains open)
 
 ## Milestone 5 — standards-based accounts
 

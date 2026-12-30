@@ -1,0 +1,6 @@
+commit: cdf367b07e6ccf37582caddee20fc259b82c49be
+command: grep -RInE 'std\.net|std\.sys\.Process|Tcp|Udp|Socket' -- *.blood
+exit_status: 1
+match_count: 0
+stdout:
+stderr:

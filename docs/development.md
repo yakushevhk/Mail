@@ -64,6 +64,21 @@ blood build
 
 The project intentionally keeps domain logic independent from native UI code so most regressions can be caught without opening a window. Native interaction behavior still requires live-window validation; the current Linux matrix artifacts are summarized in `docs/performance.md`.
 
+Reproducible native evidence helpers:
+
+```sh
+# alternating baseline/current startup, RSS/PSS/thread, and idle-CPU samples
+./scripts/measure_performance.sh /path/to/baseline-bloodmail ./bloodmail 20
+
+# passive fifteen-minute RSS/thread/CPU soak
+./scripts/soak_process.sh ./bloodmail 15
+
+# deterministic light/dark, contrast, density, and zoom window atlas
+./scripts/capture_accessibility_atlas.sh ./bloodmail assets
+```
+
+These scripts use isolated `BLOODMAIL_CONFIG`/`BLOODMAIL_STATE` files and synthetic fixtures. They do not access real accounts or networks.
+
 ## Style expectations
 
 - Prefer small, composable functions over stateful convenience wrappers.

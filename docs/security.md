@@ -25,18 +25,20 @@ Implemented persistent application files are small local state files containing:
 - theme preference
 - density preference
 - thread-list width
+- high-contrast preference
+- text zoom preference
 - synthetic draft recipient/subject/body state when a demo draft is being edited or autosaved
 
 They do not contain credentials, OAuth material, real mailbox content, provider secrets, or diagnostic log dumps. `BLOODMAIL_CONFIG` and `BLOODMAIL_STATE` can redirect these files for deterministic tests.
 
-Persistence uses schema version 2. Versionless v1 preference files migrate; future versions and malformed/truncated state are rejected. The writer creates a backup and verified temporary file. Blood 0.0.26 does not expose a filesystem rename operation through `std.sys.Fs`, so this implementation deliberately does **not** claim atomic rename durability. If the primary file is corrupted or truncated, the loader falls back to the backup. Closing that upstream gap honestly requires a Blood-supported atomic rename or durable transaction API.
+Persistence uses schema version 3. Versionless v1 and schema-v2 preference files migrate with high contrast off and 100% zoom defaults; future versions and malformed/truncated state are rejected. The writer creates a backup and verified temporary file. Blood 0.0.26 does not expose a filesystem rename operation through `std.sys.Fs`, so this implementation deliberately does **not** claim atomic rename durability. If the primary file is corrupted or truncated, the loader falls back to the backup. Closing that upstream gap honestly requires a Blood-supported atomic rename or durable transaction API.
 
 Outgoing operations remain in-memory deterministic demo state and do not survive process restart.
 
 
 ## Offline MIME fixture boundary
 
-The offline `.eml` importer is pure Blood and local-only. It enforces bounded input size, header count/size, part count, nesting depth, and rendered body size. It supports UTF-8 encoded words, base64, quoted-printable, multipart alternative, nested multipart containers, and attachment metadata extraction.
+The offline `.eml` importer is pure Blood and local-only. It enforces bounded input size, header count/size, part count, nesting depth, and rendered body size. It supports UTF-8 encoded words, base64, quoted-printable, multipart alternative, nested multipart containers, and attachment metadata extraction. Binary attachment sizes are measured after transfer decoding; malformed base64/quoted-printable attachment payloads block import with accurate errors.
 
 HTML is never rendered as HTML in the demo. It is deterministically converted to plain text by removing markup. Scripts, forms, style content, links, remote images, trackers, and event handlers therefore have no execution or network-fetch path. Unsupported attachment preview types are blocked with warnings. Attachment filenames are normalized to remove path traversal, separators, empty/control names, and excessive length. No attachment bytes are exported implicitly.
 

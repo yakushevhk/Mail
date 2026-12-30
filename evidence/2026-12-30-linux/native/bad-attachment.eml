@@ -1,0 +1,10 @@
+Subject: bad attachment
+Content-Type: multipart/mixed; boundary=x
+
+--x
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="bad.pdf"
+Content-Transfer-Encoding: base64
+
+not!!!base64
+--x--

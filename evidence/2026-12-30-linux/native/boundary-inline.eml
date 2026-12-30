@@ -1,0 +1,17 @@
+From: Boundary Regression <boundary@example.test>
+To: demo@example.test
+Subject: Boundary text regression
+Date: Tue, 30 Dec 2025 09:45:00 +0000
+Content-Type: multipart/mixed; boundary=native-boundary
+
+--native-boundary
+Content-Type: text/plain
+
+before --native-boundary inside ordinary text
+after
+--native-boundary
+Content-Type: text/plain
+Content-Disposition: attachment; filename=notes.txt
+
+attachment body
+--native-boundary--

@@ -1,0 +1,17 @@
+From: MIME Hardening <mime@example.test>
+To: demo@example.test
+Subject: Noncanonical padding regression
+Date: Tue, 30 Dec 2025 09:30:00 +0000
+Content-Type: multipart/mixed; boundary=badpad-native
+
+--badpad-native
+Content-Type: text/plain
+
+hello
+--badpad-native
+Content-Type: application/pdf
+Content-Disposition: attachment; filename=bad.pdf
+Content-Transfer-Encoding: base64
+
+AAA==
+--badpad-native--

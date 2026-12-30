@@ -1,0 +1,13 @@
+final automated gate before docs-only publication commit
+source_commit_at_gate=cdf367b07e6ccf37582caddee20fc259b82c49be
+blood check:
+ok: check
+blood lint:
+ok: 0 lint findings
+blood test:
+note: test verdict cache disabled for .: native link inputs could not be proved
+ok listed=0 picked=105 executed=105 passed=105 failed=0 skipped=0 refused=0
+blood build:
+ok: built bloodmail.main -> bloodmail
+binary:
+0a9ede3367206c267bff32862c84de347238f28913e7008e1ee9a3f549032b3f  bloodmail

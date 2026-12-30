@@ -1,6 +1,6 @@
-# Performance and validation
+# Performance and validation evidence
 
-This page records measured evidence for the current deterministic native demo. It intentionally separates local model performance, native-process behavior, remote-display latency, and validation coverage. Numbers are not extrapolated beyond the machine and configuration described here.
+This page records measured evidence for the deterministic native demo. It separates local model performance, native-process behavior, remote-display latency, and validation coverage. Numbers are not extrapolated beyond the machine and configuration described here.
 
 ## Environment
 
@@ -11,84 +11,64 @@ This page records measured evidence for the current deterministic native demo. I
 | Blood | 0.0.26 |
 | Build optimization | Blood `-O3` benchmark path; normal native build for process measurements |
 | Data | deterministic synthetic fixtures only |
-| Baseline commit | `d4ad08d3ee09775fe67c4a8d7b578fdd72a6e82e` |
-| Redesigned validation commit | `21d1ca71f95c9996dccd6e27c70edc0477bf82e7` plus the compact notice-width correction |
+| Baseline commit | `a6a283bea48be6b8a947b79ef54ae2bbae406e92` |
+| Baseline binary SHA256 | `fe24fad224f2bd3c51a7b63594d5d6767cf255984f048222d618d90dae882835` |
+| Current application-code commit | `cdf367b07e6ccf37582caddee20fc259b82c49be` on `devin/20261229-virtualization-offline-core` |
+| Current binary SHA256 | `0a9ede3367206c267bff32862c84de347238f28913e7008e1ee9a3f549032b3f` |
 
-macOS and Windows runtime validation were blocked because no real macOS or Windows machine was available. Cross-compilation was not treated as execution evidence.
+macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
-## Automated validation
+## Automated gate
 
 Current local validation:
 
 ```text
 blood check  — pass
-blood test   — 86/86 pass
 blood lint   — 0 findings
-blood bench  — 10 benchmark entry points
+blood test   — 105/105 pass
+blood bench  — 10 benchmark entry points pass
 blood build  — pass
 ```
 
-Native Linux validation:
-
-- first matrix: 128 actual interaction checks — 116 clean passes, 6 passes with notes, 5 failures, 1 blocked
-- focused post-fix regression: recipient chips, modal centering, modal Escape, account-scoped counts, editor Home/End, draft recovery, compact flow, themes, search, and pagination passed
-- the remaining full-width-notice defect was corrected after that pass; the corrected compact form was rechecked in a live smoke capture (`assets/linux-notice-toast.png`)
-
-Cyrillic/Unicode committed-text input remains **not proven** in the live native window because both injection methods available in the VNC environment failed before reliably reaching the app. Unicode editing logic is covered by deterministic tests, but that is not a substitute for live IME validation.
+Raw outputs are committed in [`../evidence/2026-12-30-linux/`](../evidence/2026-12-30-linux/). GitHub reported zero configured CI checks for PR #1 at measurement time; local gates above are the actual available validation.
 
 ## Model/projection benchmarks
 
 Command:
 
 ```sh
-BLOOD_CC=/usr/bin/clang-19 blood bench --samples 7
+BLOOD_CC=/usr/bin/clang-19 blood bench --samples 20
 ```
 
 Median results on the validation VM:
 
 | Benchmark | Median | p95 | Peak RSS |
 |---|---:|---:|---:|
-| Build 1k fixture | 115.429 µs | 119.175 µs | 2.2 MiB |
-| Build 10k fixture | 1.277 ms | 1.435 ms | 6.5 MiB |
-| Visible projection, 1k | 72.023 µs | 120.076 µs | 3.2 MiB |
-| Visible projection, 10k | 933.492 µs | 946.656 µs | 14.6 MiB |
-| Search projection, 10k | 2.450 ms | 2.602 ms | 16.8 MiB |
-| Virtual search projection, 50k | 13.736 ms | 14.152 ms | 69.6 MiB |
-| Thread-row memo stamp | 38.35 ns | 40.82 ns | 3.1 MiB |
-| Virtual entry flattening, 50k | 418.445 µs | 434.454 µs | 73.4 MiB |
-| Virtual rebuild, 50k | 6.070 ms | 6.162 ms | 76.5 MiB |
-| 100 model-level virtual scroll steps, 50k | 97.134 µs | 101.597 µs | 69.6 MiB |
+| Build 1k fixture | 173.993 µs | 292.380 µs | 2.2 MiB |
+| Build 10k fixture | 1.690 ms | 4.076 ms | 6.5 MiB |
+| Visible projection, 1k | 80.091 µs | 138.229 µs | 3.1 MiB |
+| Visible projection, 10k | 1.480 ms | 3.258 ms | 14.8 MiB |
+| Search projection, 10k | 3.120 ms | 8.876 ms | 16.8 MiB |
+| Virtual search projection, 50k | 17.351 ms | 34.125 ms | 70.6 MiB |
+| Thread-row memo stamp | 49.27 ns | 195.8 ns | 3.1 MiB |
+| Virtual entry flattening, 50k | 509.379 µs | 1.479 ms | 71.0 MiB |
+| Virtual rebuild, 50k | 7.935 ms | 8.976 ms | 78.1 MiB |
+| 100 model-level virtual scroll steps, 50k | 127.650 µs | 250.624 µs | 70.6 MiB |
 
-Before the projection optimization, the same 10k paths measured approximately 133.5 ms unsearched and 130.0 ms searched in a 5-sample run. The redesign therefore reduced those local projection paths by roughly two orders of magnitude on this machine. These are model/projection measurements, not full render-time measurements.
+These are model/projection measurements, not full render-time measurements. Some p95 values include visible shared-VM scheduling outliers; the raw output is committed rather than smoothing or cherry-picking runs. The memo stamp now includes zoom and high-contrast inputs so display-mode changes correctly invalidate cached rows. The offline MIME sanitizer removes complete script/style/form containers before plain-text fallback rendering.
 
-## Native process measurements
+## Paired native-process measurements
 
-Window-visible timing is a proxy measured by launching the process and polling `xdotool` until a new BloodMail window appeared. It is not a precise first-presented-frame metric. The current comparison uses the exact requested baseline `a6a283bea48be6b8a947b79ef54ae2bbae406e92` and the virtualization/editing/MIME branch build, five alternating runs each, same 1k deterministic fixture, host, display, and measurement script (`scripts/measure_performance.sh`).
-
-Raw results:
-
-```text
-run,binary,first_window_ms,rss_kb,pss_kb,threads,idle_cpu_percent
-1,baseline,25,160196,104401,36,0.000
-1,current,28,162940,107135,36,0.333
-2,baseline,32,160380,104521,36,0.333
-2,current,31,162992,107191,36,0.000
-3,baseline,28,160448,104610,36,0.000
-3,current,29,163096,107133,36,0.000
-4,baseline,33,159972,104386,36,0.333
-4,current,33,162960,106935,36,0.333
-5,baseline,28,159808,104335,36,0.333
-5,current,27,162880,107074,36,0.333
-```
+Window-visible timing is a proxy measured by launching the process and polling `xdotool` until a new BloodMail window appeared. It is not a precise first-presented-frame metric. The comparison uses the exact requested baseline `a6a283bea48be6b8a947b79ef54ae2bbae406e92` and the current branch build, **20 alternating paired runs each**, same 1k deterministic fixture, host, display, and measurement script (`scripts/measure_performance.sh`). Raw CSV: [`../evidence/2026-12-30-linux/paired-process-n20.csv`](../evidence/2026-12-30-linux/paired-process-n20.csv).
 
 Medians:
 
-| Build | Window-visible median | RSS median | PSS median | Threads | Idle CPU median |
-|---|---:|---:|---:|---:|---:|
-| Baseline `a6a283b` | 28 ms | 160196 KiB | 104401 KiB | 36 | 0.333% |
-| Current branch | 29 ms | 162960 KiB | 107074 KiB | 36 | 0.333% |
+| Build | Window-visible median | Window-visible mean | RSS median | PSS median | Threads | Idle CPU median |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline `a6a283b` | 35.5 ms | 38.40 ms | 159936 KiB | 103867.5 KiB | 36 | 0.667% |
+| Current branch | 43.5 ms | 44.05 ms | 162992 KiB | 106487.5 KiB | 36 | 0.667% |
 
-The current branch carries about 2.7 MiB additional RSS and 2.6 MiB additional PSS at the 1k process workload. Median first-window proxy regressed by about 1 ms, within the spread of alternating warm runs. CPU sampling is coarse because the process often used less than one kernel clock tick during the three-second idle interval.
+The current branch carries about 2.98 MiB additional median RSS and 2.56 MiB additional median PSS at the 1k process workload. Paired per-run window-proxy deltas (current minus baseline) have median `+8 ms`, mean `+5.65 ms`, range `-30..+37 ms`, with 14 positive and 6 negative pairs. Because the direction is inconsistent across pairs, the proxy is compositor-independent, and the polling loop has roughly 10 ms quantization, this is evidence of a small possible startup-cost tradeoff rather than a precise regression claim; it is not hidden. CPU sampling is coarse because the process often used less than one kernel clock tick during the three-second idle interval.
 
 ## Input-to-paint latency
 
@@ -100,53 +80,23 @@ The VNC environment shows visible input/repaint lag, commonly around 1–2 secon
 4. GPU/present completion
 5. VNC remote display transport
 
-No precise click-to-paint p50/p95 is claimed. A reproducible measurement requires either upstream frame-present instrumentation or a platform-level tracing hook. Automated model/reducer work is fast enough that it is unlikely to explain multi-second lag, but that remains an inference, not a measured decomposition.
+No precise click-to-paint p50/p95 is claimed. A reproducible measurement requires either upstream frame-present instrumentation or a platform-level tracing hook. Automated model/reducer work is fast enough that it is unlikely to explain multi-second lag, but that remains an inference, not a measured decomposition. Therefore exact interaction-latency comparison remains **BLOCKED**, while startup/window-visible latency is reported above.
 
-## Scrolling and large fixtures
+## Continuous scrolling and large fixtures
 
-The thread list now uses upstream `ui.VList` continuous virtual scrolling rather than the previous 100-row pagination facade. `50k` regression tests assert that every visible thread appears exactly once in flattened entries, while the realized window remains below 90 rows. Keyboard selection can scroll a selected row into view. Model updates preserve a stable thread-id scroll anchor when that conversation remains in the projection; search/filter rebuilds keep a continuous result list rather than result pages.
+The thread list uses upstream `ui.VList` continuous virtual scrolling rather than the previous 100-row pagination facade. Regression tests assert exact duplicate/missing coverage at 100/1k/10k/50k fixture scales, a bounded realized window below 90 rows at 50k, continuous scroll offsets, keyboard scroll-to-index behavior, stable thread-id anchors across model updates, and stable anchor preservation across search filtering when the anchor remains in the filtered projection.
 
-Native wheel smoke at 1k changed the visible rows without duplicate or missing rows in the tested region. Rendered row count is bounded by the upstream virtual-list window; automated evidence counts logical realized rows, not GPU draw nodes. Exact render-node and allocation counts inside the native frame encoder are **BLOCKED** because Blood 0.0.26 does not expose a public frame-node/allocation counter to application code. Model-level virtual scroll work is measured above; paint/present latency is not implied.
+Rows now use bounded content-variable heights: long subjects and snippets may occupy two measured lines, with deliberate UTF-8-safe ellipsis beyond that bound. Density and text zoom scale row padding, typography, date headers, and row heights together. High-contrast and zoom state are included in memo stamps.
 
-Row heights are variable by row kind (date header versus thread row) and content is UTF-8-safely ellipsized. Thread rows themselves remain fixed-height within each density mode; arbitrary measured variable-height message rows are not claimed.
+## Fifteen-minute soak
 
-## Soak test
-
-A passive 10.5-minute sampling pass of the final native application-code build used the 1k deterministic fixture and `scripts/soak_process.sh`. RSS stayed exactly `163084 KiB` and thread count stayed exactly `36` after window initialization. From the 60-second warm sample through the final sample, cumulative process CPU increased by `1.93 s` over `570 s`, approximately `0.34%` of one CPU. No memory or thread growth was observed.
-
-Raw samples:
-
-```text
-sample,elapsed_seconds,rss_kb,threads,cpu_ticks
-0,0,7788,1,0
-1,30,163084,36,126
-2,60,163084,36,136
-3,90,163084,36,145
-4,120,163084,36,156
-5,150,163084,36,164
-6,180,163084,36,174
-7,210,163084,36,181
-8,240,163084,36,189
-9,270,163084,36,197
-10,300,163084,36,208
-11,330,163084,36,216
-12,360,163084,36,225
-13,390,163084,36,233
-14,420,163084,36,243
-15,450,163084,36,255
-16,480,163084,36,271
-17,510,163084,36,288
-18,540,163084,36,297
-19,570,163084,36,309
-20,600,163084,36,319
-21,630,163084,36,329
-```
+The final passive soak used `scripts/soak_process.sh ./bloodmail 15` with the 1k deterministic fixture and the final binary SHA256 `0a9ede3367206c267bff32862c84de347238f28913e7008e1ee9a3f549032b3f`. The sampler duration bug that previously made “10 minutes” run 10.5 minutes has been corrected; the final run sampled through exactly 900 seconds. The first sample (`7676 KiB`, one thread) is process startup before window initialization; from the 30-second sample through 900 seconds, RSS stayed exactly `162736 KiB` and thread count stayed exactly `36`. From the 60-second warm sample through 900 seconds, cumulative process CPU increased by `4.14 s` over `840 s`, approximately `0.493%` of one CPU. No post-warm memory or thread growth was observed. Raw samples: [`../evidence/2026-12-30-linux/soak-15min.csv`](../evidence/2026-12-30-linux/soak-15min.csv).
 
 ## Known performance limitations
 
 - no precise first-presented-frame instrumentation
-- no input-to-paint decomposition
-- no continuous virtual list
+- no input-to-paint decomposition or exact interaction-latency p50/p95
+- no exact public render-node/allocation counters exposed by Blood 0.0.26 to application code
 - no real macOS or Windows runtime numbers
 - no real provider/network numbers
 - VNC/software-display latency is not evidence of native hardware performance
@@ -160,7 +110,7 @@ BLOOD_CC=/usr/bin/clang-19 blood lint
 BLOOD_CC=/usr/bin/clang-19 blood test
 
 # model/projection benchmarks
-BLOOD_CC=/usr/bin/clang-19 blood bench --samples 7
+BLOOD_CC=/usr/bin/clang-19 blood bench --samples 20
 
 # native demo
 BLOOD_CC=/usr/bin/clang-19 blood build -o bloodmail
@@ -168,10 +118,13 @@ BLOOD_CC=/usr/bin/clang-19 blood build -o bloodmail
 
 # alternating baseline/current process measurements, after building the
 # baseline in a separate worktree (arguments: baseline binary, current binary, runs)
-./scripts/measure_performance.sh /tmp/mail-base-a6/bloodmail ./bloodmail 5
+./scripts/measure_performance.sh /tmp/mail-base-a6/bloodmail ./bloodmail 20
 
-# ten-minute passive RSS/thread/CPU soak
-./scripts/soak_process.sh ./bloodmail 10
+# fifteen-minute passive RSS/thread/CPU soak
+./scripts/soak_process.sh ./bloodmail 15
+
+# deterministic accessibility/theme screenshot atlas
+./scripts/capture_accessibility_atlas.sh ./bloodmail assets
 ```
 
-Fixture size, sync state, theme, and density can be changed from Settings inside the deterministic demo.
+Fixture size, sync state, theme, high contrast, text zoom, and density can be changed from Settings inside the deterministic demo.
