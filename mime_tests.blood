@@ -169,3 +169,13 @@ test "text attachment preview respects utf8 boundaries" {
     assert message.attachments.len() == 1u64
     assert !message.attachments[0].content_preview.is_empty()
 }
+
+test "noncanonical base64 padding blocks eml import accurately" {
+    let plain = "Content-Type: text/plain\nContent-Transfer-Encoding: base64\n\nAA="
+    let parsed_plain = parse_eml_fixture(plain)
+    assert parsed_plain.error == "Malformed base64 plain-text body"
+
+    let mixed = "Content-Type: multipart/mixed; boundary=badpad\n\n--badpad\nContent-Type: text/plain\n\nhello\n--badpad\nContent-Type: application/pdf\nContent-Disposition: attachment; filename=bad.pdf\nContent-Transfer-Encoding: base64\n\nAAA==\n--badpad--"
+    let parsed_mixed = parse_eml_fixture(mixed)
+    assert parsed_mixed.error == "Malformed base64 attachment bad.pdf"
+}
