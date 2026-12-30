@@ -14,9 +14,9 @@ This page records measured evidence for the deterministic native demo. It separa
 | Data | deterministic synthetic fixtures only |
 | Baseline commit | `a6a283bea48be6b8a947b79ef54ae2bbae406e92` |
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
-| Current application-code commit | `7d2efe64c2ad63b9b29e88157c55a7cfc76c6a40` |
-| Current release SHA256 | `7c78473935c9256f4b3a15094cb536cf92dce978cf71e5c3c68b746b15b6bbec` |
-| Interactive validation binary SHA256 | `7c78473935c9256f4b3a15094cb536cf92dce978cf71e5c3c68b746b15b6bbec` |
+| Current application-code commit | `20d4ee84591b11a00eea3deed517f5f213d4ef61` |
+| Current release SHA256 | `646eaccb59cf23a6fb44411064e9ce7badb226ca5f43d08e5c015de564cfa454` |
+| Interactive validation binary SHA256 | `646eaccb59cf23a6fb44411064e9ce7badb226ca5f43d08e5c015de564cfa454` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -27,7 +27,7 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 129/129 pass
+blood test   — 136/136 pass
 blood bench  — 16 benchmark entry points pass
 blood build  — pass
 ```
@@ -55,6 +55,51 @@ The cold-runner CI medians below are from exact final application commit `7d2efe
 
 These are model/projection measurements, not full render-time measurements. The 100k scroll benchmark is a model-level virtual-window operation; native wheel/keyboard scrolling at 1k/50k/100k was also verified in the live-window matrix.
 
+
+## December 30 product-polish process evidence
+
+This subsection is the current final application evidence at `20d4ee84591b11a00eea3deed517f5f213d4ef61`; older subsections remain as historical proofs for the individual optimizations.
+
+Local `blood bench --samples 20` exact-final output is committed as [`../evidence/2026-12-30-product/perf/bench-final.txt`](../evidence/2026-12-30-product/perf/bench-final.txt). The two requested typed-update workloads remain below the 35 ms p95 requirement on both the local host and exact hosted CI:
+
+| 100k typed update | Local median | Local p95 | Hosted CI median | Hosted CI p95 |
+|---|---:|---:|---:|---:|
+| exact query `Scaled conversation 99999` | 24.409 ms | 25.212 ms | 25.464 ms | 25.764 ms |
+| broad prefix `Scaled` | 14.355 ms | 17.909 ms | 14.816 ms | 15.472 ms |
+
+Exact application CI: [run 52775923783](https://github.com/yakushevhk/Mail/actions/runs/52775923783). CI also ran check, lint, 136/136 tests, all 16 benchmark entry points, and release build successfully on the free Ubuntu runner.
+
+### Lazy large-message materialization
+
+The largest controllable application-side RSS cost was duplicate eager storage of full 50k/100k message records beside the resident thread projection. The interactive shell now keeps the full thread index resident but materializes complete scaled message records only for selected/opened or locally modified conversations. Targeted undo capture materializes only affected rows before recording prior state. Search preserves metadata/body/attachment semantics through deterministic generated-message matching rather than eagerly constructing the whole corpus.
+
+Process-map evidence is committed in [`../evidence/2026-12-30-product/perf/memory-map-analysis.txt`](../evidence/2026-12-30-product/perf/memory-map-analysis.txt). In this Linux VNC/software-rendering environment each process carries a large fixed renderer/platform floor: approximately 56.7 MiB LLVM file-backed mappings, 12.7 MiB Vulkan file-backed mappings, and 37 MiB other file-backed libraries/fonts. The heap scales with the resident synthetic thread corpus. Public Blood 0.0.26 diagnostics do not expose exact render-node/allocation counters, so no finer ownership claim is made.
+
+### Paired final process measurement
+
+The paired comparison uses exact previous application binary `7d2efe6` versus exact final `20d4ee8`, 20 alternating runs each, same 1k deterministic fixture, host, display, and script. Because passive soak windows can coexist with measurement runs, `scripts/measure_performance.sh` now waits for a newly created BloodMail window id rather than any existing BloodMail window. The workloads were alternating under the same concurrent conditions, so the comparison remains paired rather than one-sided. Raw CSV/analysis: [`../evidence/2026-12-30-product/perf/paired-final-n20.csv`](../evidence/2026-12-30-product/perf/paired-final-n20.csv), [`../evidence/2026-12-30-product/perf/paired-final-n20-analysis.txt`](../evidence/2026-12-30-product/perf/paired-final-n20-analysis.txt).
+
+| Build | Window-visible median | Window-visible mean | RSS median | PSS median | Threads | Idle CPU median |
+|---|---:|---:|---:|---:|---:|---:|
+| Previous `7d2efe6` | 27.5 ms | 30.40 ms | 163162 KiB | 82013 KiB | 36 | 0.333% |
+| Final `20d4ee8` | 27.0 ms | 29.05 ms | 162840 KiB | 80370.5 KiB | 36 | 0.333% |
+
+Paired startup-proxy deltas (final minus previous) have median `-0.5 ms`, mean `-1.35 ms`, range `-15..+13 ms`, with 6 positive and 10 negative pairs. There is no startup regression in this measurement, though the roughly 10 ms polling quantum still prevents a precise first-presented-frame claim. Final 1k RSS is about 322 KiB lower and PSS about 1.6 MiB lower in median; idle CPU and thread count are unchanged.
+
+### Exact concurrent 50k/100k thirty-minute soaks
+
+### Exact concurrent 30-minute fixture-scale soaks
+
+Two independent instances of the exact `20d4ee8` binary ran concurrently for 1801 seconds each with isolated config/state files. The 50k and 100k processes were passive after deterministic fixture startup and are not throughput claims.
+
+| Fixture | Samples | Duration | RSS after warm-up | Threads | Post-60s idle CPU |
+|---|---:|---:|---|---:|---|
+| 50k | 61 | 1801 s | exactly 215592 KiB start/end/min/max | exactly 36 | mean 0.234%, median 0.233%, range 0.167–0.433% |
+| 100k | 61 | 1801 s | exactly 260928 KiB start/end/min/max | exactly 36 | mean 0.236%, median 0.233%, range 0.167–0.433% |
+
+Both analyses report zero RSS and zero thread-count growth. Raw CSVs, analyses, and app stdout/stderr are committed in [`../evidence/2026-12-30-product/perf/`](../evidence/2026-12-30-product/perf/). The stderr logs repeat the harness `XDG_RUNTIME_DIR not set` environment warning; they do not show an application panic or crash.
+
+
 ## Typed-search update optimization proof
 
 The responsive milestone initially called the full visible projection twice for every typed-search update: once to repair selection and once to rebuild the visible virtual list. A benchmark-only reproduction at 100k rows measured:
@@ -81,7 +126,7 @@ The local targeted-capture p95 is noisy because benchmark process memory/page-ca
 
 The native 100k addendum also sampled the real app process around a visible-row star/undo action: 349076 KiB before, 349132 KiB while Undo was visible, 349092 KiB after Undo, and 349088 KiB after expiry. The transient +56 KiB is allocator-noise scale and does not show full-corpus snapshot growth. Raw evidence: [`../evidence/2026-12-30-polish/native/undo-addendum/`](../evidence/2026-12-30-polish/native/undo-addendum/) and [`../evidence/2026-12-30-polish/bench-undo-targeted-proof.txt`](../evidence/2026-12-30-polish/bench-undo-targeted-proof.txt).
 
-## Paired native-process measurements
+## Historical paired native-process measurements through `7d2efe6`
 
 Window-visible timing is a proxy measured by launching the process and polling `xdotool` until a new BloodMail window appeared. It is not a precise first-presented-frame metric. The comparison uses exact baseline `a6a283bea48be6b8a947b79ef54ae2bbae406e92` and the current branch release, **20 alternating paired runs each**, same 1k deterministic fixture, host, display, and measurement script. Collection is reproducible with `scripts/measure_performance.sh`; summary statistics are reproducible with `scripts/analyze_paired_performance.py`. Raw CSV: [`../evidence/2026-12-30-responsive/perf/paired-final-n20.csv`](../evidence/2026-12-30-responsive/perf/paired-final-n20.csv).
 
@@ -94,7 +139,7 @@ Paired per-run startup deltas (current minus baseline) have median `-0.5 ms`, me
 
 The current branch carries about 2.82 MiB additional median RSS and 2.55 MiB additional median PSS at the 1k process workload. The extra memory is reported rather than hidden; this measurement does not decompose it precisely into renderer, heap, font, or fixture allocations. An exploratory `--opt z --lto full` binary saved only about 0.54 MiB median RSS in five paired samples and was not kept because there was no evidence that size-optimized code preserved the 50k/100k interaction envelope; the proven `-O3` build remains the release configuration. Raw note: [`../evidence/2026-12-30-polish/perf/OPTZ_DECISION.txt`](../evidence/2026-12-30-polish/perf/OPTZ_DECISION.txt).
 
-## Thirty-minute soak
+## Historical thirty-minute 1k soak through `7d2efe6`
 
 Collection is reproducible with `scripts/soak_process.sh`; summary statistics are reproducible with `scripts/analyze_soak.py`.
 

@@ -1,0 +1,2 @@
+-rw-r--r-- 1 ubuntu ubuntu 261 Dec 30 14:12 /tmp/bloodmail-product-evidence/native/exported-empty-states.sketch
+534f4aef2051eabc12b95e43c052a791f5f686a1a6edd608320d23875f1a8773  /tmp/bloodmail-product-evidence/native/exported-empty-states.sketch

@@ -74,14 +74,14 @@ Reproducible native evidence helpers:
 # alternating baseline/current startup, RSS/PSS/thread, and idle-CPU samples
 ./scripts/measure_performance.sh /path/to/baseline-bloodmail ./bloodmail 20
 
-# passive fifteen-minute RSS/thread/CPU soak
-./scripts/soak_process.sh ./bloodmail 15
+# passive RSS/thread/CPU soak; use 30 for the release-evidence interval
+./scripts/soak_process.sh ./bloodmail 30
 
 # deterministic light/dark, contrast, density, and zoom window atlas
 ./scripts/capture_accessibility_atlas.sh ./bloodmail assets
 ```
 
-These scripts use isolated `BLOODMAIL_CONFIG`/`BLOODMAIL_STATE` files and synthetic fixtures. They do not access real accounts or networks.
+These scripts use isolated `BLOODMAIL_CONFIG`/`BLOODMAIL_STATE` files and synthetic fixtures. `BLOODMAIL_SOAK_FIXTURE`, `BLOODMAIL_SOAK_CONFIG`, and `BLOODMAIL_SOAK_STATE` can isolate concurrent fixture-scale soak runs. The performance script waits for a newly created BloodMail window id, so pre-existing passive soak windows do not create false zero millisecond startup measurements. They do not access real accounts or networks.
 
 ## Style expectations
 

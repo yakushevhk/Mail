@@ -80,6 +80,20 @@ This replaced an earlier quadratic nested scan and then replaced the temporary 1
 
 Thread rows use bounded content-variable heights: long subjects and snippets may occupy two measured lines, with deliberate UTF-8-safe ellipsis beyond that bound. Heights are not arbitrary unbounded layout measurement; they are deterministic one-or-two-line rows scaled by density and text zoom. Date headers remain separate shorter rows.
 
+## Scaled fixture memory model
+
+Large deterministic fixtures intentionally separate the resident thread projection from full message bodies. The thread list needs every `ThreadSummary` for truthful filtering, sorting, grouping, search, mailbox counts, and continuous virtualization. It does **not** need a duplicate eager `Message` record for every row.
+
+At 50k/100k scale the shell therefore:
+
+1. keeps the deterministic thread index resident
+2. generates a complete scaled `Message` only when that conversation is opened or locally mutated
+3. materializes only affected conversations before targeted undo capture
+4. resolves generated attachment metadata directly from safe deterministic attachment identifiers
+5. preserves body/attachment search semantics through direct generated-message matching instead of constructing unrelated message fields for every scanned row
+
+This is a demo-corpus design, not a claim about production mail storage. A real provider cache will need transactional indexed storage, but the same principle applies: list projections should remain compact and bodies/attachments should be loaded intentionally.
+
 ## Composer
 
 The composer uses tokenized recipients:
@@ -95,7 +109,7 @@ The custom editor supports committed Unicode text input, multiline Enter newline
 
 ## Attachments and remote content safety
 
-Attachments are synthetic metadata-only fixtures. Preview content is generated locally. Download requires two explicit user confirmations and still writes nothing. Remote images, external URLs, and real files are not fetched.
+Attachments are synthetic or imported-fixture objects. Preview content is generated/decoded locally. Export requires explicit two-step user confirmation and writes only to a deterministic local validation destination through the verified atomic file path; imported MIME attachment bytes are preserved exactly, while generated demo attachments use clearly labeled deterministic stand-in bytes. Remote images, external URLs, and real files are not fetched.
 
 ## Persistence
 
@@ -111,7 +125,7 @@ State is stored in small local text files. `BLOODMAIL_CONFIG` and `BLOODMAIL_STA
 
 `mime_ingest.blood` is a pure-Blood local parser for generated `.eml` fixtures. It enforces bounded input, headers, parts, depth, and rendered body size; decodes UTF-8 encoded words, base64, and quoted-printable; handles multipart alternative/nested parts with line-aware boundary delimiters; validates canonical base64 padding; measures attachment sizes after transfer decoding; normalizes attachment filenames; blocks unsupported previews; and converts HTML deterministically to plain text without links, scripts, forms, images, trackers, or remote fetching. Malformed base64/quoted-printable bodies are import-blocking errors.
 
-`provider.blood` also contains fixture-only IMAP/SMTP-style synchronization transports. They are deterministic and local: cursor pagination, cancellation, offline retry backoff, reconnect without cursor loss, idempotent duplicate/out-of-order event application, SMTP completion-ledger replay protection, reversible archive/delete tombstones, and a bounded cache. They perform no network I/O and are not Gmail/IMAP implementations.
+`provider.blood` also contains fixture-only IMAP/SMTP-style synchronization transports. They are deterministic and local: cursor pagination, UIDVALIDITY/checkpoint validation, exact page-boundary coverage, message-id duplicate suppression, explicit sync-conflict classification, cancellation, offline retry backoff, reconnect without cursor loss, idempotent duplicate/out-of-order event application, SMTP completion-ledger replay protection, reversible archive/delete tombstones, and a bounded cache. They perform no network I/O and are not Gmail/IMAP implementations.
 
 ## Provider boundary
 

@@ -1,0 +1,7 @@
+204964 bash scripts/soak_process.sh /tmp/bloodmail-product-79aa7dd 30
+204965 bash scripts/soak_process.sh /tmp/bloodmail-product-79aa7dd 30
+204973 /tmp/bloodmail-product-79aa7dd
+204975 /tmp/bloodmail-product-79aa7dd
+205106 /tmp/bloodmail-product-79aa7dd
+205708 /tmp/bloodmail-product-79aa7dd
+206245 bash -c cp /home/ubuntu/screenshots/ss_1d0e6fee.png /tmp/bloodmail-product-evidence/native/empty-retest-shots/004-pagedown-50k-fullscreen.png; convert /home/ubuntu/screenshots/ss_1d0e6fee.png -crop 1280x800+640+161 +repage /tmp/bloodmail-product-evidence/native/empty-retest-shots/004-pagedown-50k.png; sha256sum /tmp/bloodmail-product-79aa7dd > /tmp/bloodmail-product-evidence/native/empty-retest-hash-end.txt; pgrep -af '/tmp/bloodmail-product-79aa7dd' > /tmp/bloodmail-product-evidence/native/empty-retest-process-end.txt; cat /tmp/bloodmail-product-evidence/native/empty-retest-hash-end.txt

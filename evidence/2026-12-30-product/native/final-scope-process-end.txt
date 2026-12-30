@@ -1,0 +1,6 @@
+206894 bash scripts/soak_process.sh /tmp/bloodmail-product-696d287 30
+206895 bash scripts/soak_process.sh /tmp/bloodmail-product-696d287 30
+206902 /tmp/bloodmail-product-696d287
+206905 /tmp/bloodmail-product-696d287
+207504 /tmp/bloodmail-product-696d287
+207944 bash -c python3 - <<'PY' import subprocess out='/tmp/bloodmail-product-evidence/native/final-scope-shots' items={'001-empty-fixture-zero-state':'ss_eb188542','002-unified-card-normal-mail':'ss_03d4ef0e','003-pagedown-normal-unified':'ss_2e99a202'} for name,base in items.items():  src=f'/home/ubuntu/screenshots/{base}.png'  subprocess.run(['cp',src,f'{out}/{name}-fullscreen.png'],check=True)  subprocess.run(['convert',src,'-crop','1280x800+640+161','+repage',f'{out}/{name}.png'],check=True) print('done') PY sha256sum /tmp/bloodmail-product-696d287 > /tmp/bloodmail-product-evidence/native/final-scope-hash-end.txt; pgrep -af '/tmp/bloodmail-product-696d287' > /tmp/bloodmail-product-evidence/native/final-scope-process-end.txt; cat /tmp/bloodmail-product-evidence/native/final-scope-hash-end.txt

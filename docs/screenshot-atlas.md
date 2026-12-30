@@ -45,7 +45,21 @@ These captures use exact X11 client geometry at 1280, 768, and 320 pt widths. Th
 |---|---|---|
 | ![320 reader](../evidence/2026-12-30-responsive/native/shots/320_002_reader_open_two_row_actions_crop4x.png) | ![320 composer](../evidence/2026-12-30-responsive/native/focused-de5a4a8/shots/320_004_composer_no_overlap_crop4x.png) | ![100k exact search](../evidence/2026-12-30-responsive/native/focused-7d2efe6/shots/1280_007_specific_exact_settled_crop2x.png) |
 
+## Product-polish before/after
+
+The December 30 product-polish round compared the previously accepted responsive UI (`7d2efe6`) with the denser true-black/light product UI at the same core widths. Before images are the prior committed native captures; after images are unmodified real native window crops from the exact-width/product matrices. Width semantics and the unavoidable 2560px display clamp are documented in [`validation-product-linux.md`](validation-product-linux.md).
+
+| Width/theme | Before | After |
+|---|---|---|
+| Wide dark inbox | ![Before wide dark](../evidence/2026-12-30-responsive/native/shots/1280_014_dark_theme_crop2x.png) | ![After dense dark](../evidence/2026-12-30-product/native/shots-after/after-dark-1280.png) |
+| Wide light inbox | ![Before wide light](../evidence/2026-12-30-responsive/native/shots/1280_013_light_theme_crop2x.png) | ![After dense light](../evidence/2026-12-30-product/native/shots-after/after-light-1280.png) |
+| 768 compact reader | ![Before 768](../evidence/2026-12-30-responsive/native/shots/768_001_reader_initial_compact_crop2x.png) | ![After 768](../evidence/2026-12-30-product/native/shots-after/responsive-768-reader-light.png) |
+| 320 narrow list | ![Before 320](../evidence/2026-12-30-responsive/native/shots/320_001_exact_geometry_iconrail_list_crop4x.png) | ![After 320](../evidence/2026-12-30-product/native/shots-after/responsive-320-list-dark.png) |
+
+Additional exact-final captures cover the flattened multiline Sent preview, unified account card, truthful empty account, keyboard read/unread, PageDown paging, composer validation/send, attachment export confirmation, offline retry, high contrast/density/zoom, and continuous 50k scrolling in [`../evidence/2026-12-30-product/native/`](../evidence/2026-12-30-product/native/).
+
 ## Scope and limitations
+
 
 - Text zoom scales list/reader typography, row padding, date headers, and row metrics. It is not yet a universal chrome/UI-control scale.
 - System theme remains a documented Dark fallback because Blood 0.0.26 exposes no OS theme query.

@@ -1,0 +1,10 @@
+blood check
+ok: check
+blood lint
+ok: 0 lint findings
+blood test
+note: test verdict cache disabled for .: native link inputs could not be proved
+ok listed=0 picked=136 executed=136 passed=136 failed=0 skipped=0 refused=0
+blood build
+ok: built bloodmail.main -> /tmp/bloodmail-gate-20d4ee8
+646eaccb59cf23a6fb44411064e9ce7badb226ca5f43d08e5c015de564cfa454  /tmp/bloodmail-gate-20d4ee8

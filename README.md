@@ -21,32 +21,36 @@ Modern desktop mail should be fast, calm, keyboard-friendly, and transparent abo
 
 The native shell already includes:
 
-- unified inbox plus meaningful personal/work per-account filtering with scoped unread counts and transport isolation
+- unified inbox plus meaningful personal/work/empty per-account filtering with scoped unread counts and transport isolation
 - Inbox, Starred, Sent, Drafts, Archive, Spam, Trash, Product, and Operations projections
 - collapsible sidebar sections and a compact icon rail, including automatic rail adaptation in very narrow windows
 - wide centered search over subject, participants, snippet, body, and attachment metadata, with a full-width second-row search field in very narrow windows
-- grouped thread list with unread state, stars, attachment counts, multiselect with explicit clear, bulk and single-row actions, bounded targeted undo, sorting, and an unread filter
-- continuous virtualized thread scrolling over deterministic 100/1k/10k/50k/100k-thread fixtures with a bounded realized row window, bounded content-variable row heights, stable thread-id anchors across model updates and search filtering, keyboard scroll-to-index behavior, date headers, UTF-8-safe ellipsizing, and memoized row rendering
+- dense grouped thread list with sender avatars, subject/preview hierarchy, independent unread/selection state, stars, attachment counts, multiselect with explicit clear, bulk and single-row actions, reversible read/unread state, bounded targeted undo, sorting, and an unread filter
+- continuous virtualized thread scrolling over deterministic 100/1k/10k/50k/100k-thread fixtures with a bounded realized row window, bounded content-variable row heights, stable thread-id anchors across model updates and search filtering, keyboard scroll-to-index and PageUp/PageDown paging behavior, date headers, UTF-8-safe ellipsizing, and memoized row rendering
 - resizable 320–480 pt thread-list split with local width persistence
 - compact narrow-window list/reader navigation with Back and Escape behavior, validated at exact 1280, 768, and 320 pt window widths
-- reader conversation cards, collapse/expand, reply/reply-all/forward, archive, star, read state, labels, trash, and a real More-actions menu
+- reader conversation cards, collapse/expand, reply/reply-all/forward, archive, star, reversible read/unread state, labels, trash, and a real More-actions menu
 - safe synthetic/imported attachment previews with explicit two-step local export confirmation; imported MIME bytes are preserved exactly and generated demo attachments use labeled deterministic stand-ins
 - composer recipient chips with explicit removal, validation, duplicate detection, attachments, multiline grapheme-aware editing, keyboard selection, Ctrl/Cmd+Enter demo-send routing, application-local copy/cut/paste, undo/redo, IME preedit/commit handling, drafts, autosave, recovery, and local queued demo sends
-- Light, Dark, and System theme modes; System honestly falls back to Dark because Blood 0.0.26 does not expose an OS theme query
+- true-black Dark, Light, and System theme modes with exact layout parity; System honestly falls back to Dark because Blood 0.0.26 does not expose an OS theme query
 - Comfortable, Compact, and Roomy density modes
 - persistent high-contrast palette adjustments and 85/100/115/130% text zoom for list/reader typography and row metrics
 - versioned local persistence for theme, density, high contrast, zoom, split width, and crash-recoverable synthetic draft state, using atomic verified writes plus backup recovery for corrupted/truncated primary files
-- loading, offline, failed-auth, error, empty, and zero-result demo states with visible fixture reconnect actions and no fake completion
+- loading, offline, failed-auth, error, truthful empty-account, and zero-result demo states with visible fixture reconnect actions and no fake completion
 - bounded offline MIME `.eml` fixture parsing with line-aware multipart alternative/nested attachments, encoded-word/canonical-base64/quoted-printable decoding, transfer-decoded attachment sizes, deterministic HTML-to-text sanitization, path-safe attachment names, accurate import errors, and no network or remote-content fetch
 - fixture-only IMAP/SMTP-style synchronization pages with cursors, UIDVALIDITY/checkpoint validation, exact page-boundary coverage, message-id duplicate suppression, explicit sync-conflict classification, cancellation, offline retry backoff, reconnect without cursor loss, idempotent duplicate/out-of-order event handling, SMTP completion-ledger replay protection, and reversible archive/delete tombstones
 
 ## Screenshots
 
-All images are real native Linux window captures using synthetic fixtures; they are not mockups. Most committed atlas captures are cropped only to remove the external desktop panel; the intentionally small-window capture is additionally tightly cropped to the application bounds to remove unrelated background browser chrome. Application pixels are not edited and files are losslessly recompressed. The full row-level evidence matrix is in [`evidence/2026-12-30-polish/native/FINAL_NATIVE_MATRIX.md`](evidence/2026-12-30-polish/native/FINAL_NATIVE_MATRIX.md).
+All images are real native Linux window captures using synthetic fixtures; they are not mockups. Most committed atlas captures are cropped only to remove the external desktop panel; the intentionally small-window capture is additionally tightly cropped to the application bounds to remove unrelated background browser chrome. Application pixels are not edited and files are losslessly recompressed. The current product evidence matrices are in [`evidence/2026-12-30-product/native/`](evidence/2026-12-30-product/native/).
 
-| Unified inbox + thread | Work-account scope | Unread filter |
-|---|---|---|
-| ![Unified inbox and threaded reader](evidence/2026-12-30-polish/native/shots/001_unified_inbox_threaded_reader.png) | ![Work account scope](evidence/2026-12-30-polish/native/shots/002_work_account_scope.png) | ![Unread filter](evidence/2026-12-30-polish/native/shots/004_unread_filter.png) |
+| Dense true-black inbox | Dense light inbox |
+|---|---|
+| ![Dense true-black inbox](evidence/2026-12-30-product/native/final-20d4ee8-shots/001-dense-dark.png) | ![Dense light inbox](evidence/2026-12-30-product/native/final-20d4ee8-shots/002-dense-light.png) |
+
+| Narrow flattened Sent preview | Unified account scope |
+|---|---|
+| ![Narrow flattened Sent preview](evidence/2026-12-30-product/native/final-20d4ee8-shots/005-sent-320-flattened-zoom.png) | ![Unified account scope](evidence/2026-12-30-product/native/final-20d4ee8-shots/007-unified-card-zoom.png) |
 
 | Visible undo | Search results | No-results state |
 |---|---|---|
@@ -121,6 +125,7 @@ Detailed documentation lives in [`docs/`](docs/):
 - [Final virtualization validation matrix](docs/validation-final-linux.md)
 - [December 30 offline-polish Linux validation](docs/validation-offline-polish-linux.md)
 - [December 30 responsive/offline validation](docs/validation-responsive-linux.md)
+- [December 30 product-polish validation](docs/validation-product-linux.md)
 - [Development guide](docs/development.md)
 - [Roadmap](docs/roadmap.md)
 
@@ -142,7 +147,7 @@ BLOOD_CC=/usr/bin/clang-19 blood build -o bloodmail
 ./bloodmail
 ```
 
-The current validation snapshot is `129/129` automated tests, zero lint findings, sixteen passing benchmark entry points, 20 paired baseline/current native-process runs, free Linux regression CI, a 30-minute passive soak, and responsive native evidence with 43 PASS / 0 FAIL / 0 BLOCKED / 0 UNSUPPORTED at exact 1280/768/320 widths plus focused addenda of 14/14 PASS for narrow chrome and 13/13 PASS for final 100k typed search. See [`docs/validation-responsive-linux.md`](docs/validation-responsive-linux.md) and [`docs/performance.md`](docs/performance.md) for exact measurements, raw evidence paths, and limitations.
+The current validation snapshot is `136/136` automated tests, zero lint findings, sixteen passing benchmark entry points, exact free Linux regression CI, paired baseline/current native-process runs, concurrent 30-minute 50k/100k passive soaks, and a final exact-binary native smoke of 9/9 PASS after a broad 46-row product matrix plus focused retests. See [`docs/validation-product-linux.md`](docs/validation-product-linux.md) and [`docs/performance.md`](docs/performance.md) for exact measurements, raw evidence paths, and limitations.
 
 ## Security boundary
 
