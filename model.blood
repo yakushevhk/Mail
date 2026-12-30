@@ -167,9 +167,8 @@ pub fn format_attachment_size(size_bytes: u64) -> str {
     "$size_bytes B"
 }
 
-/// Whether a message matches a lowercase-insensitive local search query.
-pub fn message_matches_query(message: Message, query: str) -> bool {
-    let q = std.text.ascii_lower_str(query.trim())
+/// Whether a message matches an already trimmed ASCII-lowercase query.
+pub fn message_matches_lower_query(message: Message, q: str) -> bool {
     if q.is_empty() { return true }
     let metadata = std.text.ascii_lower_str(message.subject).contains(q)
         || std.text.ascii_lower_str(message.from_name).contains(q)
@@ -186,9 +185,8 @@ pub fn message_matches_query(message: Message, query: str) -> bool {
     false
 }
 
-/// Whether a thread projection matches a lowercase-insensitive local search query.
-pub fn thread_matches_query(thread: ThreadSummary, query: str) -> bool {
-    let q = std.text.ascii_lower_str(query.trim())
+/// Whether a thread projection matches an already trimmed ASCII-lowercase query.
+pub fn thread_matches_lower_query(thread: ThreadSummary, q: str) -> bool {
     if q.is_empty() { return true }
     std.text.ascii_lower_str(thread.subject).contains(q)
         || std.text.ascii_lower_str(thread.participants).contains(q)
@@ -199,7 +197,7 @@ pub fn thread_matches_query(thread: ThreadSummary, query: str) -> bool {
 priv fn filter_threads(threads: Vec<ThreadSummary>, query: str) -> Vec<ThreadSummary> {
     let out: Vec<ThreadSummary> = []
     for thread in threads {
-        if thread_matches_query(thread, query) {
+        if thread_matches_lower_query(thread, std.text.ascii_lower_str(query.trim())) {
             out.push(thread.clone())
         }
     }

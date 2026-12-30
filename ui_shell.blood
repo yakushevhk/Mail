@@ -235,22 +235,22 @@ pub fn palette_light() -> Palette {
     }
 }
 
-/// Charcoal dark theme with parity to light: same layout, hierarchy, and accent use.
+/// True-black dark theme with parity to light: same layout, hierarchy, and accent use.
 pub fn palette_dark() -> Palette {
     Palette {
         dark: true,
-        bg: ui.Color.from_rgb(0x0b0b0cu32, 1.0),
-        surface: ui.Color.from_rgb(0x131315u32, 1.0),
-        surface_alt: ui.Color.from_rgb(0x1b1b1eu32, 1.0),
-        input: ui.Color.from_rgb(0x171719u32, 1.0),
+        bg: ui.Color.from_rgb(0x000000u32, 1.0),
+        surface: ui.Color.from_rgb(0x09090au32, 1.0),
+        surface_alt: ui.Color.from_rgb(0x141416u32, 1.0),
+        input: ui.Color.from_rgb(0x101012u32, 1.0),
         border: ui.Color.from_rgb(0x2b2b30u32, 1.0),
-        divider: ui.Color.from_rgb(0x232326u32, 1.0),
+        divider: ui.Color.from_rgb(0x202023u32, 1.0),
         text: ui.Color.from_rgb(0xf4f4f2u32, 1.0),
         muted: ui.Color.from_rgb(0xa7a7adu32, 1.0),
         subtle: ui.Color.from_rgb(0x73737bu32, 1.0),
         accent: ui.Color.from_rgb(0x8796f0u32, 1.0),
         accent_soft: ui.Color.srgb(135u8, 150u8, 240u8, 0.11),
-        accent_text: ui.Color.from_rgb(0x0b0b0cu32, 1.0),
+        accent_text: ui.Color.from_rgb(0x000000u32, 1.0),
         unread: ui.Color.from_rgb(0x9aa7f6u32, 1.0),
         danger: ui.Color.from_rgb(0xf07d72u32, 1.0),
         warning: ui.Color.from_rgb(0xe2b34cu32, 1.0),
@@ -362,9 +362,9 @@ pub fn AppState.mock() -> AppState {
 
 priv fn thread_row_height(s: AppState) -> f32 {
     let base = match s.density {
-        .Comfortable => 78.0
-        .Compact => 64.0
-        .Roomy => 86.0
+        .Comfortable => 68.0
+        .Compact => 56.0
+        .Roomy => 78.0
     }
     base * zoom_scale(s)
 }
@@ -550,9 +550,9 @@ priv fn zoom_scale(s: AppState) -> f32 {
 
 priv fn row_pad(s: AppState) -> f32 {
     let base = match s.density {
-        .Comfortable => 10.0
-        .Compact => 7.0
-        .Roomy => 12.0
+        .Comfortable => 8.0
+        .Compact => 5.5
+        .Roomy => 10.0
     }
     base * zoom_scale(s)
 }
@@ -594,7 +594,7 @@ priv fn load_fixture_scale(mut s: AppState, scale: u64) {
         s.messages = mock_messages()
     } else {
         s.threads = scaled_threads(scale)
-        s.messages = scaled_messages(scale)
+        s.messages.clear()
     }
     s.checked_threads.clear()
     s.undo_available = false
@@ -1031,22 +1031,28 @@ priv fn thread_id_in(threads: Vec<ThreadSummary>, id: str) -> bool {
     false
 }
 
+priv fn thread_body_matches_lower_query(s: AppState, thread: ThreadSummary, q: str) -> bool {
+    if q.is_empty() { return false }
+    let materialized = false
+    for message in s.messages {
+        if message.thread_id == thread.id {
+            materialized = true
+            if message_matches_lower_query(message, q) { return true }
+        }
+    }
+    if materialized { return false }
+    scaled_message_matches_lower_query(thread.id, s.fixture_scale, q)
+}
+
 priv fn visible_threads(s: AppState) -> Vec<ThreadSummary> {
     let kind = selected_label_kind(s)
     let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
-    let message_matches = Set.new<str>()
-    if !s.search.trim().is_empty() {
-        for message in s.messages {
-            if message_matches_query(message, s.search) {
-                message_matches.insert(message.thread_id.clone())
-            }
-        }
-    }
+    let q = std.text.ascii_lower_str(s.search.trim())
     let filtered: Vec<ThreadSummary> = []
     for thread in s.threads {
         let in_projection = if kind is .Custom { thread_in_custom_label(thread, custom_name) } else { thread_in_label(thread, kind) }
         if in_projection && thread_matches_account(s, thread)
-            && (thread_matches_query(thread, s.search) || message_matches.contains(thread.id))
+            && (thread_matches_lower_query(thread, q) || thread_body_matches_lower_query(s, thread, q))
             && (!s.unread_only || thread.unread_count > 0u64) {
             filtered.push(thread.clone())
         }
@@ -1746,6 +1752,9 @@ priv fn selected_message(s: AppState) -> Option<Message> {
             return .Some(message.clone())
         }
     }
+    if scaled_message_for_thread(s.selected_thread, s.fixture_scale) is .Some(generated) {
+        return .Some(generated)
+    }
     mock_message_for_thread(s.selected_thread)
 }
 
@@ -1782,6 +1791,14 @@ priv fn find_attachment(s: AppState, id: str) -> Option<Attachment> {
         for attachment in message.attachments {
             if attachment.id == id { return .Some(attachment.clone()) }
         }
+    }
+    if scaled_message_for_thread(s.selected_thread, s.fixture_scale) is .Some(generated) {
+        for attachment in generated.attachments {
+            if attachment.id == id { return .Some(attachment.clone()) }
+        }
+    }
+    if scaled_attachment_for_id(id, s.fixture_scale) is .Some(scaled) {
+        return .Some(scaled)
     }
     for attachment in s.compose_attachments {
         if attachment.id == id { return .Some(attachment.clone()) }
@@ -3227,6 +3244,15 @@ priv fn trash_selected(mut s: AppState) {
     ensure_selection_visible(mut s)
 }
 
+priv fn materialize_scaled_message(mut s: AppState, thread_id: str) {
+    if scaled_message_for_thread(thread_id, s.fixture_scale) is .Some(generated) {
+        for message in s.messages {
+            if message.thread_id == thread_id { return }
+        }
+        s.messages.push(generated)
+    }
+}
+
 priv fn capture_undo_entries(s: AppState, ids: Vec<str>) -> Vec<UndoThreadState> {
     let entries: Vec<UndoThreadState> = []
     for id in ids {
@@ -3261,6 +3287,9 @@ priv fn capture_undo_entries(s: AppState, ids: Vec<str>) -> Vec<UndoThreadState>
 }
 
 priv fn remember_undo(mut s: AppState, ids: Vec<str>, notice: str) {
+    for id in ids {
+        materialize_scaled_message(mut s, id)
+    }
     s.undo_entries = capture_undo_entries(s, ids)
     s.undo_available = s.undo_entries.len() > 0u64
     s.notice = notice.clone()
@@ -3343,6 +3372,7 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
     let subject = if s.compose_subject.trim().is_empty() { "(No subject)" } else { s.compose_subject.clone() }
     let recipients = compose_to_value(s)
     if !s.editing_draft.trim().is_empty() {
+        materialize_scaled_message(mut s, s.editing_draft)
         let ix = thread_index(s.threads, s.editing_draft)
         if ix < s.threads.len() {
             let thread_id = s.threads[ix].id.clone()

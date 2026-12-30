@@ -292,9 +292,9 @@ test "light and dark palettes provide distinct surfaces and density changes metr
     assert light.text != dark.text
     assert light.border != dark.border
     let s = AppState.mock()
-    assert row_pad(s) == 10.0
+    assert row_pad(s) == 8.0
     s.density = .Compact
-    assert row_pad(s) == 7.0
+    assert row_pad(s) == 5.5
     assert list_font(s) == 12.0
 }
 
@@ -332,9 +332,15 @@ test "fixture scale loader wires scaled corpora into production state" {
     let s = AppState.mock()
     load_fixture_scale(mut s, 1000u64)
     assert s.threads.len() == 1000u64
-    assert s.messages.len() == 1000u64
+    assert s.messages.len() == 0u64
     assert s.fixture_scale == 1000u64
     assert visible_threads(s).len() > 0u64
+    s.selected_thread = "scale-thr-999"
+    assert selected_message(s) is .Some(_)
+    s.search = "body 999."
+    assert visible_threads(s).len() == 1u64
+    s.search = ""
+    assert find_attachment(s, "scale-att-0") is .Some(_)
     load_fixture_scale(mut s, 7u64)
     assert s.threads.len() == 8u64
 }
@@ -871,9 +877,11 @@ test "high contrast palette differs in both themes and preserves dark semantics"
     let light_base = palette_accessible(.Light, false)
     assert dark.dark
     assert !light.dark
-    assert dark.bg != dark_base.bg
+    assert dark.border != dark_base.border
     assert light.border != light_base.border
     assert dark.text != dark_base.muted
+    assert dark.bg == ui.Color.from_rgb(0x000000u32, 1.0)
+    assert dark_base.bg == ui.Color.from_rgb(0x000000u32, 1.0)
 }
 
 test "search anchor uses the viewport anchor rather than overscan rows" {
@@ -1022,7 +1030,7 @@ test "hundred-thousand fixture scale is accepted and preserves account scoping" 
     let s = AppState.mock()
     load_fixture_scale(mut s, 100000u64)
     assert s.threads.len() == 100000u64
-    assert s.messages.len() == 100000u64
+    assert s.messages.len() == 0u64
     assert s.fixture_scale == 100000u64
     assert fixture_scale_name(s.fixture_scale) == "100k threads"
     assert visible_threads(s).len() > 0u64
@@ -1117,6 +1125,7 @@ test "targeted undo captures only affected thread state at 100k scale" {
     assert s.undo_entries.len() == 1u64
     assert s.undo_entries[0].thread_id == "scale-thr-99999"
     assert s.undo_entries[0].messages.len() == 1u64
+    assert s.messages.len() == 1u64
     undo_bulk(mut s)
     assert !s.threads[ix].starred
     assert s.undo_entries.len() == 0u64

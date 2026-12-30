@@ -282,10 +282,26 @@ pub fn scaled_threads(count: u64) -> Vec<ThreadSummary> {
     threads
 }
 
-/// Deterministic messages matching `scaled_threads`, one per synthetic thread.
-pub fn scaled_messages(count: u64) -> Vec<Message> {
-    let messages: Vec<Message> = []
-    for i in 0..count {
+/// Parse the deterministic index in a scaled thread id. The id format is fixture
+/// data, not a provider identifier contract.
+pub fn scaled_thread_index(thread_id: str, count: u64) -> Option<u64> {
+    let prefix = "scale-thr-"
+    if !thread_id.starts_with(prefix) || thread_id.len() <= prefix.len() { return .None }
+    let value = 0u64
+    for i in prefix.len()..thread_id.len() {
+        let b = thread_id.byte(i)
+        if b < 48u8 || b > 57u8 { return .None }
+        value = value * 10u64 + (b - 48u8).to_u64()
+        if value >= count { return .None }
+    }
+    .Some(value)
+}
+
+/// Generate the deterministic message for one scaled thread on demand. Large
+/// fixtures keep the thread index resident and materialize full messages only for
+/// opened or locally modified conversations.
+pub fn scaled_message_for_thread(thread_id: str, count: u64) -> Option<Message> {
+    if scaled_thread_index(thread_id, count) is .Some(i) {
         let unread = i % 3u64 == 0u64
         let mailbox = if i % 17u64 == 16u64 { MailboxKind.Archive } else if i % 29u64 == 28u64 { MailboxKind.Sent } else { MailboxKind.Inbox }
         let attachments: Vec<Attachment> = if i % 11u64 == 0u64 {
@@ -296,7 +312,7 @@ pub fn scaled_messages(count: u64) -> Vec<Message> {
                 size_bytes: 1024u64 + i,
             }]
         } else { [] }
-        messages.push(Message {
+        return .Some(Message {
             id: "scale-msg-${i}",
             thread_id: "scale-thr-${i}",
             account_id: scaled_account_id(i),
@@ -312,6 +328,65 @@ pub fn scaled_messages(count: u64) -> Vec<Message> {
             mailbox,
             attachments,
         })
+    }
+    .None
+}
+
+
+
+/// Search the generated scaled message for a thread without constructing the
+/// whole message record. This keeps large-corpus search semantics intact while
+/// avoiding temporary ownership/vector traffic for ten unrelated fields.
+pub fn scaled_message_matches_lower_query(thread_id: str, count: u64, q: str) -> bool {
+    if q.is_empty() { return true }
+    if scaled_thread_index(thread_id, count) is .Some(i) {
+        let even = i % 2u64 == 0u64
+        let from_name = if even { "mina hart" } else { "noah chen" }
+        let from_email = if even { "mina@anomaly.example" } else { "noah@syncsystems.example" }
+        if from_name.contains(q) || from_email.contains(q) { return true }
+        let subject = std.text.ascii_lower_str("Scaled conversation ${i}")
+        let snippet = std.text.ascii_lower_str("Deterministic synthetic snippet ${i} for resize and search fixtures")
+        if subject.contains(q) || snippet.contains(q) { return true }
+        let body = std.text.ascii_lower_str("Deterministic synthetic body ${i}. This corpus exists only for layout, search, pagination, and performance validation.")
+        if body.contains(q) { return true }
+        if i % 11u64 == 0u64 {
+            let filename = "scale-fixture-${i}.txt"
+            if filename.contains(q) || "text/plain".contains(q) { return true }
+        }
+    }
+    false
+}
+
+/// Resolve a generated scaled attachment id without materializing the full
+/// message corpus. Unknown or out-of-range ids have no attachment.
+pub fn scaled_attachment_for_id(id: str, count: u64) -> Option<Attachment> {
+    let prefix = "scale-att-"
+    if !id.starts_with(prefix) || id.len() <= prefix.len() { return .None }
+    let value = 0u64
+    for i in prefix.len()..id.len() {
+        let b = id.byte(i)
+        if b < 48u8 || b > 57u8 { return .None }
+        value = value * 10u64 + (b - 48u8).to_u64()
+        if value >= count { return .None }
+    }
+    if value % 11u64 != 0u64 { return .None }
+    .Some(Attachment {
+        id: id.clone(),
+        filename: "scale-fixture-${value}.txt",
+        mime_type: "text/plain",
+        size_bytes: 1024u64 + value,
+    })
+}
+
+/// Deterministic messages matching `scaled_threads`, one per synthetic thread.
+/// This eager helper remains for focused model tests; the interactive shell uses
+/// lazy materialization at large scales to avoid duplicating the resident corpus.
+pub fn scaled_messages(count: u64) -> Vec<Message> {
+    let messages: Vec<Message> = []
+    for i in 0..count {
+        if scaled_message_for_thread("scale-thr-${i}", count) is .Some(message) {
+            messages.push(message)
+        }
     }
     messages
 }

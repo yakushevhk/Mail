@@ -35,8 +35,8 @@ test "message search includes body text" {
         assert false
         return
     }
-    assert message_matches_query(message, "metadata-only resync")
-    assert !message_matches_query(message, "calendar invite")
+    assert message_matches_lower_query(message, "metadata-only resync")
+    assert !message_matches_lower_query(message, "calendar invite")
 }
 
 test "attachment sizes use compact decimal units" {
