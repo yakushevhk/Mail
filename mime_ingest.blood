@@ -287,6 +287,21 @@ priv fn entity_decode(text: str) -> str {
     text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
 }
 
+
+priv fn skip_html_container(lower: str, start: u64, tag: str) -> u64 {
+    let tail_len = lower.len() - start
+    let open_close = find_sub(lower[start..lower.len()], ">")
+    if open_close >= tail_len { return lower.len() }
+    let content_start = start + open_close + 1u64
+    let needle = "</${tag}"
+    let close_rel = find_sub(lower[content_start..lower.len()], needle)
+    if close_rel >= lower.len() - content_start { return lower.len() }
+    let close_start = content_start + close_rel
+    let end_rel = find_sub(lower[close_start..lower.len()], ">")
+    if end_rel >= lower.len() - close_start { return lower.len() }
+    close_start + end_rel + 1u64
+}
+
 /// Deterministically converts HTML to plain text. Tags, scripts, forms, styles,
 /// links, images, and tracking markup are removed rather than executed or fetched.
 pub fn sanitize_html_to_text(html: str) -> str {
@@ -295,13 +310,21 @@ pub fn sanitize_html_to_text(html: str) -> str {
     let i = 0u64
     while i < html.len() {
         if html.byte(i) == 60u8 {
-            if contains_at(lower, "<script", i) || contains_at(lower, "<style", i) || contains_at(lower, "<form", i) {
-                let close = find_sub(lower[i..lower.len()], ">")
-                i += if close >= lower.len() { lower.len() } else { close + 1u64 }
+            if contains_at(lower, "<script", i) {
+                i = skip_html_container(lower, i, "script")
                 continue
             }
+            if contains_at(lower, "<style", i) {
+                i = skip_html_container(lower, i, "style")
+                continue
+            }
+            if contains_at(lower, "<form", i) {
+                i = skip_html_container(lower, i, "form")
+                continue
+            }
+            let tail_len = lower.len() - i
             let close = find_sub(lower[i..lower.len()], ">")
-            if close >= lower.len() { break }
+            if close >= tail_len { break }
             let tag = lower[i..i + close + 1u64].clone()
             if tag.starts_with("<br") || tag.starts_with("<p") || tag.starts_with("</p") || tag.starts_with("<li") {
                 out.push("\n")

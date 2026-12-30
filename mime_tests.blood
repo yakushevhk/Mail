@@ -33,6 +33,17 @@ test "html sanitizer removes scripts forms remote images trackers and link marku
     assert !text.contains("script")
     assert !text.contains("form")
     assert !text.contains("img")
+    assert !text.contains("bad()")
+    assert !text.contains("evil.example")
+}
+
+test "unterminated html tags and script containers remain bounded plain text" {
+    let text = sanitize_html_to_text("<p>safe</p><script>alert(1)")
+    assert text.contains("safe")
+    assert !text.contains("alert")
+    let malformed = sanitize_html_to_text("<p>safe</p><img")
+    assert malformed.contains("safe")
+    assert !malformed.contains("img")
 }
 
 test "mime parser reports malformed transfer encodings and input bounds accurately" {
