@@ -119,8 +119,9 @@ pub struct AppState {
     pub threads: Vec<ThreadSummary>
     pub messages: Vec<Message>
     pub outgoing: Vec<OutgoingOperation> = []
-    pub imap_transport: MockImapTransport
+    pub imap_transport: LoopbackImapSession
     pub smtp_transport: MockSmtpTransport
+    pub gmail_transport: GmailLoopbackSession
     pub selected_account: u64 = 0u64
     pub unified_inbox: bool = true
     pub selected_label: u64 = 0u64
@@ -352,8 +353,9 @@ pub fn AppState.mock() -> AppState {
     let s = AppState {
         account: account.clone(),
         accounts: mock_accounts(),
-        imap_transport: mock_imap_transport("acct-mock"),
+        imap_transport: loopback_imap_session("acct-mock"),
         smtp_transport: mock_smtp_transport("acct-mock"),
+        gmail_transport: gmail_loopback_session("acct-mock"),
         labels: mock_labels(),
         threads: mock_threads(),
         messages: mock_messages(),
@@ -617,8 +619,9 @@ priv fn select_account(mut s: AppState, i: u64) {
     if i < s.accounts.len() {
         s.account = s.accounts[i].clone()
         if s.imap_transport.account_id != s.account.id {
-            s.imap_transport = mock_imap_transport(s.account.id)
+            s.imap_transport = loopback_imap_session(s.account.id)
             s.smtp_transport = mock_smtp_transport(s.account.id)
+            s.gmail_transport = gmail_loopback_session(s.account.id)
         }
     }
     ensure_selection_visible(mut s)
@@ -674,6 +677,7 @@ priv fn outgoing_summary(s: AppState) -> str {
     let active = 0u64
     let sent = 0u64
     let failed = 0u64
+    let uncertain = 0u64
     let attempts = 0u64
     for op in s.outgoing {
         if outgoing_needs_queue(op.state) {
@@ -682,7 +686,9 @@ priv fn outgoing_summary(s: AppState) -> str {
         }
         if op.state is .Sent { sent += 1u64 }
         if op.state is .Failed { failed += 1u64 }
+        if op.state is .Uncertain { uncertain += 1u64 }
     }
+    if uncertain > 0u64 { return "${uncertain} outgoing uncertain · reconciling without duplicate submit" }
     if active > 0u64 { return "${active} outgoing queued · retry in ${outgoing_retry_delay_seconds(attempts)}s" }
     if failed > 0u64 { return "${failed} outgoing need attention" }
     if sent > 0u64 { return "${sent} outgoing sent" }
@@ -693,16 +699,26 @@ priv fn provider_diagnostic() -> str {
     let endpoint = gmail_api_endpoint()
     let scopes = gmail_scopes()
     let imap = gmail_imap_config("ada@bloodmail.dev")
-    let local_imap = mock_imap_endpoint()
-    let local_smtp = mock_smtp_endpoint()
+    let local_imap = loopback_imap_endpoint()
+    let local_smtp = loopback_smtp_endpoint()
     let checkpoint = SyncCheckpoint {
         account_id: "acct-mock",
         provider: .Gmail,
         history_id: "mock-history",
     }
     let valid = imap_config_error(imap) is .None
-    if valid && checkpoint_supports_incremental(checkpoint) {
-        "Demo provider boundary\nGmail target: ${endpoint.host} · ${scopes.len()} scopes\nFixture transport: ${local_imap.host}/${local_smtp.host} · no sockets\nReal OAuth and sync are disabled until Blood TLS/crypto is audited."
+    let auth_state = synthetic_auth_transition(.NotConfigured, .ConfigurePlaceholder)
+    let token_valid = synthetic_token_placeholder_valid(SyntheticTokenPlaceholder { credential_key: "fixture-credential-ref", expires_at: 1767225600u64, scope_count: scopes.len() }, 1767096000u64)
+    let draft_resolution = reconcile_loopback_draft(1u64, 1u64, false)
+    let gmail_endpoint = loopback_gmail_http_endpoint()
+    let gmail_contract = gmail_loopback_session("acct-diagnostic")
+    let gmail_authed = gmail_loopback_authenticate(mut gmail_contract, "fixture-credential-ref")
+    let gmail_list = gmail_loopback_list_messages(mut gmail_contract, GmailLoopbackOptions {})
+    let gmail_history = gmail_loopback_incremental_history(mut gmail_contract, "512", GmailLoopbackOptions {})
+    let gmail_draft_generation = gmail_loopback_save_draft(mut gmail_contract, true)
+    let gmail_contract_valid = gmail_endpoint.host.ends_with(".invalid") && gmail_authed && gmail_list.status_code == 200u64 && gmail_history.status_code == 200u64 && gmail_draft_generation == 1u64
+    if valid && checkpoint_supports_incremental(checkpoint) && auth_state.is_some() && token_valid && draft_resolution is .ResumeLocal && gmail_contract_valid {
+        "Demo provider boundary\nGmail target: ${endpoint.host} · ${scopes.len()} scopes\nLoopback fixture protocol: ${local_imap.host}/${local_smtp.host} · .invalid identifiers · no sockets\nSynthetic auth/draft state machines active; real OAuth and sync are disabled until Blood TLS/crypto is audited."
     } else {
         "Provider configuration invalid"
     }
@@ -1860,7 +1876,31 @@ priv fn attachment_export_path(attachment: Attachment) -> str needs { std.sys.En
     std.path.join(".bloodmail-exports", filename)
 }
 
+/// Lexical destination validation for explicit local attachment export. Blood
+/// 0.0.26 exposes no symlink/file-type metadata API, so symlink detection cannot
+/// be claimed here; the defense implemented is controlled deterministic naming,
+/// traversal/control rejection, atomic verified write, and byte-count bounds.
+pub fn attachment_export_path_error(path: str) -> Option<str> {
+    if path.trim().is_empty() { return .Some("export path is empty") }
+    let component = ""
+    for i in 0..path.len() {
+        let b = path.byte(i)
+        if b < 32u8 || b == 127u8 { return .Some("export path contains a control byte") }
+        if b == 47u8 || b == 92u8 {
+            if component == ".." { return .Some("export path contains a parent traversal component") }
+            component = ""
+        } else {
+            component.push(path[i..i + 1u64])
+        }
+    }
+    if component == ".." { return .Some("export path ends in a parent traversal component") }
+    if component.is_empty() { return .Some("export path does not name a file") }
+    .None
+}
+
 priv fn write_attachment_export(attachment: Attachment, path: str) -> bool needs { std.sys.Fs } {
+    if attachment_export_path_error(path).is_some() { return false }
+    if attachment.content_bytes.len() > mime_attachment_retention_limit() { return false }
     try {
         let slash = path.len()
         let has_slash = false
@@ -3567,7 +3607,25 @@ priv fn send_compose(mut s: AppState) -> bool {
 /// schedules a bounded retry without claiming delivery or using a network.
 priv fn finish_send(mut s: AppState, operation_id: str) -> u64 {
     let found = false
-    let result = mock_smtp_submit(mut s.smtp_transport, operation_id, MockSmtpSubmitOptions { offline: s.account.status is .Offline || s.account.status is .AuthRequired, inject_transient_failure: s.account.status is .Failed })
+    let offline = s.account.status is .Offline || s.account.status is .AuthRequired
+    let failed = s.account.status is .Failed
+    let result = if s.account.provider is .Gmail {
+        let _ = gmail_loopback_authenticate(mut s.gmail_transport, s.account.credential_key)
+        let response = gmail_loopback_send(mut s.gmail_transport, operation_id, GmailLoopbackOptions { offline, inject_timeout_after_write: failed })
+        if response.status_code == 200u64 {
+            if response.body.contains("duplicate") {
+                MockSmtpResult { kind: .DuplicateIgnored, operation_id: operation_id.clone() }
+            } else {
+                MockSmtpResult { kind: .Accepted, operation_id: operation_id.clone() }
+            }
+        } else if response.uncertain {
+            MockSmtpResult { kind: .Uncertain, operation_id: operation_id.clone(), error: response.body.clone() }
+        } else {
+            MockSmtpResult { kind: .RetryScheduled, operation_id: operation_id.clone(), retry_delay_seconds: response.retry_after_seconds, error: response.body.clone() }
+        }
+    } else {
+        mock_smtp_submit(mut s.smtp_transport, operation_id, MockSmtpSubmitOptions { offline, inject_transient_failure: failed })
+    }
     for i in 0..s.outgoing.len() {
         if s.outgoing[i].id == operation_id {
             found = true
@@ -3579,6 +3637,10 @@ priv fn finish_send(mut s: AppState, operation_id: str) -> u64 {
                 s.outgoing[i].state = .RetryScheduled
                 s.outgoing[i].attempts = s.smtp_transport.status.attempts
                 s.outgoing[i].last_error = result.error.clone()
+            } else if result.kind is .Uncertain {
+                s.outgoing[i].state = .Uncertain
+                s.outgoing[i].attempts = s.smtp_transport.status.attempts + 1u64
+                s.outgoing[i].last_error = result.error.clone()
             }
         }
     }
@@ -3586,6 +3648,10 @@ priv fn finish_send(mut s: AppState, operation_id: str) -> u64 {
     if result.kind is .RetryScheduled {
         s.notice = "Demo send retry scheduled in ${result.retry_delay_seconds}s; nothing left this device"
         return result.retry_delay_seconds
+    }
+    if result.kind is .Uncertain {
+        s.notice = "Demo send outcome uncertain after local fixture write; reconciling by operation id"
+        return 30u64
     }
     if s.pending_send_id == operation_id {
         s.pending_send_id = ""
@@ -3715,23 +3781,19 @@ priv fn dismiss_notice(mut s: AppState, generation: u64) {
 }
 
 priv fn refresh_fixture_sync(mut s: AppState) -> FixtureSyncPage {
-    if s.account.status is .AuthRequired { mock_imap_disconnect(mut s.imap_transport, "authentication required") }
-    let checkpoint_transition = mock_imap_checkpoint_transition(s.imap_transport, s.sync_checkpoint)
-    if checkpoint_transition is .ResyncRequired {
-        s.fixture_cache.clear()
-        s.fixture_message_ledger.message_ids.clear()
+    let offline = s.account.status is .Offline || s.account.status is .AuthRequired
+    let inject_timeout = s.account.status is .Failed
+    if !offline {
+        let _ = loopback_imap_connect(mut s.imap_transport)
+        let _ = loopback_imap_authenticate(mut s.imap_transport, s.account.credential_key)
+        let _ = loopback_imap_select(mut s.imap_transport, s.sync_checkpoint)
     }
-    let page = mock_imap_fetch_page(mut s.imap_transport, 512u64, MockImapFetchOptions { offline: s.account.status is .Offline || s.account.status is .AuthRequired, inject_failure: s.account.status is .Failed })
-    let applied = 0u64
-    let duplicates = 0u64
+    let (page, stats) = loopback_imap_fetch_apply(mut s.imap_transport, 512u64, LoopbackImapFetchOptions { offline, inject_timeout })
+    s.fixture_cache = s.imap_transport.cache.clone()
+    s.fixture_message_ledger = s.imap_transport.message_ledger.clone()
     let page_ids: Vec<str> = []
     for event in page.events {
         if !page_ids.contains(event.thread_id.clone()) { page_ids.push(event.thread_id.clone()) }
-        if fixture_message_ledger_record(mut s.fixture_message_ledger, event.message_id) {
-            if apply_fixture_event(mut s.fixture_cache, event) { applied += 1u64 }
-        } else {
-            duplicates += 1u64
-        }
     }
     if page.retry_delay_seconds == 0u64 && !page.cancelled {
         s.sync_checkpoint.account_id = s.imap_transport.account_id.clone()
@@ -3751,7 +3813,7 @@ priv fn refresh_fixture_sync(mut s: AppState) -> FixtureSyncPage {
     } else if page.retry_delay_seconds > 0u64 {
         "Fixture sync offline; retry in ${page.retry_delay_seconds}s"
     } else {
-        "Fixture sync page ${page.next_cursor}/512 · ${applied} changes · ${duplicates} duplicates ignored · ${active} active"
+        "Fixture sync page ${page.next_cursor}/512 · ${stats.applied} changes · ${stats.duplicates} duplicates ignored · ${stats.conflicts} conflicts · ${active} active"
     }
     page
 }

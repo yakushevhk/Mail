@@ -1223,3 +1223,31 @@ test "application refresh clears fixture cache when uidvalidity requires resync"
     assert s.fixture_cache.len() == 50u64
     assert s.fixture_message_ledger.message_ids.len() == 50u64
 }
+
+test "attachment export path validation rejects traversal controls empty file and nonfile destinations" {
+    assert attachment_export_path_error("").is_some()
+    assert attachment_export_path_error("../secret.txt").is_some()
+    assert attachment_export_path_error("exports/../../secret.txt").is_some()
+    assert attachment_export_path_error("exports/").is_some()
+    assert attachment_export_path_error("exports/ok.txt").is_none()
+    let control = "exports/bad"
+    control.push_byte(0u8)
+    control.push(".txt")
+    assert attachment_export_path_error(control).is_some()
+}
+
+test "attachment export blocks retained bytes above the deterministic retention limit" {
+    provide { std.sys.MemFs } {
+        let bytes: Vec<u8> = []
+        while bytes.len() < 262145u64 { bytes.push(65u8) }
+        let attachment = Attachment {
+            id: "att-large",
+            filename: "large.bin",
+            mime_type: "application/octet-stream",
+            size_bytes: bytes.len(),
+            content_bytes: bytes,
+        }
+        assert !write_attachment_export(attachment, "exports/large.bin")
+        assert !(std.sys.Fs.exists("exports/large.bin")?)
+    }
+}

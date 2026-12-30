@@ -1,5 +1,9 @@
 /// Offline MIME fixture ingestion with bounded, deterministic parsing.
 /// This module never performs network I/O and never executes message content.
+/// Decoded attachment bytes retained in memory for preview/export. Larger
+/// attachments remain metadata-only so a hostile fixture cannot expand memory use.
+pub fn mime_attachment_retention_limit() -> u64 { 262144u64 }
+
 pub struct ImportedAttachment {
     pub filename: str
     pub mime_type: str
@@ -519,21 +523,29 @@ priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
             acc.warnings.push("Unsupported attachment transfer encoding ${transfer} for ${filename}")
             size = 0u64
         }
+        let oversized = size > mime_attachment_retention_limit()
+        if oversized {
+            acc.warnings.push("Oversized attachment ${filename} retained as metadata only above 256 KiB")
+        }
         let content_text = ""
-        if mime_type == "text/plain" {
+        if !oversized && mime_type == "text/plain" {
             if decode_body_text(transfer, body) is .Some(text) {
                 content_text = text.clone()
             }
         }
-        let safe_preview = mime_type == "text/plain" || mime_type == "application/pdf" || mime_type == "image/png" || mime_type == "image/jpeg"
-        if !safe_preview { acc.warnings.push("Blocked unsupported attachment preview type ${mime_type} for ${filename}") }
+        let safe_preview = !oversized && (mime_type == "text/plain" || mime_type == "application/pdf" || mime_type == "image/png" || mime_type == "image/jpeg")
+        if oversized {
+            acc.warnings.push("Blocked oversized attachment preview/export bytes for ${filename}")
+        } else if !safe_preview {
+            acc.warnings.push("Blocked unsupported attachment preview type ${mime_type} for ${filename}")
+        }
         acc.attachments.push(ImportedAttachment {
             filename
             mime_type: mime_type.clone()
             size_bytes: size
             content_preview: if safe_preview && mime_type == "text/plain" { content_text[0..if content_text.len() > 160u64 { content_text.floor_char_boundary(160u64) } else { content_text.len() }].clone() } else { "" }
             content_text
-            content_bytes: decoded_bytes.clone()
+            content_bytes: if oversized { [] } else { decoded_bytes.clone() }
         })
         return
     }

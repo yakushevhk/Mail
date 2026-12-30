@@ -74,6 +74,13 @@ The current offline implementation includes local IMAP/SMTP-style transport cont
 - reversible archive/delete tombstones
 - SMTP-style completion ledger replay protection
 - transient retry scheduling and duplicate-submit suppression
+- explicit uncertain delivery after a timeout following fixture write, reconciled by operation id rather than blindly creating a second accepted operation
+- deterministic flag mutations for read/unread/star/unstar with equal-sequence conflict accounting
+- `.invalid` loopback endpoint identifiers for fake IMAP, SMTP, and Gmail-HTTP-shaped contracts; these names are documentation-only protocol identifiers and are never opened
+- ordered connect/authenticate/select/fetch state validation for the loopback IMAP contract
+- Gmail-HTTP-shaped list/history/send/draft state transitions, including history-checkpoint resync errors, monotonic draft generations, timeout backoff, crash/restart cursor preservation, and exactly-once-at-the-loopback-ledger reconciliation
+- synthetic OAuth/token-placeholder transitions without token material: configure, interactive-required, refreshable, authenticated, expired-to-refreshable, revoked, and invalid-transition rejection
+- draft resumption reconciliation that distinguishes resume-local, upload-local, keep-remote, and conflict-requires-review outcomes
 
 The application wires UIDVALIDITY validation, cache invalidation, cursor checkpoints, and message-id duplicate suppression into the visible demo refresh path; SMTP ledger behavior is wired into local demo-send completion. Application-level tests cover checkpoint advancement and generation-change resync in addition to pure transport contract tests. Offline, authentication-required, cancellation, and failure states therefore remain truthful instead of ending in automatic success. Real network access remains disabled until upstream TLS/cryptography are audited and a separate provider implementation is approved.
 
@@ -101,7 +108,7 @@ Non-negotiable admission checks for enabling any real network implementation:
 - certificate and hostname validation cannot be disabled by ordinary configuration
 - credentials use the target platform credential backend rather than repository files, preferences, environment variables, source constants, diagnostics, or screenshots
 - replayed, reordered, duplicated, interrupted, cancelled, and generation-invalidated sync scenarios pass deterministic fixture contract tests before live provider tests
-- outgoing send uses the same exactly-once-at-the-application-boundary ledger semantics as the deterministic SMTP fixture
+- outgoing send uses the same exactly-once-at-the-application-boundary ledger semantics as the deterministic SMTP fixture, while preserving explicit uncertain-delivery state whenever a timeout after write means the provider outcome is not known
 - a local-only opt-in build mode remains available, so validation and demos never require a real account
 
 Until those checks are satisfied, endpoint and scope constants are design documentation only. They are not evidence of a working or safe Gmail/IMAP integration, and the application must keep the fixture-only boundary closed.

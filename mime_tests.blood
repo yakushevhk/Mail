@@ -213,3 +213,27 @@ test "nested multipart missing a header separator cannot silently become an empt
     assert result.message.is_none()
     assert result.error == "MIME part is missing its header/body separator"
 }
+
+test "oversized attachment bytes are retained as metadata only with explicit warnings" {
+    let large = ""
+    while large.len() < 270000u64 {
+        large.push("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n")
+    }
+    let raw = "Subject: oversize\nContent-Type: multipart/mixed; boundary=x\n\n--x\nContent-Type: text/plain\n\nbody\n--x\nContent-Type: text/plain\nContent-Disposition: attachment; filename=large.txt\n\n${large}\n--x--\n"
+    let result = parse_eml_fixture(raw)
+    assert result.error.is_empty()
+    let .Some(message) = result.message else { assert false; return }
+    assert message.attachments.len() == 1u64
+    assert message.attachments[0].size_bytes >= 270000u64
+    assert message.attachments[0].content_bytes.len() == 0u64
+    assert message.attachments[0].content_text.is_empty()
+    assert message.attachments[0].content_preview.is_empty()
+    let saw_oversize = false
+    let saw_preview_block = false
+    for warning in message.warnings {
+        if warning.contains("Oversized attachment") { saw_oversize = true }
+        if warning.contains("Blocked oversized attachment preview/export bytes") { saw_preview_block = true }
+    }
+    assert saw_oversize
+    assert saw_preview_block
+}

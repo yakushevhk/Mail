@@ -242,3 +242,207 @@ test "same sequence divergent fixture events are explicit sync conflicts" {
     assert !apply_fixture_event(mut entries, FixtureEvent { sequence: 8u64, thread_id: "t", kind: .Delete, message_id: "m8" })
     assert entries.len() == before
 }
+
+test "loopback endpoints are isolated invalid protocol identifiers" {
+    let imap = loopback_imap_endpoint()
+    let smtp = loopback_smtp_endpoint()
+    let gmail = loopback_gmail_http_endpoint()
+    assert imap.host == "imap.loopback.invalid"
+    assert smtp.host == "smtp.loopback.invalid"
+    assert gmail.host == "gmail.loopback.invalid"
+    assert imap.host.ends_with(".invalid")
+    assert smtp.host.ends_with(".invalid")
+    assert gmail.host.ends_with(".invalid")
+    assert valid_endpoint(imap)
+    assert valid_endpoint(smtp)
+    assert valid_endpoint(gmail)
+}
+
+test "synthetic oauth placeholder transitions are explicit and invalid transitions rejected" {
+    let .Some(configured) = synthetic_auth_transition(.NotConfigured, .ConfigurePlaceholder) else { assert false; return }
+    assert configured is .InteractiveRequired
+    assert synthetic_auth_transition(.NotConfigured, .RefreshSucceeded).is_none()
+    let .Some(refreshable) = synthetic_auth_transition(configured, .CompleteInteractive) else { assert false; return }
+    assert refreshable is .Refreshable
+    let .Some(authenticated) = synthetic_auth_transition(refreshable, .RefreshSucceeded) else { assert false; return }
+    assert authenticated is .Authenticated
+    let .Some(expired) = synthetic_auth_transition(authenticated, .ExpireAccess) else { assert false; return }
+    assert expired is .Refreshable
+    let .Some(revoked) = synthetic_auth_transition(authenticated, .Revoke) else { assert false; return }
+    assert revoked is .Revoked
+}
+
+test "synthetic token placeholders contain no token material and expire deterministically" {
+    let valid = SyntheticTokenPlaceholder { credential_key: "platform-key-ref", expires_at: 200u64, scope_count: 3u64 }
+    assert synthetic_token_placeholder_valid(valid, 100u64)
+    assert !synthetic_token_placeholder_valid(valid, 200u64)
+    let missing = SyntheticTokenPlaceholder { credential_key: "", expires_at: 200u64, scope_count: 3u64 }
+    assert !synthetic_token_placeholder_valid(missing, 100u64)
+    let no_scope = SyntheticTokenPlaceholder { credential_key: "platform-key-ref", expires_at: 200u64, scope_count: 0u64 }
+    assert !synthetic_token_placeholder_valid(no_scope, 100u64)
+}
+
+test "loopback session timeout crash restart preserve cursor and cancellation is terminal" {
+    let session = LoopbackSessionState {}
+    loopback_session_transition(mut session, .Connect)
+    assert session.phase is .Connected
+    assert session.generation == 1u64
+    session.cursor = 42u64
+    loopback_session_transition(mut session, .Timeout)
+    assert session.phase is .Backoff
+    assert session.cursor == 42u64
+    assert session.attempts == 1u64
+    loopback_session_transition(mut session, .Crash)
+    assert session.phase is .Crashed
+    loopback_session_transition(mut session, .Restart)
+    assert session.phase is .Disconnected
+    assert session.cursor == 42u64
+    assert session.generation == 2u64
+    loopback_session_transition(mut session, .Connect)
+    assert session.phase is .Connected
+    loopback_session_transition(mut session, .Cancel)
+    assert session.phase is .Cancelled
+    loopback_session_transition(mut session, .Connect)
+    assert session.phase is .Cancelled
+}
+
+test "loopback draft reconciliation distinguishes resume upload remote and conflict" {
+    assert reconcile_loopback_draft(0u64, 0u64, false) is .ResumeLocal
+    assert reconcile_loopback_draft(2u64, 2u64, false) is .ResumeLocal
+    assert reconcile_loopback_draft(2u64, 2u64, true) is .UploadLocal
+    assert reconcile_loopback_draft(2u64, 0u64, true) is .UploadLocal
+    assert reconcile_loopback_draft(0u64, 3u64, false) is .KeepRemote
+    assert reconcile_loopback_draft(2u64, 3u64, true) is .ConflictRequiresReview
+}
+
+test "loopback imap requires ordered connect auth select before fetch" {
+    let session = loopback_imap_session("acct-loopback")
+    let (blocked, blocked_stats) = loopback_imap_fetch_apply(mut session, 20u64, LoopbackImapFetchOptions {})
+    assert blocked.events.len() == 0u64
+    assert blocked_stats.applied == 0u64
+    assert loopback_imap_connect(mut session)
+    assert !loopback_imap_authenticate(mut session, "")
+    assert loopback_imap_authenticate(mut session, "credential-key-ref")
+    assert loopback_imap_select(mut session, SyncCheckpoint { account_id: "acct-loopback", provider: .Imap, uid_validity: 0u64 }) is .InitialSync
+    session.page_size = 4u64
+    let (page, stats) = loopback_imap_fetch_apply(mut session, 10u64, LoopbackImapFetchOptions {})
+    assert page.next_cursor == 4u64
+    assert stats.applied > 0u64
+    assert stats.duplicates > 0u64
+    let cursor_before = session.cursor
+    let (timeout, timeout_stats) = loopback_imap_fetch_apply(mut session, 10u64, LoopbackImapFetchOptions { inject_timeout: true })
+    assert timeout.events.len() == 0u64
+    assert timeout.next_cursor == cursor_before
+    assert timeout.retry_delay_seconds == 30u64
+    assert timeout_stats.applied == 0u64
+    let (resumed, _) = loopback_imap_fetch_apply(mut session, 10u64, LoopbackImapFetchOptions {})
+    assert resumed.next_cursor == 8u64
+}
+
+test "loopback imap uidvalidity change clears generation state and forces resync" {
+    let session = loopback_imap_session("acct-loopback")
+    assert loopback_imap_connect(mut session)
+    assert loopback_imap_authenticate(mut session, "credential-key-ref")
+    assert loopback_imap_select(mut session, SyncCheckpoint { account_id: "acct-loopback", provider: .Imap, uid_validity: 0u64 }) is .InitialSync
+    session.page_size = 4u64
+    let (page, _) = loopback_imap_fetch_apply(mut session, 10u64, LoopbackImapFetchOptions {})
+    assert page.next_cursor == 4u64
+    assert session.cache.len() > 0u64
+    session.uid_validity = 2u64
+    assert loopback_imap_select(mut session, SyncCheckpoint { account_id: "acct-loopback", provider: .Imap, uid_validity: 1u64 }) is .ResyncRequired
+    assert session.cache.len() == 0u64
+    assert session.cursor == 0u64
+    assert session.message_ledger.message_ids.len() == 0u64
+}
+
+test "fixture flag events apply reversibly and same sequence divergence conflicts" {
+    let cache: Vec<FixtureCacheEntry> = []
+    let ledger = FixtureMessageLedger {}
+    let first: Vec<FixtureEvent> = []
+    first.push(FixtureEvent { sequence: 1u64, thread_id: "t", kind: .Upsert, message_id: "m1" })
+    let stats = loopback_apply_event_page(mut cache, mut ledger, first)
+    assert stats.applied == 1u64
+    let read_events: Vec<FixtureEvent> = []
+    read_events.push(FixtureEvent { sequence: 2u64, thread_id: "t", kind: .MarkRead, message_id: "m2" })
+    assert loopback_apply_event_page(mut cache, mut ledger, read_events).applied == 1u64
+    let .Some(read_entry) = fixture_cache_entry(cache, "t") else { assert false; return }
+    assert read_entry.read
+    let star_events: Vec<FixtureEvent> = []
+    star_events.push(FixtureEvent { sequence: 3u64, thread_id: "t", kind: .Star, message_id: "m3" })
+    assert loopback_apply_event_page(mut cache, mut ledger, star_events).applied == 1u64
+    let .Some(starred_entry) = fixture_cache_entry(cache, "t") else { assert false; return }
+    assert starred_entry.starred
+    let conflict_events: Vec<FixtureEvent> = []
+    conflict_events.push(FixtureEvent { sequence: 3u64, thread_id: "t", kind: .Unstar, message_id: "m4" })
+    let conflict = loopback_apply_event_page(mut cache, mut ledger, conflict_events)
+    assert conflict.conflicts == 1u64
+    assert conflict.applied == 0u64
+    let .Some(unchanged) = fixture_cache_entry(cache, "t") else { assert false; return }
+    assert unchanged.starred
+}
+
+test "gmail loopback pagination incremental history timeout and checkpoint resync are deterministic" {
+    let session = gmail_loopback_session("acct-loopback")
+    let unauthorized = gmail_loopback_list_messages(mut session, GmailLoopbackOptions {})
+    assert unauthorized.status_code == 401u64
+    assert gmail_loopback_authenticate(mut session, "credential-key-ref")
+    let first = gmail_loopback_list_messages(mut session, GmailLoopbackOptions {})
+    assert first.status_code == 200u64
+    assert first.next_page_token == "page-50"
+    assert first.history_id == "512"
+    let timeout = gmail_loopback_incremental_history(mut session, "512", GmailLoopbackOptions { inject_timeout: true })
+    assert timeout.status_code == 0u64
+    assert timeout.retry_after_seconds == 30u64
+    let missing = gmail_loopback_incremental_history(mut session, "", GmailLoopbackOptions {})
+    assert missing.status_code == 409u64
+    let unchanged = gmail_loopback_incremental_history(mut session, "512", GmailLoopbackOptions {})
+    assert unchanged.status_code == 200u64
+    assert unchanged.body.contains("unchanged")
+    let incremental = gmail_loopback_incremental_history(mut session, "500", GmailLoopbackOptions {})
+    assert incremental.status_code == 200u64
+    assert incremental.body.contains("incremental")
+}
+
+test "gmail loopback send distinguishes uncertain timeout from exactly-once reconciliation" {
+    let session = gmail_loopback_session("acct-loopback")
+    assert gmail_loopback_authenticate(mut session, "credential-key-ref")
+    let uncertain = gmail_loopback_send(mut session, "op-uncertain", GmailLoopbackOptions { inject_timeout_after_write: true })
+    assert uncertain.status_code == 0u64
+    assert uncertain.uncertain
+    assert session.sent_operation_ids.len() == 0u64
+    assert session.written_operation_ids.len() == 1u64
+    let reconciled = gmail_loopback_send(mut session, "op-uncertain", GmailLoopbackOptions {})
+    assert reconciled.status_code == 200u64
+    assert !reconciled.uncertain
+    assert session.sent_operation_ids.len() == 1u64
+    let replay = gmail_loopback_send(mut session, "op-uncertain", GmailLoopbackOptions {})
+    assert replay.status_code == 200u64
+    assert replay.body.contains("duplicate")
+    assert session.sent_operation_ids.len() == 1u64
+}
+
+test "gmail loopback draft generations support restart resumption" {
+    let session = gmail_loopback_session("acct-loopback")
+    assert gmail_loopback_save_draft(mut session, true) == 0u64
+    assert gmail_loopback_authenticate(mut session, "credential-key-ref")
+    assert gmail_loopback_save_draft(mut session, true) == 1u64
+    assert gmail_loopback_save_draft(mut session, false) == 1u64
+    assert gmail_loopback_save_draft(mut session, true) == 2u64
+    assert reconcile_loopback_draft(2u64, session.draft_generation, false) is .ResumeLocal
+}
+
+test "smtp loopback timeout after write is uncertain then reconciled without duplicate" {
+    let transport = mock_smtp_transport("acct-loopback")
+    let uncertain = mock_smtp_submit(mut transport, "op-crash", MockSmtpSubmitOptions { inject_timeout_after_write: true })
+    assert uncertain.kind is .Uncertain
+    assert uncertain.error.contains("uncertain")
+    assert transport.completed_operation_ids.len() == 0u64
+    assert transport.written_operation_ids.len() == 1u64
+    let reconciled = mock_smtp_submit(mut transport, "op-crash", MockSmtpSubmitOptions {})
+    assert reconciled.kind is .Accepted
+    assert transport.completed_operation_ids.len() == 1u64
+    let replay = mock_smtp_submit(mut transport, "op-crash", MockSmtpSubmitOptions {})
+    assert replay.kind is .DuplicateIgnored
+    assert transport.completed_operation_ids.len() == 1u64
+    assert outgoing_needs_queue(.Uncertain)
+}

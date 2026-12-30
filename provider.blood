@@ -99,6 +99,7 @@ pub enum OutgoingState {
     Queued
     Sending
     RetryScheduled
+    Uncertain
     Failed
     Sent
 }
@@ -229,7 +230,7 @@ pub fn outgoing_retry_delay_seconds(attempts: u64) -> u64 {
 
 /// Whether an outgoing item should remain in the durable queue.
 pub fn outgoing_needs_queue(state: OutgoingState) -> bool {
-    state is .Queued || state is .Sending || state is .RetryScheduled || state is .Failed
+    state is .Queued || state is .Sending || state is .RetryScheduled || state is .Uncertain || state is .Failed
 }
 
 /// Deterministic fixture-only synchronization state. This transport deliberately
@@ -249,6 +250,10 @@ pub enum FixtureEventKind {
     Archive
     Delete
     Restore
+    MarkRead
+    MarkUnread
+    Star
+    Unstar
 }
 
 pub struct FixtureEvent {
@@ -272,6 +277,8 @@ pub struct FixtureCacheEntry {
     pub kind: FixtureEventKind = .Upsert
     pub archived: bool = false
     pub deleted: bool = false
+    pub read: bool = false
+    pub starred: bool = false
 }
 
 /// Deterministic UIDVALIDITY checkpoint transition for the local IMAP contract.
@@ -346,6 +353,10 @@ pub fn fixture_transport_step(mut state: FixtureSyncState, total_events: u64) ->
             FixtureEventKind.Delete
         } else if sequence % 7u64 == 0u64 && sequence > 0u64 {
             FixtureEventKind.Archive
+        } else if sequence % 31u64 == 0u64 && sequence > 0u64 {
+            FixtureEventKind.MarkRead
+        } else if sequence % 23u64 == 0u64 && sequence > 0u64 {
+            FixtureEventKind.Star
         } else {
             FixtureEventKind.Upsert
         }
@@ -380,6 +391,10 @@ pub fn apply_fixture_event(mut entries: Vec<FixtureCacheEntry>, event: FixtureEv
                 .Archive => { entries[i].archived = true; entries[i].deleted = false }
                 .Delete => { entries[i].deleted = true }
                 .Restore => { entries[i].archived = false; entries[i].deleted = false }
+                .MarkRead => { entries[i].read = true }
+                .MarkUnread => { entries[i].read = false }
+                .Star => { entries[i].starred = true }
+                .Unstar => { entries[i].starred = false }
             }
             return true
         }
@@ -403,11 +418,11 @@ pub fn fixture_cache_entry(entries: Vec<FixtureCacheEntry>, thread_id: str) -> O
 
 /// Endpoint values for the deterministic local transport contract. The `.local`
 /// names are documentation-only fixture identifiers and are never opened.
-pub fn mock_imap_endpoint() -> ProviderEndpoint {
+priv fn mock_imap_endpoint() -> ProviderEndpoint {
     ProviderEndpoint { host: "mock.imap.local", port: 993u64, security: .Tls }
 }
 
-pub fn mock_smtp_endpoint() -> ProviderEndpoint {
+priv fn mock_smtp_endpoint() -> ProviderEndpoint {
     ProviderEndpoint { host: "mock.smtp.local", port: 465u64, security: .Tls }
 }
 
@@ -442,9 +457,10 @@ pub struct MockSmtpTransport {
     pub account_id: str
     pub status: MockTransportStatus = MockTransportStatus {}
     pub completed_operation_ids: Vec<str> = []
+    pub written_operation_ids: Vec<str> = []
 }
 
-pub fn mock_imap_transport(account_id: str) -> MockImapTransport {
+priv fn mock_imap_transport(account_id: str) -> MockImapTransport {
     MockImapTransport { account_id: account_id.clone() }
 }
 
@@ -468,7 +484,7 @@ pub struct MockImapFetchOptions {
 /// Fetch one deterministic IMAP-like page. Offline and injected failure states do
 /// not advance the cursor. A later online call reconnects locally and resumes at
 /// the same cursor, making retry behavior explicit and testable.
-pub fn mock_imap_fetch_page(mut transport: MockImapTransport, total_events: u64, options: MockImapFetchOptions) -> FixtureSyncPage {
+priv fn mock_imap_fetch_page(mut transport: MockImapTransport, total_events: u64, options: MockImapFetchOptions) -> FixtureSyncPage {
     if options.offline {
         let delay = mock_transport_backoff(mut transport.status, "offline")
         return FixtureSyncPage { next_cursor: transport.cursor, retry_delay_seconds: delay }
@@ -493,7 +509,7 @@ pub fn mock_imap_fetch_page(mut transport: MockImapTransport, total_events: u64,
 /// Mark the local IMAP session disconnected. The next successful fetch is a
 /// deterministic reconnect at the unchanged cursor rather than a resync that
 /// would duplicate mailbox state.
-pub fn mock_imap_disconnect(mut transport: MockImapTransport, error: str) {
+priv fn mock_imap_disconnect(mut transport: MockImapTransport, error: str) {
     transport.status.phase = if error.is_empty() { .Disconnected } else { .Failed }
     transport.status.last_error = error.clone()
 }
@@ -501,7 +517,7 @@ pub fn mock_imap_disconnect(mut transport: MockImapTransport, error: str) {
 /// Validate a durable checkpoint against the current deterministic IMAP fixture
 /// generation. Wrong-account checkpoints and generation changes both force a
 /// resync rather than mixing incompatible cache entries.
-pub fn mock_imap_checkpoint_transition(transport: MockImapTransport, checkpoint: SyncCheckpoint) -> UidValidityTransition {
+priv fn mock_imap_checkpoint_transition(transport: MockImapTransport, checkpoint: SyncCheckpoint) -> UidValidityTransition {
     if checkpoint.account_id != transport.account_id { return .ResyncRequired }
     uidvalidity_transition(transport.uid_validity, checkpoint.uid_validity)
 }
@@ -511,6 +527,7 @@ pub enum MockSmtpResultKind {
     Accepted
     DuplicateIgnored
     RetryScheduled
+    Uncertain
 }
 
 pub struct MockSmtpResult {
@@ -531,6 +548,7 @@ priv fn str_list_contains(items: Vec<str>, wanted: str) -> bool {
 pub struct MockSmtpSubmitOptions {
     pub offline: bool = false
     pub inject_transient_failure: bool = false
+    pub inject_timeout_after_write: bool = false
 }
 
 /// Submit an outgoing operation to the deterministic local SMTP contract.
@@ -549,9 +567,392 @@ pub fn mock_smtp_submit(mut transport: MockSmtpTransport, operation_id: str, opt
         let delay = mock_transport_backoff(mut transport.status, "deterministic fixture smtp failure")
         return MockSmtpResult { kind: .RetryScheduled, operation_id: operation_id.clone(), retry_delay_seconds: delay, error: "deterministic fixture smtp failure" }
     }
-    transport.completed_operation_ids.push(operation_id.clone())
+    if options.inject_timeout_after_write {
+        if !str_list_contains(transport.written_operation_ids, operation_id) {
+            transport.written_operation_ids.push(operation_id.clone())
+        }
+        transport.status.phase = .Failed
+        transport.status.last_error = "timeout after fixture write; delivery outcome uncertain"
+        return MockSmtpResult { kind: .Uncertain, operation_id: operation_id.clone(), error: "timeout after fixture write; delivery outcome uncertain" }
+    }
+    if str_list_contains(transport.written_operation_ids, operation_id) {
+        // The loopback protocol has an operation-id ledger, so retrying the same
+        // operation reconciles the earlier write instead of creating a second one.
+        // Real SMTP without such a provider-level idempotency key cannot make the
+        // stronger exactly-once claim; callers must preserve the uncertain state.
+        transport.completed_operation_ids.push(operation_id.clone())
+    } else {
+        transport.completed_operation_ids.push(operation_id.clone())
+    }
     transport.status.phase = .Connected
     transport.status.attempts = 0u64
     transport.status.last_error = ""
     MockSmtpResult { kind: .Accepted, operation_id: operation_id.clone() }
+}
+
+/// Documentation-only loopback fixture endpoints. `.invalid` is intentional:
+/// these names are protocol identifiers and must never resolve or be opened.
+pub fn loopback_imap_endpoint() -> ProviderEndpoint {
+    ProviderEndpoint { host: "imap.loopback.invalid", port: 993u64, security: .Tls }
+}
+
+pub fn loopback_smtp_endpoint() -> ProviderEndpoint {
+    ProviderEndpoint { host: "smtp.loopback.invalid", port: 465u64, security: .Tls }
+}
+
+pub fn loopback_gmail_http_endpoint() -> ProviderEndpoint {
+    ProviderEndpoint { host: "gmail.loopback.invalid", port: 443u64, security: .Tls }
+}
+
+/// Events in the explicit synthetic authentication state machine. No event
+/// carries a token, authorization code, password, or assertion; credentials are
+/// represented only by a platform credential key outside this pure state machine.
+@derive(Copy, Eq, Show)
+pub enum SyntheticAuthEvent {
+    ConfigurePlaceholder
+    BeginInteractive
+    CompleteInteractive
+    RefreshSucceeded
+    ExpireAccess
+    Revoke
+}
+
+/// Validate one synthetic OAuth/token-placeholder transition. Invalid transitions
+/// return `.None` instead of silently manufacturing an authenticated state.
+pub fn synthetic_auth_transition(state: ProviderAuthState, event: SyntheticAuthEvent) -> Option<ProviderAuthState> {
+    match event {
+        .ConfigurePlaceholder => {
+            if state is .NotConfigured || state is .Revoked { return .Some(.InteractiveRequired) }
+        }
+        .BeginInteractive => {
+            if state is .InteractiveRequired || state is .NotConfigured { return .Some(.InteractiveRequired) }
+        }
+        .CompleteInteractive => {
+            if state is .InteractiveRequired { return .Some(.Refreshable) }
+        }
+        .RefreshSucceeded => {
+            if state is .Refreshable || state is .Authenticated { return .Some(.Authenticated) }
+        }
+        .ExpireAccess => {
+            if state is .Authenticated { return .Some(.Refreshable) }
+        }
+        .Revoke => {
+            if state is .InteractiveRequired || state is .Refreshable || state is .Authenticated { return .Some(.Revoked) }
+        }
+    }
+    .None
+}
+
+/// Non-secret token metadata suitable for fixture tests. The absence of token
+/// material is deliberate: a real refresh/access token must remain in an audited
+/// platform credential backend and must never be serialized into mail cache files.
+pub struct SyntheticTokenPlaceholder {
+    pub credential_key: str
+    pub expires_at: u64
+    pub scope_count: u64
+    pub generation: u64 = 1u64
+}
+
+pub fn synthetic_token_placeholder_valid(token: SyntheticTokenPlaceholder, now: u64) -> bool {
+    !token.credential_key.trim().is_empty() && token.expires_at > now && token.scope_count > 0u64 && token.generation > 0u64
+}
+
+/// Generic deterministic session lifecycle used by the loopback protocol tests.
+/// Cursor/checkpoint state survives timeout, crash, and restart. Cancellation is
+/// terminal for the session generation rather than being silently retried.
+@derive(Copy, Eq, Show)
+pub enum LoopbackSessionPhase {
+    Disconnected
+    Connected
+    Backoff
+    Crashed
+    Cancelled
+}
+
+@derive(Copy, Eq, Show)
+pub enum LoopbackSessionEvent {
+    Connect
+    Timeout
+    Crash
+    Restart
+    Cancel
+}
+
+@derive(Copy)
+pub struct LoopbackSessionState {
+    pub phase: LoopbackSessionPhase = .Disconnected
+    pub generation: u64 = 0u64
+    pub cursor: u64 = 0u64
+    pub attempts: u64 = 0u64
+}
+
+pub fn loopback_session_transition(mut state: LoopbackSessionState, event: LoopbackSessionEvent) {
+    if state.phase is .Cancelled { return }
+    match event {
+        .Connect => {
+            if !(state.phase is .Connected) {
+                state.phase = .Connected
+                state.generation += 1u64
+                state.attempts = 0u64
+            }
+        }
+        .Timeout => {
+            if state.phase is .Connected {
+                state.phase = .Backoff
+                state.attempts += 1u64
+            }
+        }
+        .Crash => {
+            if !(state.phase is .Cancelled) { state.phase = .Crashed }
+        }
+        .Restart => {
+            if state.phase is .Crashed || state.phase is .Backoff {
+                state.phase = .Disconnected
+                state.generation += 1u64
+                state.attempts = 0u64
+            }
+        }
+        .Cancel => state.phase = .Cancelled
+    }
+}
+
+/// Application-level result of reconciling a local draft with a fixture remote
+/// draft generation after restart. This keeps resumption explicit instead of
+/// blindly overwriting either side.
+@derive(Copy, Eq, Show)
+pub enum LoopbackDraftResolution {
+    ResumeLocal
+    UploadLocal
+    KeepRemote
+    ConflictRequiresReview
+}
+
+pub fn reconcile_loopback_draft(local_generation: u64, remote_generation: u64, local_dirty: bool) -> LoopbackDraftResolution {
+    if local_generation == 0u64 && remote_generation == 0u64 { return .ResumeLocal }
+    if local_generation == remote_generation { return if local_dirty { .UploadLocal } else { .ResumeLocal } }
+    if remote_generation == 0u64 && local_dirty { return .UploadLocal }
+    if local_generation == 0u64 { return .KeepRemote }
+    .ConflictRequiresReview
+}
+
+@derive(Copy)
+pub struct LoopbackApplyStats {
+    pub applied: u64 = 0u64
+    pub duplicates: u64 = 0u64
+    pub conflicts: u64 = 0u64
+}
+
+/// Apply one deterministic event page with message-id duplicate suppression and
+/// explicit flag/mutation conflict accounting. A same-sequence divergent event is
+/// counted as a conflict and does not mutate the cache.
+pub fn loopback_apply_event_page(mut cache: Vec<FixtureCacheEntry>, mut ledger: FixtureMessageLedger, events: Vec<FixtureEvent>) -> LoopbackApplyStats {
+    let stats = LoopbackApplyStats {}
+    for event in events {
+        if fixture_cache_entry(cache, event.thread_id) is .Some(existing) {
+            if classify_fixture_event(existing, event) is .ConflictRequiresResync {
+                stats.conflicts += 1u64
+                continue
+            }
+        }
+        if fixture_message_ledger_record(mut ledger, event.message_id) {
+            if apply_fixture_event(mut cache, event) { stats.applied += 1u64 }
+        } else {
+            stats.duplicates += 1u64
+        }
+    }
+    stats
+}
+
+/// Explicit loopback IMAP-like session. It models connect/auth/select/fetch and
+/// deterministic failure without sockets. The credential key is a lookup key, not
+/// a password or token.
+pub struct LoopbackImapSession {
+    pub account_id: str
+    pub credential_key: str = ""
+    pub uid_validity: u64 = 1u64
+    pub cursor: u64 = 0u64
+    pub page_size: u64 = 50u64
+    pub authenticated: bool = false
+    pub selected: bool = false
+    pub cache: Vec<FixtureCacheEntry> = []
+    pub message_ledger: FixtureMessageLedger = FixtureMessageLedger {}
+    pub lifecycle: LoopbackSessionState = LoopbackSessionState {}
+}
+
+pub fn loopback_imap_session(account_id: str) -> LoopbackImapSession {
+    LoopbackImapSession { account_id: account_id.clone() }
+}
+
+pub fn loopback_imap_connect(mut session: LoopbackImapSession) -> bool {
+    if session.account_id.trim().is_empty() { return false }
+    loopback_session_transition(mut session.lifecycle, .Connect)
+    session.lifecycle.phase is .Connected
+}
+
+pub fn loopback_imap_authenticate(mut session: LoopbackImapSession, credential_key: str) -> bool {
+    if !(session.lifecycle.phase is .Connected) || credential_key.trim().is_empty() { return false }
+    session.credential_key = credential_key.clone()
+    session.authenticated = true
+    true
+}
+
+pub fn loopback_imap_select(mut session: LoopbackImapSession, checkpoint: SyncCheckpoint) -> UidValidityTransition {
+    if !session.authenticated { return .ResyncRequired }
+    if checkpoint.account_id != session.account_id {
+        session.cache.clear()
+        session.message_ledger.message_ids.clear()
+        session.cursor = 0u64
+        session.selected = true
+        return .ResyncRequired
+    }
+    let transition = uidvalidity_transition(session.uid_validity, checkpoint.uid_validity)
+    if transition is .ResyncRequired {
+        session.cache.clear()
+        session.message_ledger.message_ids.clear()
+        session.cursor = 0u64
+    }
+    session.selected = true
+    transition
+}
+
+@derive(Copy)
+pub struct LoopbackImapFetchOptions {
+    pub offline: bool = false
+    pub inject_timeout: bool = false
+}
+
+/// Fetch and apply one page. Timeouts/backoff preserve cursor and ledger state;
+/// successful pages use the shared deterministic duplicate/reordering generator.
+pub fn loopback_imap_fetch_apply(mut session: LoopbackImapSession, total_events: u64, options: LoopbackImapFetchOptions) -> (FixtureSyncPage, LoopbackApplyStats) {
+    let empty = FixtureSyncPage { next_cursor: session.cursor }
+    if !session.selected {
+        return (empty, LoopbackApplyStats {})
+    }
+    if options.offline || options.inject_timeout {
+        loopback_session_transition(mut session.lifecycle, .Timeout)
+        return (FixtureSyncPage {
+            next_cursor: session.cursor,
+            retry_delay_seconds: outgoing_retry_delay_seconds(session.lifecycle.attempts),
+        }, LoopbackApplyStats {})
+    }
+    let state = FixtureSyncState { cursor: session.cursor, page_size: session.page_size }
+    let page = fixture_transport_step(mut state, total_events)
+    session.cursor = page.next_cursor
+    session.lifecycle.cursor = session.cursor
+    session.lifecycle.phase = .Connected
+    let stats = loopback_apply_event_page(mut session.cache, mut session.message_ledger, page.events)
+    (page, stats)
+}
+
+@derive(Copy)
+pub struct GmailLoopbackOptions {
+    pub offline: bool = false
+    pub inject_timeout: bool = false
+    pub inject_timeout_after_write: bool = false
+}
+
+pub struct GmailLoopbackResponse {
+    pub status_code: u64
+    pub body: str = ""
+    pub next_page_token: str = ""
+    pub history_id: str = ""
+    pub retry_after_seconds: u64 = 0u64
+    pub uncertain: bool = false
+}
+
+/// Deterministic Gmail-HTTP-shaped loopback session. Paths and responses look
+/// like the provider contract, but the endpoint is `.invalid`, no socket exists,
+/// and no public Google endpoint is contacted.
+pub struct GmailLoopbackSession {
+    pub account_id: str
+    pub credential_key: str = ""
+    pub authenticated: bool = false
+    pub page_token: u64 = 0u64
+    pub history_id: u64 = 512u64
+    pub attempts: u64 = 0u64
+    pub sent_operation_ids: Vec<str> = []
+    pub written_operation_ids: Vec<str> = []
+    pub draft_generation: u64 = 0u64
+}
+
+pub fn gmail_loopback_session(account_id: str) -> GmailLoopbackSession {
+    GmailLoopbackSession { account_id: account_id.clone() }
+}
+
+pub fn gmail_loopback_authenticate(mut session: GmailLoopbackSession, credential_key: str) -> bool {
+    if credential_key.trim().is_empty() || session.account_id.trim().is_empty() { return false }
+    session.credential_key = credential_key.clone()
+    session.authenticated = true
+    true
+}
+
+priv fn gmail_loopback_failure(mut session: GmailLoopbackSession, error: str) -> GmailLoopbackResponse {
+    session.attempts += 1u64
+    GmailLoopbackResponse { status_code: 0u64, body: error.clone(), retry_after_seconds: outgoing_retry_delay_seconds(session.attempts) }
+}
+
+/// Simulate `GET /gmail/v1/users/me/messages?pageToken=...` against isolated
+/// fixture state. Pagination is monotonic and duplicate prevention remains the
+/// caller's message-id ledger responsibility, as it is for real provider APIs.
+pub fn gmail_loopback_list_messages(mut session: GmailLoopbackSession, options: GmailLoopbackOptions) -> GmailLoopbackResponse {
+    if !session.authenticated { return GmailLoopbackResponse { status_code: 401u64, body: "authentication placeholder required" } }
+    if options.offline { return gmail_loopback_failure(mut session, "offline") }
+    if options.inject_timeout { return gmail_loopback_failure(mut session, "timeout before fixture response") }
+    session.attempts = 0u64
+    let current = session.page_token
+    session.page_token += 50u64
+    let done = session.page_token >= session.history_id
+    GmailLoopbackResponse {
+        status_code: 200u64,
+        body: "loopback messages ${current}..${session.page_token}",
+        next_page_token: if done { "" } else { "page-${session.page_token}" },
+        history_id: "${session.history_id}",
+    }
+}
+
+/// Simulate `GET /gmail/v1/users/me/history?startHistoryId=...`. Empty checkpoints
+/// are explicit resync errors; stale checkpoints produce deterministic incremental
+/// fixture history without contacting a public endpoint.
+pub fn gmail_loopback_incremental_history(mut session: GmailLoopbackSession, checkpoint_history_id: str, options: GmailLoopbackOptions) -> GmailLoopbackResponse {
+    if !session.authenticated { return GmailLoopbackResponse { status_code: 401u64, body: "authentication placeholder required" } }
+    if options.offline { return gmail_loopback_failure(mut session, "offline") }
+    if options.inject_timeout { return gmail_loopback_failure(mut session, "timeout before fixture history response") }
+    if checkpoint_history_id.trim().is_empty() {
+        return GmailLoopbackResponse { status_code: 409u64, body: "history checkpoint missing; metadata resync required" }
+    }
+    session.attempts = 0u64
+    GmailLoopbackResponse {
+        status_code: 200u64,
+        body: if checkpoint_history_id == "${session.history_id}" { "loopback history unchanged" } else { "loopback incremental history from checkpoint" },
+        history_id: "${session.history_id}",
+    }
+}
+
+/// Simulate the delivery-outcome distinction for `messages/send`. A timeout after
+/// write is uncertain, not failed-before-write. Replaying the same operation id
+/// reconciles through the loopback ledger and is acknowledged exactly once.
+pub fn gmail_loopback_send(mut session: GmailLoopbackSession, operation_id: str, options: GmailLoopbackOptions) -> GmailLoopbackResponse {
+    if !session.authenticated { return GmailLoopbackResponse { status_code: 401u64, body: "authentication placeholder required" } }
+    if operation_id.trim().is_empty() { return GmailLoopbackResponse { status_code: 400u64, body: "operation id required" } }
+    if str_list_contains(session.sent_operation_ids, operation_id) {
+        return GmailLoopbackResponse { status_code: 200u64, body: "duplicate operation reconciled", uncertain: false }
+    }
+    if options.offline { return gmail_loopback_failure(mut session, "offline before fixture write") }
+    if options.inject_timeout_after_write {
+        if !str_list_contains(session.written_operation_ids, operation_id) {
+            session.written_operation_ids.push(operation_id.clone())
+        }
+        return GmailLoopbackResponse { status_code: 0u64, body: "timeout after fixture write", uncertain: true }
+    }
+    session.sent_operation_ids.push(operation_id.clone())
+    session.attempts = 0u64
+    GmailLoopbackResponse { status_code: 200u64, body: "loopback message accepted once", uncertain: false }
+}
+
+/// Deterministic draft checkpoint update. The generation is monotonic so restart
+/// reconciliation can distinguish resume/upload/conflict without storing secrets.
+pub fn gmail_loopback_save_draft(mut session: GmailLoopbackSession, dirty: bool) -> u64 {
+    if !session.authenticated { return 0u64 }
+    if dirty { session.draft_generation += 1u64 }
+    session.draft_generation
 }

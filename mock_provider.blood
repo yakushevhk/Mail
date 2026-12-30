@@ -21,7 +21,7 @@ pub fn mock_accounts() -> Vec<Account> {
             id: "acct-mock-work",
             email: "ada@work.example",
             display_name: "Ada Work",
-            provider: .Mock,
+            provider: .Gmail,
             credential_key: "mock-work",
             status: .Ready,
         },
