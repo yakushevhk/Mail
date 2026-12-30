@@ -152,7 +152,7 @@ pub struct AppState {
     pub mailboxes_expanded: bool = true
     pub labels_expanded: bool = true
     pub theme_mode: ThemeMode = .System
-    pub density: DensityMode = .Compact
+    pub density: DensityMode = .Comfortable
     pub high_contrast: bool = false
     pub zoom_level: u64 = 100u64
     pub settings_open: bool = false

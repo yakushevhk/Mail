@@ -309,10 +309,10 @@ test "light and dark palettes provide distinct surfaces and density changes metr
     assert light.text != dark.text
     assert light.border != dark.border
     let s = AppState.mock()
+    assert row_pad(s) == 8.0
+    s.density = .Compact
     assert row_pad(s) == 4.0
     assert list_font(s) == 11.0
-    s.density = .Comfortable
-    assert row_pad(s) == 8.0
 }
 
 test "search includes attachment filenames and zero-result state is empty" {
