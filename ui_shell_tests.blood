@@ -393,7 +393,7 @@ test "thread row memo stamps cover visual state changes" {
 }
 
 test "stored preferences encode and decode theme density and clamped split width" {
-    let encoded = prefs_encode(.Light, .Roomy, 388.0)
+    let encoded = prefs_encode(.Light, .Roomy, 388.0, true, 115u64)
     assert encoded.contains("theme=light")
     assert encoded.contains("density=roomy")
     let decoded = prefs_decode(encoded)
@@ -402,6 +402,8 @@ test "stored preferences encode and decode theme density and clamped split width
         assert prefs.theme_mode == .Light
         assert prefs.density == .Roomy
         assert prefs.list_width == 388.0
+        assert prefs.high_contrast
+        assert prefs.zoom_level == 115u64
     }
     assert prefs_decode("theme=unknown") is .None
     if prefs_decode("theme=dark\ndensity=compact\nlist_width=999\n") is .Some(clamped) {
@@ -685,7 +687,9 @@ test "preference decode migrates versionless v1 files and rejects future version
     assert prefs.theme_mode is .Light
     assert prefs.density is .Compact
     assert prefs.list_width == 390.0
+    assert prefs_decode("version=4\ntheme=light\ndensity=compact\nlist_width=390\n") is .None
     assert prefs_decode("version=3\ntheme=light\ndensity=compact\nlist_width=390\n") is .None
+    assert prefs_decode("version=3\ntheme=light\ndensity=compact\nlist_width=390\nhigh_contrast=1\nzoom=999\n") is .None
     assert prefs_decode("version=2\ntheme=light\ndensity=compact\nlist_width=") is .None
 }
 
@@ -807,4 +811,58 @@ test "send completion replay does not create duplicate sent operations" {
     assert s.outgoing[0].state is .Sent
     assert !send_compose(mut s)
     assert s.outgoing.len() == 1u64
+}
+
+test "virtual rows use bounded content-variable heights and zoom scaling" {
+    let s = fixture_state(100u64)
+    let thread = s.threads[0].clone()
+    thread.subject = "Short"
+    thread.snippet = "Short"
+    let compact_height = thread_content_height(s, thread)
+    thread.subject = "This is a deliberately long synthetic subject that needs a second line"
+    thread.snippet = "This is a deliberately long synthetic snippet with enough content to need another wrapped row line"
+    assert thread_content_height(s, thread) > compact_height
+    let zoomed = s
+    zoomed.zoom_level = 130u64
+    assert thread_row_height(zoomed) > thread_row_height(s)
+    assert list_font(zoomed) > list_font(s)
+    assert reader_font(zoomed) > reader_font(s)
+}
+
+test "stable virtual scroll anchor survives search filtering" {
+    let s = fixture_state(1000u64)
+    assert s.thread_vlist.scroll_to(ui.engine.units(6400.0))
+    let before = s.thread_vlist.shown()
+    let anchor_row = before.first
+    while anchor_row < s.thread_entry_ids.len() && s.thread_entry_ids[anchor_row].is_empty() {
+        anchor_row += 1u64
+    }
+    let anchor = s.thread_entry_ids[anchor_row].clone()
+    let anchor_subject = ""
+    for thread in visible_threads(s) {
+        if thread.id == anchor { anchor_subject = thread.subject.clone() }
+    }
+    assert !anchor_subject.is_empty()
+    s.search = anchor_subject
+    rebuild_thread_vlist(mut s, true)
+    let after = s.thread_vlist.shown()
+    let still_anchor = false
+    for row in after.first..after.end {
+        if row < s.thread_entry_ids.len() && s.thread_entry_ids[row] == anchor {
+            still_anchor = true
+        }
+    }
+    assert still_anchor
+}
+
+test "high contrast palette differs in both themes and preserves dark semantics" {
+    let dark = palette_accessible(.Dark, true)
+    let dark_base = palette_accessible(.Dark, false)
+    let light = palette_accessible(.Light, true)
+    let light_base = palette_accessible(.Light, false)
+    assert dark.dark
+    assert !light.dark
+    assert dark.bg != dark_base.bg
+    assert light.border != light_base.border
+    assert dark.text != dark_base.muted
 }

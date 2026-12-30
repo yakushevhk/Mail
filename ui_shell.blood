@@ -69,6 +69,8 @@ pub enum Msg {
     ImportMimeFixture
     CycleTheme
     CycleDensity
+    ToggleHighContrast
+    CycleZoom
     OpenSettings
     CloseSettings
     EscapePressed
@@ -119,6 +121,8 @@ pub struct AppState {
     pub labels_expanded: bool = true
     pub theme_mode: ThemeMode = .System
     pub density: DensityMode = .Comfortable
+    pub high_contrast: bool = false
+    pub zoom_level: u64 = 100u64
     pub settings_open: bool = false
     pub composer_open: bool = false
     pub composer_mode: ComposerMode = .New
@@ -240,6 +244,37 @@ pub fn palette_for(mode: ThemeMode) -> Palette {
     }
 }
 
+pub fn palette_accessible(mode: ThemeMode, high_contrast: bool) -> Palette {
+    let p = palette_for(mode)
+    if !high_contrast { return p }
+    if p.dark {
+        p.bg = ui.Color.from_rgb(0x000000u32, 1.0)
+        p.surface = ui.Color.from_rgb(0x050505u32, 1.0)
+        p.surface_alt = ui.Color.from_rgb(0x101010u32, 1.0)
+        p.border = ui.Color.from_rgb(0x8f8f95u32, 1.0)
+        p.divider = ui.Color.from_rgb(0x67676fu32, 1.0)
+        p.text = ui.Color.from_rgb(0xffffffu32, 1.0)
+        p.muted = ui.Color.from_rgb(0xd8d8dcu32, 1.0)
+        p.subtle = ui.Color.from_rgb(0xb9b9c0u32, 1.0)
+        p.accent = ui.Color.from_rgb(0xaeb9ffu32, 1.0)
+        p.accent_soft = ui.Color.srgb(174u8, 185u8, 255u8, 0.22)
+        p.unread = ui.Color.from_rgb(0xc2cbffu32, 1.0)
+    } else {
+        p.bg = ui.Color.from_rgb(0xffffffu32, 1.0)
+        p.surface = ui.Color.from_rgb(0xffffffu32, 1.0)
+        p.surface_alt = ui.Color.from_rgb(0xf4f4f4u32, 1.0)
+        p.border = ui.Color.from_rgb(0x222226u32, 1.0)
+        p.divider = ui.Color.from_rgb(0x3b3b40u32, 1.0)
+        p.text = ui.Color.from_rgb(0x000000u32, 1.0)
+        p.muted = ui.Color.from_rgb(0x242428u32, 1.0)
+        p.subtle = ui.Color.from_rgb(0x3c3c42u32, 1.0)
+        p.accent = ui.Color.from_rgb(0x2439b8u32, 1.0)
+        p.accent_soft = ui.Color.srgb(36u8, 57u8, 184u8, 0.16)
+        p.unread = ui.Color.from_rgb(0x182da0u32, 1.0)
+    }
+    p
+}
+
 priv fn kit_theme(p: Palette) -> ui.tokens.Theme {
     if p.dark { .Dark } else { .Light }
 }
@@ -257,6 +292,15 @@ priv fn density_name(density: DensityMode) -> str {
         .Comfortable => "Comfortable"
         .Compact => "Compact"
         .Roomy => "Roomy"
+    }
+}
+
+priv fn zoom_name(level: u64) -> str {
+    match level {
+        85u64 => "85%"
+        115u64 => "115%"
+        130u64 => "130%"
+        _ => "100%"
     }
 }
 
@@ -292,19 +336,35 @@ pub fn AppState.mock() -> AppState {
 }
 
 priv fn thread_row_height(s: AppState) -> f32 {
-    match s.density {
+    let base = match s.density {
         .Comfortable => 78.0
         .Compact => 64.0
         .Roomy => 86.0
     }
+    base * zoom_scale(s)
+}
+
+priv fn thread_subject_lines(thread: ThreadSummary) -> u64 {
+    if thread.subject.len() > 24u64 { 2u64 } else { 1u64 }
+}
+
+priv fn thread_snippet_lines(thread: ThreadSummary) -> u64 {
+    if thread.snippet.len() > 58u64 { 2u64 } else { 1u64 }
+}
+
+priv fn thread_content_height(s: AppState, thread: ThreadSummary) -> f32 {
+    let size = list_font(s)
+    let extra_lines = thread_subject_lines(thread) + thread_snippet_lines(thread) - 2u64
+    thread_row_height(s) + extra_lines.to_f32() * (size + 4.0)
 }
 
 priv fn thread_header_height(s: AppState) -> f32 {
-    match s.density {
+    let base = match s.density {
         .Comfortable => 29.0
         .Compact => 25.0
         .Roomy => 32.0
     }
+    base * zoom_scale(s)
 }
 
 priv fn flatten_thread_entries(visible: Vec<ThreadSummary>) -> Vec<ThreadListEntry> {
@@ -324,13 +384,13 @@ priv fn flatten_thread_entries(visible: Vec<ThreadSummary>) -> Vec<ThreadListEnt
     entries
 }
 
-priv fn build_thread_vlist(s: AppState, entries: Vec<ThreadListEntry>) -> ui.VList {
+priv fn build_thread_vlist(s: AppState, entries: Vec<ThreadListEntry>, visible: Vec<ThreadSummary>) -> ui.VList {
     let heights: Vec<i64> = []
     let heads: Vec<bool> = []
     for entry in entries {
         match entry {
             .Header(_) => heights.push(ui.engine.units(thread_header_height(s)))
-            .Thread(_) => heights.push(ui.engine.units(thread_row_height(s)))
+            .Thread(ix) => heights.push(ui.engine.units(if ix < visible.len() { thread_content_height(s, visible[ix]) } else { thread_row_height(s) }))
         }
         heads.push(false)
     }
@@ -348,13 +408,13 @@ priv fn entry_ids(entries: Vec<ThreadListEntry>, visible: Vec<ThreadSummary>) ->
     ids
 }
 
-priv fn entry_offset_units(s: AppState, entries: Vec<ThreadListEntry>, pos: u64) -> i64 {
+priv fn entry_offset_units(s: AppState, entries: Vec<ThreadListEntry>, visible: Vec<ThreadSummary>, pos: u64) -> i64 {
     let top = 0
     for i in 0..pos {
         if i < entries.len() {
             top += match entries[i] {
                 .Header(_) => ui.engine.units(thread_header_height(s))
-                .Thread(_) => ui.engine.units(thread_row_height(s))
+                .Thread(ix) => ui.engine.units(if ix < visible.len() { thread_content_height(s, visible[ix]) } else { thread_row_height(s) })
             }
         }
     }
@@ -378,7 +438,7 @@ priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
     let entries = flatten_thread_entries(visible)
     let ids = entry_ids(entries, visible)
     let old_offset = if preserve_offset && s.thread_vlist.len() > 0u64 { s.thread_vlist.offset() } else { 0 }
-    s.thread_vlist = build_thread_vlist(s, entries)
+    s.thread_vlist = build_thread_vlist(s, entries, visible)
     s.thread_entries = entries
     s.thread_entry_ids = ids
     if preserve_offset {
@@ -386,7 +446,7 @@ priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
         if !anchor_id.is_empty() {
             for i in 0..s.thread_entry_ids.len() {
                 if s.thread_entry_ids[i] == anchor_id {
-                    next_offset = entry_offset_units(s, s.thread_entries, i)
+                    next_offset = entry_offset_units(s, s.thread_entries, visible, i)
                     break
                 }
             }
@@ -414,10 +474,10 @@ priv fn scroll_selected_into_view(mut s: AppState) {
     for i in 0..pos {
         top += match s.thread_entries[i] {
             .Header(_) => ui.engine.units(thread_header_height(s))
-            .Thread(_) => ui.engine.units(thread_row_height(s))
+            .Thread(ix) => ui.engine.units(if ix < visible.len() { thread_content_height(s, visible[ix]) } else { thread_row_height(s) })
         }
     }
-    let row_h = ui.engine.units(thread_row_height(s))
+    let row_h = if s.thread_entries[pos] is .Thread(ix) && ix < visible.len() { ui.engine.units(thread_content_height(s, visible[ix])) } else { ui.engine.units(thread_row_height(s)) }
     let view_h = ui.engine.units(640.0)
     let offset = s.thread_vlist.offset()
     if top < offset {
@@ -455,28 +515,35 @@ priv fn accent_style(p: Palette, size: f32, face: u8) -> ui.Style {
     }
 }
 
+priv fn zoom_scale(s: AppState) -> f32 {
+    s.zoom_level.to_f32() / 100.0
+}
+
 priv fn row_pad(s: AppState) -> f32 {
-    match s.density {
+    let base = match s.density {
         .Comfortable => 10.0
         .Compact => 7.0
         .Roomy => 12.0
     }
+    base * zoom_scale(s)
 }
 
 priv fn list_font(s: AppState) -> f32 {
-    match s.density {
+    let base = match s.density {
         .Comfortable => 13.0
         .Compact => 12.0
         .Roomy => 14.0
     }
+    base * zoom_scale(s)
 }
 
 priv fn reader_font(s: AppState) -> f32 {
-    match s.density {
+    let base = match s.density {
         .Comfortable => 16.0
         .Compact => 15.0
         .Roomy => 17.0
     }
+    base * zoom_scale(s)
 }
 
 priv fn fixture_scale_name(scale: u64) -> str {
@@ -998,15 +1065,19 @@ pub struct StoredPrefs {
     pub theme_mode: ThemeMode
     pub density: DensityMode
     pub list_width: f32
+    pub high_contrast: bool = false
+    pub zoom_level: u64 = 100u64
 }
 
-pub fn prefs_encode(theme_mode: ThemeMode, density: DensityMode, list_width: f32) -> str {
+pub fn prefs_encode(theme_mode: ThemeMode, density: DensityMode, list_width: f32, high_contrast: bool, zoom_level: u64) -> str {
     let theme = match theme_mode { .System => "system", .Light => "light", .Dark => "dark" }
     let density_text = match density { .Comfortable => "comfortable", .Compact => "compact", .Roomy => "roomy" }
-    "version=2
+    "version=3
 theme=${theme}
 density=${density_text}
 list_width=${list_width.to_u64()}
+high_contrast=${if high_contrast { 1u64 } else { 0u64 }}
+zoom=${zoom_level}
 "
 }
 
@@ -1023,6 +1094,8 @@ pub fn prefs_decode(text: str) -> Option<StoredPrefs> {
     let theme: Option<ThemeMode> = .None
     let density: Option<DensityMode> = .None
     let width: Option<u64> = .None
+    let contrast: Option<bool> = .None
+    let zoom: Option<u64> = .None
     let version = 1u64
     let bad_version = false
     for line in text.lines() {
@@ -1049,6 +1122,12 @@ pub fn prefs_decode(text: str) -> Option<StoredPrefs> {
             if key == "list_width" {
                 width = parse_pref_u64(value)
             }
+            if key == "high_contrast" {
+                contrast = match value { "1" => .Some(true), "0" => .Some(false), _ => .None }
+            }
+            if key == "zoom" {
+                zoom = parse_pref_u64(value)
+            }
             if key == "version" {
                 if parse_pref_u64(value) is .Some(parsed) {
                     version = parsed
@@ -1058,12 +1137,17 @@ pub fn prefs_decode(text: str) -> Option<StoredPrefs> {
             }
         }
     }
-    if bad_version || version > 2u64 { return .None }
+    if bad_version || version > 3u64 { return .None }
     if theme is .None || density is .None || width is .None { return .None }
+    if version >= 3u64 && (contrast is .None || zoom is .None) { return .None }
+    let zoom_value = if zoom is .Some(value) { value } else { 100u64 }
+    if !(zoom_value == 85u64 || zoom_value == 100u64 || zoom_value == 115u64 || zoom_value == 130u64) { return .None }
     .Some(StoredPrefs {
         theme_mode: theme?,
         density: density?,
         list_width: clamp_list_width(width?.to_f32()),
+        high_contrast: if contrast is .Some(value) { value } else { false },
+        zoom_level: zoom_value,
     })
 }
 
@@ -1313,13 +1397,15 @@ priv fn load_preferences(mut s: AppState) -> bool needs { std.sys.Fs, std.sys.En
         s.theme_mode = prefs.theme_mode
         s.density = prefs.density
         s.list_width = prefs.list_width
+        s.high_contrast = prefs.high_contrast
+        s.zoom_level = prefs.zoom_level
         return true
     }
     false
 }
 
 priv fn save_preferences(s: AppState) -> bool needs { std.sys.Fs, std.sys.Env } {
-    durable_write_text(prefs_path(), prefs_encode(s.theme_mode, s.density, s.list_width))
+    durable_write_text(prefs_path(), prefs_encode(s.theme_mode, s.density, s.list_width, s.high_contrast, s.zoom_level))
 }
 
 priv fn avatar_color_index(name: str) -> u64 {
@@ -1363,6 +1449,11 @@ priv fn ellipsize_for_width(text: str, width: f32, font_size: f32) -> str {
     ellipsize_bytes(text, estimated.to_u64())
 }
 
+priv fn ellipsize_for_width_lines(text: str, width: f32, font_size: f32, lines: u64) -> str {
+    let estimated = if width < 24.0 { 4.0 } else { width / (font_size * 0.72) }
+    ellipsize_bytes(text, estimated.to_u64() * lines)
+}
+
 priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, checked: bool, s: AppState, text_width: f32, p: Palette, mut v: ui.View<Msg>) {
     let unread = thread.unread_count > 0u64
     let pad_y = row_pad(s)
@@ -1395,7 +1486,7 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
         corners: .Circle,
         font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD),
     })
-    v.row_ix(row_ix, ui.Box { h: .Fixed { pt: thread_row_height(s) }, style: row_style, align: .Start, gap: 8.0 }) { mut v =>
+    v.row_ix(row_ix, ui.Box { h: .Fixed { pt: thread_content_height(s, thread) }, style: row_style, align: .Start, gap: 8.0 }) { mut v =>
         v.on_click(Msg.SelectThread(thread.id.clone()))
         tiny_action(mut v, "check", if checked { "Deselect conversation" } else { "Select conversation" }, if checked { "●" } else { "○" }, p, checked, .ToggleThreadCheck(thread.id.clone()))
         v.row("avatar", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: avatar }) { mut v =>
@@ -1412,11 +1503,11 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
                 v.text("time", thread_time(thread.updated_at), meta_style)
             }
             v.row("subject-line", ui.Box { align: .Center, gap: 5.0 }) { mut v =>
-                v.text("subject", ellipsize_for_width(thread.subject, text_width - 92.0, size), subject_style)
+                v.text("subject", ellipsize_for_width_lines(thread.subject, text_width - 92.0, size, thread_subject_lines(thread)), subject_style)
                 v.space()
                 tiny_action(mut v, "star-row", if thread.starred { "Unstar conversation" } else { "Star conversation" }, if thread.starred { "★" } else { "☆" }, p, thread.starred, .ToggleStar)
             }
-            v.text("snippet", ellipsize_for_width(thread.snippet, text_width - 74.0, size - 1.0), snippet_style)
+            v.text("snippet", ellipsize_for_width_lines(thread.snippet, text_width - 74.0, size - 1.0, thread_snippet_lines(thread)), snippet_style)
         }
     }
 }
@@ -2649,6 +2740,8 @@ priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                     v.text("appearance", "Appearance", section)
                     setting_row(mut v, "theme-row", "Theme", theme_mode_name(s.theme_mode), p, .CycleTheme)
                     setting_row(mut v, "density-row", "Density", density_name(s.density), p, .CycleDensity)
+                    setting_row(mut v, "contrast-row", "High contrast", if s.high_contrast { "On" } else { "Off" }, p, .ToggleHighContrast)
+                    setting_row(mut v, "zoom-row", "Text zoom", zoom_name(s.zoom_level), p, .CycleZoom)
                     v.text("appearance-note", "System currently uses the dark fallback because Blood 0.0.26 does not expose an OS theme query.", quiet)
                     divider_h(mut v, "settings-div-1", p)
                     v.text("accounts", "Accounts and privacy", section)
@@ -2752,7 +2845,7 @@ priv fn draw_notice(s: AppState, p: Palette, mut v: ui.View<Msg>) {
 }
 
 priv fn draw(s: AppState, mut v: ui.View<Msg>) {
-    let p = palette_for(s.theme_mode)
+    let p = palette_accessible(s.theme_mode, s.high_contrast)
     let compact = v.width() < 960.0
     let root = v.style(ui.Style { bg: .Some(p.bg) })
     v.stack("root", ui.Box { w: .Fill, h: .Fill, style: root }) { mut v =>
@@ -3234,8 +3327,8 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .CloseComposer => request_close_composer(mut s)
         .DiscardComposer => { clear_composer(mut s); let _ = persist_empty_lifecycle(s) }
         .CancelDiscard => s.confirm_discard = false
-        .SetSearch(text) => { s.search = text.clone(); ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
-        .ClearSearch => { s.search = ""; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
+        .SetSearch(text) => { s.search = text.clone(); ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, true) }
+        .ClearSearch => { s.search = ""; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, true) }
         .SetComposeTo(text) => { s.compose_to = absorb_completed_recipients(mut s.compose_to_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
         .SetComposeCc(text) => { s.compose_cc = absorb_completed_recipients(mut s.compose_cc_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
         .SetComposeBcc(text) => { s.compose_bcc = absorb_completed_recipients(mut s.compose_bcc_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
@@ -3372,6 +3465,20 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             }
             save_preferences(s)
             rebuild_thread_vlist(mut s, true)
+        }
+        .ToggleHighContrast => {
+            s.high_contrast = !s.high_contrast
+            save_preferences(s)
+        }
+        .CycleZoom => {
+            s.zoom_level = match s.zoom_level {
+                85u64 => 100u64
+                100u64 => 115u64
+                115u64 => 130u64
+                _ => 85u64
+            }
+            rebuild_thread_vlist(mut s, true)
+            save_preferences(s)
         }
         .OpenSettings => s.settings_open = true
         .CloseSettings => s.settings_open = false
