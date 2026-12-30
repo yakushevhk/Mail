@@ -91,6 +91,22 @@ pub struct ComposeSnapshot {
     pub anchor: u64
 }
 
+pub struct UndoMessageState {
+    pub id: str
+    pub mailbox: MailboxKind
+    pub read: bool
+    pub starred: bool
+}
+
+pub struct UndoThreadState {
+    pub thread_id: str
+    pub mailbox: MailboxKind
+    pub unread_count: u64
+    pub starred: bool
+    pub custom_labels: Vec<str>
+    pub messages: Vec<UndoMessageState>
+}
+
 /// Application state consumed by the declarative native interface.
 pub struct AppState {
     pub account: Account
@@ -154,8 +170,7 @@ pub struct AppState {
     pub draft_autosave_generation: u64 = 0u64
     pub notice_generation: u64 = 0u64
     pub undo_available: bool = false
-    pub undo_threads: Vec<ThreadSummary> = []
-    pub undo_messages: Vec<Message> = []
+    pub undo_entries: Vec<UndoThreadState> = []
     pub notice: str = ""
 }
 
@@ -575,6 +590,7 @@ priv fn load_fixture_scale(mut s: AppState, scale: u64) {
     }
     s.checked_threads.clear()
     s.undo_available = false
+    s.undo_entries.clear()
     s.thread_open = false
     s.notice = "Loaded ${fixture_scale_name(scale)} deterministic fixture"
     if !s.editing_draft.is_empty() {
@@ -3014,7 +3030,7 @@ priv fn toggle_selected_product_label(mut s: AppState) {
         }
     }
     if !found { next.push("Product") }
-    remember_undo(mut s, if found { "Product label removed locally" } else { "Product label applied locally" })
+    remember_thread_undo(mut s, s.threads[ix].id.clone(), if found { "Product label removed locally" } else { "Product label applied locally" })
     s.threads[ix].custom_labels = next
 }
 
@@ -3022,7 +3038,7 @@ priv fn mark_selected_read(mut s: AppState) {
     let ix = thread_index(s.threads, s.selected_thread)
     if ix >= s.threads.len() { return }
     if s.threads[ix].unread_count == 0u64 { return }
-    remember_undo(mut s, "Marked conversation read")
+    remember_thread_undo(mut s, s.threads[ix].id.clone(), "Marked conversation read")
     let thread_id = s.threads[ix].id.clone()
     s.threads[ix].unread_count = 0u64
     for i in 0..s.messages.len() {
@@ -3035,7 +3051,7 @@ priv fn mark_selected_read(mut s: AppState) {
 priv fn toggle_thread_star(mut s: AppState, id: str) {
     let ix = thread_index(s.threads, id)
     if ix >= s.threads.len() { return }
-    remember_undo(mut s, if s.threads[ix].starred { "Conversation unstarred" } else { "Conversation starred" })
+    remember_thread_undo(mut s, s.threads[ix].id.clone(), if s.threads[ix].starred { "Conversation unstarred" } else { "Conversation starred" })
     let thread_id = s.threads[ix].id.clone()
     s.threads[ix].starred = !s.threads[ix].starred
     for i in 0..s.messages.len() {
@@ -3052,7 +3068,7 @@ priv fn toggle_selected_star(mut s: AppState) {
 priv fn archive_selected(mut s: AppState) {
     let ix = thread_index(s.threads, s.selected_thread)
     if ix >= s.threads.len() { return }
-    remember_undo(mut s, "Conversation archived")
+    remember_thread_undo(mut s, s.threads[ix].id.clone(), "Conversation archived")
     let thread_id = s.threads[ix].id.clone()
     s.threads[ix].mailbox = .Archive
     s.threads[ix].unread_count = 0u64
@@ -3068,7 +3084,7 @@ priv fn archive_selected(mut s: AppState) {
 priv fn trash_selected(mut s: AppState) {
     let ix = thread_index(s.threads, s.selected_thread)
     if ix >= s.threads.len() { return }
-    remember_undo(mut s, "Conversation moved to trash")
+    remember_thread_undo(mut s, s.threads[ix].id.clone(), "Conversation moved to trash")
     let thread_id = s.threads[ix].id.clone()
     s.threads[ix].mailbox = .Trash
     for i in 0..s.messages.len() {
@@ -3079,16 +3095,52 @@ priv fn trash_selected(mut s: AppState) {
     ensure_selection_visible(mut s)
 }
 
-priv fn remember_undo(mut s: AppState, notice: str) {
-    s.undo_threads = s.threads.clone()
-    s.undo_messages = s.messages.clone()
-    s.undo_available = true
+priv fn capture_undo_entries(s: AppState, ids: Vec<str>) -> Vec<UndoThreadState> {
+    let entries: Vec<UndoThreadState> = []
+    for id in ids {
+        let duplicate = false
+        for existing in entries {
+            if existing.thread_id == id { duplicate = true }
+        }
+        if duplicate { continue }
+        let ix = thread_index(s.threads, id)
+        if ix >= s.threads.len() { continue }
+        let message_states: Vec<UndoMessageState> = []
+        for message in s.messages {
+            if message.thread_id == id {
+                message_states.push(UndoMessageState {
+                    id: message.id.clone()
+                    mailbox: message.mailbox
+                    read: message.read
+                    starred: message.starred
+                })
+            }
+        }
+        entries.push(UndoThreadState {
+            thread_id: id.clone()
+            mailbox: s.threads[ix].mailbox
+            unread_count: s.threads[ix].unread_count
+            starred: s.threads[ix].starred
+            custom_labels: s.threads[ix].custom_labels.clone()
+            messages: message_states
+        })
+    }
+    entries
+}
+
+priv fn remember_undo(mut s: AppState, ids: Vec<str>, notice: str) {
+    s.undo_entries = capture_undo_entries(s, ids)
+    s.undo_available = s.undo_entries.len() > 0u64
     s.notice = notice.clone()
+}
+
+priv fn remember_thread_undo(mut s: AppState, id: str, notice: str) {
+    remember_undo(mut s, [id.clone()], notice)
 }
 
 priv fn bulk_apply(mut s: AppState, mailbox: Option<MailboxKind>, read: Option<bool>, starred: Option<bool>, notice: str) {
     if s.checked_threads.len() == 0u64 { return }
-    remember_undo(mut s, notice)
+    remember_undo(mut s, s.checked_threads.clone(), notice)
     for checked in s.checked_threads {
         for i in 0..s.threads.len() {
             if s.threads[i].id == checked {
@@ -3111,8 +3163,25 @@ priv fn bulk_apply(mut s: AppState, mailbox: Option<MailboxKind>, read: Option<b
 
 priv fn undo_bulk(mut s: AppState) {
     if !s.undo_available { return }
-    s.threads = s.undo_threads.clone()
-    s.messages = s.undo_messages.clone()
+    for entry in s.undo_entries {
+        let ix = thread_index(s.threads, entry.thread_id)
+        if ix < s.threads.len() {
+            s.threads[ix].mailbox = entry.mailbox
+            s.threads[ix].unread_count = entry.unread_count
+            s.threads[ix].starred = entry.starred
+            s.threads[ix].custom_labels = entry.custom_labels.clone()
+        }
+        for prior in entry.messages {
+            for i in 0..s.messages.len() {
+                if s.messages[i].id == prior.id {
+                    s.messages[i].mailbox = prior.mailbox
+                    s.messages[i].read = prior.read
+                    s.messages[i].starred = prior.starred
+                }
+            }
+        }
+    }
+    s.undo_entries.clear()
     s.undo_available = false
     s.notice = "Local action undone"
     ensure_selection_visible(mut s)
@@ -3423,6 +3492,7 @@ priv fn dismiss_notice(mut s: AppState, generation: u64) {
     if generation == s.notice_generation {
         s.notice = ""
         s.undo_available = false
+        s.undo_entries.clear()
     }
 }
 
@@ -3784,6 +3854,31 @@ pub fn bench_virtual_rebuild_50000(mut b: std.perf.Bencher) -> u64 {
     while b.step() {
         rebuild_thread_vlist(mut s, true)
         acc = acc.wrapping_add(s.thread_entries.len().black_box())
+    }
+    acc
+}
+
+priv fn legacy_full_undo_snapshot_size(s: AppState) -> u64 {
+    let undo_threads = s.threads.clone()
+    let undo_messages = s.messages.clone()
+    undo_threads.len() + undo_messages.len()
+}
+
+pub fn bench_legacy_full_undo_snapshot_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(100000u64)
+    let acc = 0u64
+    while b.step() {
+        acc = acc.wrapping_add(legacy_full_undo_snapshot_size(s).black_box())
+    }
+    acc
+}
+
+pub fn bench_targeted_undo_capture_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(100000u64)
+    let acc = 0u64
+    while b.step() {
+        let entries = capture_undo_entries(s, ["scale-thr-99999"])
+        acc = acc.wrapping_add(entries.len().black_box())
     }
     acc
 }

@@ -1106,3 +1106,18 @@ test "corrupt primary state recovers from backup and later durable writes self h
         assert primary.list_width == 420.0
     }
 }
+
+test "targeted undo captures only affected thread state at 100k scale" {
+    let s = AppState.mock()
+    load_fixture_scale(mut s, 100000u64)
+    toggle_thread_star(mut s, "scale-thr-99999")
+    let ix = thread_index(s.threads, "scale-thr-99999")
+    assert s.threads[ix].starred
+    assert s.undo_available
+    assert s.undo_entries.len() == 1u64
+    assert s.undo_entries[0].thread_id == "scale-thr-99999"
+    assert s.undo_entries[0].messages.len() == 1u64
+    undo_bulk(mut s)
+    assert !s.threads[ix].starred
+    assert s.undo_entries.len() == 0u64
+}
