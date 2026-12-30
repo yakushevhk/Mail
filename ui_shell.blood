@@ -9,6 +9,8 @@ pub enum Msg {
     SelectUnified
     SelectAccount(u64)
     ToggleSidebar
+    ToggleMobileNav
+    ShowMailbox
     ToggleMailboxes
     ToggleLabels
     ToggleUnreadOnly
@@ -145,6 +147,7 @@ pub struct AppState {
     pub attachment_download_armed: bool = false
     pub list_width: f32 = 396.0
     pub sidebar_collapsed: bool = false
+    pub mobile_nav_open: bool = false
     pub mailboxes_expanded: bool = true
     pub labels_expanded: bool = true
     pub theme_mode: ThemeMode = .System
@@ -216,51 +219,55 @@ pub struct Palette {
     pub overlay: ui.Color
 }
 
-/// Restrained light theme: white work surfaces, warm neutral chrome, one blue accent.
+/// Neutral professional light theme: white work surfaces, cool gray chrome,
+/// and one restrained blue accent. The palette is original to BloodMail but
+/// follows the calm hierarchy of a modern desktop mail client.
 pub fn palette_light() -> Palette {
     Palette {
         dark: false,
-        bg: ui.Color.from_rgb(0xf6f6f4u32, 1.0),
+        bg: ui.Color.from_rgb(0xf3f5f7u32, 1.0),
         surface: ui.Color.from_rgb(0xffffffu32, 1.0),
-        surface_alt: ui.Color.from_rgb(0xeeeeecu32, 1.0),
+        surface_alt: ui.Color.from_rgb(0xedf1f5u32, 1.0),
         input: ui.Color.from_rgb(0xffffffu32, 1.0),
-        border: ui.Color.from_rgb(0xd9d9d6u32, 1.0),
-        divider: ui.Color.from_rgb(0xe5e5e2u32, 1.0),
-        text: ui.Color.from_rgb(0x1c1c1eu32, 1.0),
-        muted: ui.Color.from_rgb(0x5f6065u32, 1.0),
-        subtle: ui.Color.from_rgb(0x8d8e93u32, 1.0),
-        accent: ui.Color.from_rgb(0x3457d5u32, 1.0),
-        accent_soft: ui.Color.srgb(52u8, 87u8, 213u8, 0.085),
+        border: ui.Color.from_rgb(0xd3dae2u32, 1.0),
+        divider: ui.Color.from_rgb(0xe2e7ecu32, 1.0),
+        text: ui.Color.from_rgb(0x171b20u32, 1.0),
+        muted: ui.Color.from_rgb(0x4f5965u32, 1.0),
+        subtle: ui.Color.from_rgb(0x76818du32, 1.0),
+        accent: ui.Color.from_rgb(0x0f5cbdu32, 1.0),
+        accent_soft: ui.Color.srgb(15u8, 92u8, 189u8, 0.10),
         accent_text: ui.Color.from_rgb(0xffffffu32, 1.0),
-        unread: ui.Color.from_rgb(0x3457d5u32, 1.0),
+        unread: ui.Color.from_rgb(0x0f5cbdu32, 1.0),
         danger: ui.Color.from_rgb(0xb3261eu32, 1.0),
         warning: ui.Color.from_rgb(0x9a6700u32, 1.0),
         success: ui.Color.from_rgb(0x18744bu32, 1.0),
-        overlay: ui.Color.srgb(0u8, 0u8, 0u8, 0.34),
+        overlay: ui.Color.srgb(13u8, 20u8, 28u8, 0.36),
     }
 }
 
-/// True-black dark theme with parity to light: same layout, hierarchy, and accent use.
+/// True-black dark theme with parity to light: the base is black, work
+/// surfaces are near-black cool neutrals, and the accent remains a legible
+/// professional blue rather than a decorative purple.
 pub fn palette_dark() -> Palette {
     Palette {
         dark: true,
         bg: ui.Color.from_rgb(0x000000u32, 1.0),
-        surface: ui.Color.from_rgb(0x09090au32, 1.0),
-        surface_alt: ui.Color.from_rgb(0x141416u32, 1.0),
-        input: ui.Color.from_rgb(0x101012u32, 1.0),
-        border: ui.Color.from_rgb(0x2b2b30u32, 1.0),
-        divider: ui.Color.from_rgb(0x202023u32, 1.0),
-        text: ui.Color.from_rgb(0xf4f4f2u32, 1.0),
-        muted: ui.Color.from_rgb(0xa7a7adu32, 1.0),
-        subtle: ui.Color.from_rgb(0x73737bu32, 1.0),
-        accent: ui.Color.from_rgb(0x8796f0u32, 1.0),
-        accent_soft: ui.Color.srgb(135u8, 150u8, 240u8, 0.11),
-        accent_text: ui.Color.from_rgb(0x000000u32, 1.0),
-        unread: ui.Color.from_rgb(0x9aa7f6u32, 1.0),
+        surface: ui.Color.from_rgb(0x0b0d10u32, 1.0),
+        surface_alt: ui.Color.from_rgb(0x151a20u32, 1.0),
+        input: ui.Color.from_rgb(0x11151au32, 1.0),
+        border: ui.Color.from_rgb(0x2b333du32, 1.0),
+        divider: ui.Color.from_rgb(0x20262du32, 1.0),
+        text: ui.Color.from_rgb(0xf3f6f8u32, 1.0),
+        muted: ui.Color.from_rgb(0xadb6c0u32, 1.0),
+        subtle: ui.Color.from_rgb(0x76828fu32, 1.0),
+        accent: ui.Color.from_rgb(0x82b4ffu32, 1.0),
+        accent_soft: ui.Color.srgb(130u8, 180u8, 255u8, 0.15),
+        accent_text: ui.Color.from_rgb(0x06121fu32, 1.0),
+        unread: ui.Color.from_rgb(0x9dc2ffu32, 1.0),
         danger: ui.Color.from_rgb(0xf07d72u32, 1.0),
         warning: ui.Color.from_rgb(0xe2b34cu32, 1.0),
         success: ui.Color.from_rgb(0x66c18cu32, 1.0),
-        overlay: ui.Color.srgb(0u8, 0u8, 0u8, 0.52),
+        overlay: ui.Color.srgb(0u8, 0u8, 0u8, 0.56),
     }
 }
 
@@ -869,42 +876,48 @@ priv fn account_card_avatar(s: AppState) -> str {
 }
 
 priv fn draw_account_card(s: AppState, p: Palette, mut v: ui.View<Msg>) {
-    let muted = v.style(muted_style(p, 11.5))
-    let name_style = v.style(text_style(p, 13.0, ui.FACE_SEMIBOLD))
-    let badge_style = v.style(ui.Style {
-        color: .Some(p.warning),
-        bg: .Some(ui.Color.over_srgb(p.surface, p.warning, 0.12)),
-        radius: 5.0,
-        font: ui.Font.sized(10.5, ui.FACE_SEMIBOLD),
-        pad: ui.Insets.xy(6.0, 3.0),
+    let card = v.style(ui.Style {
+        bg: .Some(p.surface_alt),
+        border_w: 1.0,
+        border: .Some(p.border),
+        radius: 8.0,
+        corners: .Squircle,
+        pad: ui.Insets.all(9.0),
     })
-    v.col("account-card", ui.Box { gap: 8.0 }) { mut v =>
-        v.row("account-head", ui.Box { align: .Center, gap: 9.0 }) { mut v =>
+    let muted = v.style(muted_style(p, 11.0))
+    let name_style = v.style(text_style(p, 12.5, ui.FACE_SEMIBOLD))
+    let status_style = v.style(ui.Style {
+        color: .Some(if account_needs_attention(s.account) { p.warning } else { p.subtle }),
+        font: ui.Font.sized(10.5, ui.FACE_MEDIUM),
+    })
+    v.col("account-card", ui.Box { style: card, gap: 6.0 }) { mut v =>
+        v.row("account-head", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
             let av = v.style(ui.Style {
                 bg: .Some(p.accent_soft),
                 color: .Some(p.accent),
-                radius: 15.0,
+                radius: 13.0,
                 corners: .Circle,
-                font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD),
+                font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD),
             })
-            v.row("avatar", ui.Box { w: .Fixed { pt: 30.0 }, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: av }) { mut v =>
+            v.row("avatar", ui.Box { w: .Fixed { pt: 26.0 }, h: .Fixed { pt: 26.0 }, align: .Center, justify: .Center, style: av }) { mut v =>
                 v.text("initial", account_card_avatar(s), av)
             }
-            v.col("account-copy", ui.Box { gap: 1.0 }) { mut v =>
+            v.col("account-copy", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
                 v.text("account-name", account_card_name(s), name_style)
                 v.text("account-email", account_card_detail(s), muted)
             }
         }
-        v.row("demo-badge", ui.Box { align: .Center }) { mut v =>
-            v.text("badge", if account_needs_attention(s.account) { "DEMO · ATTENTION" } else { "DEMO · OFFLINE DATA" }, badge_style)
+        v.row("account-state-row", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
+            v.text("badge", if account_needs_attention(s.account) { "ATTENTION" } else { "OFFLINE FIXTURE" }, status_style)
+            v.space()
+            v.text("outgoing-state", outgoing_summary(s), muted)
         }
-        v.text("outgoing-state", outgoing_summary(s), muted)
     }
 }
 
 priv fn label_icon(kind: LabelKind) -> str {
     match kind {
-        .Inbox => "◉"
+        .Inbox => "▸"
         .Starred => "★"
         .Sent => "↗"
         .Drafts => "◌"
@@ -915,110 +928,200 @@ priv fn label_icon(kind: LabelKind) -> str {
     }
 }
 
-priv fn draw_label_row(label: Label, selected: bool, index: u64, s: AppState, p: Palette, mut v: ui.View<Msg>) {
+priv fn selection_indicator(p: Palette, selected: bool, mut v: ui.View<Msg>) {
+    let st = v.style(ui.Style { bg: .Some(if selected { p.accent } else { ui.Color.clear() }) })
+    v.rect("selection-indicator", ui.Box { w: .Fixed { pt: 3.0 }, h: .Fixed { pt: 18.0 }, style: st })
+}
+
+priv fn unread_badge(mut v: ui.View<Msg>, key: str, count: u64, p: Palette, selected: bool) {
+    if count == 0u64 { return }
+    let badge = v.style(ui.Style {
+        bg: .Some(if selected { p.accent } else { p.accent_soft }),
+        color: .Some(if selected { p.accent_text } else { p.accent }),
+        radius: 9.0,
+        corners: .Capsule,
+        font: ui.Font.sized(10.0, ui.FACE_SEMIBOLD),
+        pad: ui.Insets.xy(6.0, 2.0),
+    })
+    v.row(key, ui.Box { w: .Hug, align: .Center, justify: .Center, style: badge }) { mut v =>
+        v.text("count", "${count}", badge)
+    }
+}
+
+priv fn draw_label_row(label: Label, selected: bool, index: u64, s: AppState, p: Palette, collapsed: bool, mut v: ui.View<Msg>) {
     let bg = if selected { p.accent_soft } else { ui.Color.clear() }
     let fg = if selected { p.accent } else { p.muted }
     let row_style = v.style(ui.Style {
         bg: .Some(bg),
-        hover_bg: .Some(if p.dark { ui.Color.srgb(255u8, 255u8, 255u8, 0.045) } else { ui.Color.srgb(0u8, 0u8, 0u8, 0.04) }),
-        radius: 7.0,
+        hover_bg: .Some(if p.dark { ui.Color.srgb(255u8, 255u8, 255u8, 0.055) } else { ui.Color.srgb(15u8, 92u8, 189u8, 0.06) }),
+        radius: 6.0,
         corners: .Squircle,
-        pad: ui.Insets.xy(8.0, 6.0),
+        pad: ui.Insets.xy(6.0, 5.0),
     })
-    let icon_style = v.style(ui.Style { color: .Some(fg), font: ui.Font.sized(12.0, ui.FACE_MEDIUM) })
+    let icon_style = v.style(ui.Style { color: .Some(fg), font: ui.Font.sized(11.5, ui.FACE_MEDIUM) })
     let name_style = v.style(ui.Style {
         color: .Some(if selected { p.accent } else { p.text }),
-        font: ui.Font.sized(12.5, if selected { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }),
+        font: ui.Font.sized(12.0, if selected { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }),
     })
-    let count_style = v.style(subtle_style(p, 11.0))
     let display_name = if label.name.is_empty() { label_kind_name(label.kind) } else { label.name.clone() }
-    v.row("label-${index}", ui.Box { style: row_style, align: .Center, gap: 8.0 }) { mut v =>
+    v.row("label-${index}", ui.Box { style: row_style, align: .Center, gap: 6.0 }) { mut v =>
         v.on_click(Msg.SelectLabel(index))
-        if !(s.sidebar_collapsed || v.width() < 520.0) {
-            v.text("icon", label_icon(label.kind), icon_style)
+        selection_indicator(p, selected, mut v)
+        v.text("icon", label_icon(label.kind), icon_style)
+        if !collapsed {
             v.text("name", display_name, name_style)
             v.space()
-            if label.unread > 0u64 {
-                v.text("count", "${label.unread}", count_style)
-            }
-        } else {
-            v.text("icon", label_icon(label.kind), icon_style)
+            unread_badge(mut v, "unread-badge", label.unread, p, selected)
         }
     }
 }
 
-priv fn draw_account_row(account: Account, selected: bool, index: u64, s: AppState, p: Palette, mut v: ui.View<Msg>) {
+priv fn account_unread_count(s: AppState, account_id: str) -> u64 {
+    let count = 0u64
+    for thread in s.threads {
+        if thread.account_id == account_id && thread.unread_count > 0u64 { count += 1u64 }
+    }
+    count
+}
+
+priv fn unified_unread_count(s: AppState) -> u64 {
+    let count = 0u64
+    for thread in s.threads {
+        if thread.unread_count > 0u64 { count += 1u64 }
+    }
+    count
+}
+
+priv fn draw_account_row(account: Account, selected: bool, index: u64, s: AppState, p: Palette, collapsed: bool, mut v: ui.View<Msg>) {
+    let active = selected && !s.unified_inbox
     let st = v.style(ui.Style {
-        bg: .Some(if selected && !s.unified_inbox { p.accent_soft } else { ui.Color.clear() }),
+        bg: .Some(if active { p.accent_soft } else { ui.Color.clear() }),
         hover_bg: .Some(p.surface_alt),
-        radius: 7.0,
-        pad: ui.Insets.xy(8.0, 5.0),
-        color: .Some(if selected && !s.unified_inbox { p.accent } else { p.muted }),
-        font: ui.Font.sized(12.0, ui.FACE_REGULAR),
+        radius: 6.0,
+        pad: ui.Insets.xy(6.0, 5.0),
+        color: .Some(if active { p.accent } else { p.muted }),
+        font: ui.Font.sized(11.5, ui.FACE_REGULAR),
     })
-    v.row("account-${index}", ui.Box { align: .Center, gap: 7.0, style: st }) { mut v =>
+    v.row("account-${index}", ui.Box { align: .Center, gap: 6.0, style: st }) { mut v =>
         v.on_click(Msg.SelectAccount(index))
+        selection_indicator(p, active, mut v)
         v.text("dot", "●", st)
-        if !(s.sidebar_collapsed || v.width() < 520.0) {
+        if !collapsed {
             v.text("email", account.email, st)
+            v.space()
+            unread_badge(mut v, "account-unread", account_unread_count(s, account.id), p, active)
         }
     }
 }
 
-priv fn draw_sidebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
-    let collapsed = s.sidebar_collapsed || v.width() < 520.0
-    let width = if collapsed { 62.0 } else { 208.0 }
-    let side = v.style(ui.Style { bg: .Some(p.bg), pad: ui.Insets.xy(10.0, 12.0) })
-    v.col("sidebar", ui.Box { w: .Fixed { pt: width }, h: .Fill, style: side, gap: 13.0 }) { mut v =>
-        v.row("sidebar-top", ui.Box { align: .Center }) { mut v =>
-            if !collapsed {
-                let title = v.style(text_style(p, 14.0, ui.FACE_SEMIBOLD))
-                v.text("app-title", "BloodMail", title)
+priv fn rail_button(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Palette, active: bool, danger: bool, move msg: Msg) {
+    let fg = if danger { p.danger } else if active { p.accent } else { p.muted }
+    let st = v.style(ui.Style {
+        bg: .Some(if active { p.accent_soft } else { ui.Color.clear() }),
+        hover_bg: .Some(if p.dark { ui.Color.srgb(255u8, 255u8, 255u8, 0.07) } else { ui.Color.srgb(15u8, 92u8, 189u8, 0.07) }),
+        pressed_bg: .Some(p.accent_soft),
+        radius: 8.0,
+        corners: .Squircle,
+        color: .Some(fg),
+        font: ui.Font.sized(15.0, ui.FACE_MEDIUM),
+    })
+    v.row(key, ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 38.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+        v.on_click(move msg)
+        v.describe_label(label)
+        if active {
+            let bar = v.style(ui.Style { bg: .Some(p.accent) })
+            v.rect("active-bar", ui.Box { w: .Fixed { pt: 3.0 }, h: .Fixed { pt: 20.0 }, style: bar })
+        }
+        v.text("glyph", glyph, st)
+    }
+}
+
+/// Narrow functional navigation rail. Unlike decorative module rails, every
+/// control here is implemented in the deterministic demo; unsupported mail-adjacent
+/// modules are not shown as placeholder buttons.
+priv fn draw_navigation_rail(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    let rail = v.style(ui.Style { bg: .Some(if p.dark { ui.Color.from_rgb(0x05070au32, 1.0) } else { ui.Color.from_rgb(0xe8edf2u32, 1.0) }), pad: ui.Insets.xy(6.0, 8.0) })
+    v.col("navigation-rail", ui.Box { w: .Fixed { pt: 52.0 }, h: .Fill, style: rail, gap: 5.0, align: .Center }) { mut v =>
+        rail_button(mut v, "rail-mail", "Mail inbox", "✉", p, true, false, .ShowMailbox)
+        rail_button(mut v, "rail-folders", if s.sidebar_collapsed { "Show folder pane" } else { "Hide folder pane" }, "☰", p, !s.sidebar_collapsed, false, .ToggleSidebar)
+        rail_button(mut v, "rail-unread", if s.unread_only { "Show all conversations" } else { "Filter unread conversations" }, "U", p, s.unread_only, false, .ToggleUnreadOnly)
+        v.space()
+        rail_button(mut v, "rail-refresh", "Refresh deterministic fixture", "↻", p, s.account.status is .Syncing, false, .RefreshMock)
+        rail_button(mut v, "rail-settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
+    }
+}
+
+priv fn folder_pane_width(window_width: f32) -> f32 {
+    if window_width < 900.0 { return 136.0 }
+    if window_width < 1280.0 { return 168.0 }
+    if window_width < 1600.0 { return 196.0 }
+    216.0
+}
+
+priv fn chrome_width(window_width: f32, folders_hidden: bool) -> f32 {
+    if window_width < 640.0 { return 0.0 }
+    52.0 + (if folders_hidden { 0.0 } else { folder_pane_width(window_width) + 2.0 }) + 2.0
+}
+
+priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut v: ui.View<Msg>) {
+    let width = if mobile { ui.Sizing.Fill } else { ui.Sizing.Fixed { pt: folder_pane_width(v.width()) } }
+    let side = v.style(ui.Style { bg: .Some(if p.dark { ui.Color.from_rgb(0x07090cu32, 1.0) } else { ui.Color.from_rgb(0xf7f9fbu32, 1.0) }), pad: ui.Insets.xy(8.0, 10.0) })
+    v.col("sidebar", ui.Box { w: width, h: .Fill, style: side, gap: 10.0 }) { mut v =>
+        if mobile {
+            v.row("mobile-nav-head", ui.Box { align: .Center }) { mut v =>
+                let title = v.style(text_style(p, 15.0, ui.FACE_SEMIBOLD))
+                v.text("app-title", "Mail", title)
                 v.space()
+                glyph_button(mut v, "close-mobile-nav", "Close navigation", "×", p, false, false, .ToggleMobileNav)
             }
-            glyph_button(mut v, "collapse-sidebar", "Collapse sidebar", if collapsed { "»" } else { "«" }, p, false, false, .ToggleSidebar)
         }
         if !collapsed {
             draw_account_card(s, p, mut v)
         }
-        section_header(mut v, "mailboxes-head", "MAILBOXES", s.mailboxes_expanded, collapsed, p, .ToggleMailboxes)
+        section_header(mut v, "mailboxes-head", "FOLDERS", s.mailboxes_expanded, collapsed, p, .ToggleMailboxes)
         if s.mailboxes_expanded {
             v.col("mailboxes", ui.Box { gap: 1.0 }) { mut v =>
                 for i in 0..s.labels.len() {
                     let label = s.labels[i].clone()
                     label.unread = unread_count_for_label(s, label)
-                    draw_label_row(label, i == s.selected_label, i, s, p, mut v)
+                    draw_label_row(label, i == s.selected_label, i, s, p, collapsed, mut v)
                 }
             }
         }
         section_header(mut v, "accounts-head", "ACCOUNTS", s.labels_expanded, collapsed, p, .ToggleLabels)
         if s.labels_expanded {
             v.col("accounts", ui.Box { gap: 1.0 }) { mut v =>
+                let active = s.unified_inbox
                 let unified_style = v.style(ui.Style {
-                    bg: .Some(if s.unified_inbox { p.accent_soft } else { ui.Color.clear() }),
+                    bg: .Some(if active { p.accent_soft } else { ui.Color.clear() }),
                     hover_bg: .Some(p.surface_alt),
-                    radius: 7.0,
-                    pad: ui.Insets.xy(8.0, 5.0),
-                    color: .Some(if s.unified_inbox { p.accent } else { p.muted }),
-                    font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD),
+                    radius: 6.0,
+                    pad: ui.Insets.xy(6.0, 5.0),
+                    color: .Some(if active { p.accent } else { p.muted }),
+                    font: ui.Font.sized(11.5, ui.FACE_SEMIBOLD),
                 })
-                v.row("unified-account", ui.Box { align: .Center, gap: 7.0, style: unified_style }) { mut v =>
+                v.row("unified-account", ui.Box { align: .Center, gap: 6.0, style: unified_style }) { mut v =>
                     v.on_click(Msg.SelectUnified)
+                    selection_indicator(p, active, mut v)
                     v.text("dot", "●", unified_style)
-                    if !collapsed { v.text("name", "Unified inbox", unified_style) }
+                    if !collapsed {
+                        v.text("name", "Unified inbox", unified_style)
+                        v.space()
+                        unread_badge(mut v, "unified-unread", unified_unread_count(s), p, active)
+                    }
                 }
                 for i in 0..s.accounts.len() {
-                    draw_account_row(s.accounts[i].clone(), i == s.selected_account, i, s, p, mut v)
+                    draw_account_row(s.accounts[i].clone(), i == s.selected_account, i, s, p, collapsed, mut v)
                 }
-                let custom = v.style(subtle_style(p, 11.0))
+                let custom = v.style(subtle_style(p, 10.5))
                 if !collapsed {
-                    v.text("labels-note", "User labels are fixture-only in demo", custom)
+                    v.text("labels-note", "Fixture accounts · no live service", custom)
                 }
             }
         }
         v.space()
         if !collapsed {
-            let foot = v.style(subtle_style(p, 10.5))
+            let foot = v.style(subtle_style(p, 10.0))
             v.text("privacy-note", "Local deterministic demo\nNo real mailbox connected", foot)
         }
     }
@@ -3124,6 +3227,33 @@ priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     }
 }
 
+/// Compact bottom command bar for true single-pane layouts. It exposes only
+/// implemented actions and keeps the primary workflow reachable on narrow
+/// windows without borrowing mobile-platform chrome or branding.
+priv fn draw_mobile_toolbar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    let bar = v.style(ui.Style {
+        bg: .Some(p.surface),
+        border_w: 1.0,
+        border: .Some(p.divider),
+        pad: ui.Insets.xy(8.0, 5.0),
+    })
+    v.row("mobile-toolbar", ui.Box { w: .Fill, h: .Fixed { pt: 47.0 }, align: .Center, justify: .SpaceEvenly, style: bar }) { mut v =>
+        if s.thread_open {
+            glyph_button(mut v, "mobile-back", "Back to conversations", "‹", p, false, false, .BackToList)
+            glyph_button(mut v, "mobile-reply", "Reply", "↩", p, false, false, .Reply)
+            glyph_button(mut v, "mobile-archive", "Archive conversation", "▣", p, false, false, .Archive)
+            glyph_button(mut v, "mobile-trash", "Move to trash", "×", p, false, true, .MoveToTrash)
+            glyph_button(mut v, "mobile-compose", "Compose", "+", p, false, false, .Compose)
+        } else {
+            glyph_button(mut v, "mobile-nav", "Open navigation", "☰", p, s.mobile_nav_open, false, .ToggleMobileNav)
+            glyph_button(mut v, "mobile-compose", "Compose", "+", p, false, false, .Compose)
+            glyph_button(mut v, "mobile-unread", if s.unread_only { "Show all conversations" } else { "Unread only" }, "U", p, s.unread_only, false, .ToggleUnreadOnly)
+            glyph_button(mut v, "mobile-refresh", "Refresh fixture", "↻", p, s.account.status is .Syncing, false, .RefreshMock)
+            glyph_button(mut v, "mobile-settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
+        }
+    }
+}
+
 priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let bar = v.style(ui.Style { bg: .Some(p.bg), pad: ui.Insets.xy(14.0, 9.0) })
     let search_style = v.style(ui.Style {
@@ -3140,13 +3270,7 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let quiet = v.style(muted_style(p, 11.5))
     let narrow_chrome = v.width() < 560.0
     if narrow_chrome {
-        v.col("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 92.0 }, gap: 6.0, style: bar }) { mut v =>
-            v.row("chrome-actions", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
-                glyph_button(mut v, "compose-top", "Compose", "+", p, false, false, .Compose)
-                v.space()
-                glyph_button(mut v, "refresh", "Refresh demo data", "↻", p, false, false, .RefreshMock)
-                glyph_button(mut v, "settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
-            }
+        v.col("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 48.0 }, justify: .Center, style: bar }) { mut v =>
             v.row("search-wrap", ui.Box { w: .Fill, align: .Center, gap: 6.0 }) { mut v =>
                 v.field("search", "Search mail", s.search,
                     ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
@@ -3224,7 +3348,9 @@ priv fn draw_notice(s: AppState, p: Palette, mut v: ui.View<Msg>) {
 
 priv fn draw(s: AppState, mut v: ui.View<Msg>) {
     let p = palette_accessible(s.theme_mode, s.high_contrast)
-    let compact = v.width() < 960.0
+    let width = v.width()
+    let single_pane = width < 640.0
+    let compact = width < 1024.0
     let root = v.style(ui.Style { bg: .Some(p.bg) })
     v.stack("root", ui.Box { w: .Fill, h: .Fill, style: root }) { mut v =>
         v.key(ui.KeyIn.Escape, ui.Mods {}, Msg.EscapePressed)
@@ -3243,26 +3369,43 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
         v.key(ui.KeyIn.Char { ch: 102u32 }, ui.Mods { cmd: true }, Msg.Forward)
         v.key(ui.KeyIn.Enter, ui.Mods { cmd: true }, Msg.SendCompose)
         v.col("base", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-            draw_titlebar(s, p, mut v)
-            divider_h(mut v, "titlebar-divider", p)
-            if compact {
-                if s.thread_open {
-                    draw_reader(s, p, true, mut v)
-                } else {
-                    v.row("compact-body", ui.Box { h: .Fill }) { mut v =>
-                        draw_sidebar(s, p, mut v)
-                        divider_v(mut v, "compact-side-divider", p)
-                        draw_thread_list(s, p, true, mut v)
+            if single_pane {
+                v.col("single-pane-shell", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                    if s.mobile_nav_open {
+                        draw_sidebar(s, p, false, true, mut v)
+                    } else {
+                        draw_titlebar(s, p, mut v)
+                        divider_h(mut v, "titlebar-divider", p)
+                        v.col("single-content", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                            if s.thread_open {
+                                draw_reader(s, p, true, mut v)
+                            } else {
+                                draw_thread_list(s, p, true, mut v)
+                            }
+                        }
                     }
+                    draw_mobile_toolbar(s, p, mut v)
                 }
             } else {
+                draw_titlebar(s, p, mut v)
+                divider_h(mut v, "titlebar-divider", p)
                 v.row("workspace", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-                    draw_sidebar(s, p, mut v)
-                    divider_v(mut v, "side-divider", p)
-                    draw_thread_list(s, p, false, mut v)
-                    draw_splitter(s, p, mut v)
-                    divider_v(mut v, "reader-divider", p)
-                    draw_reader(s, p, false, mut v)
+                    draw_navigation_rail(s, p, mut v)
+                    divider_v(mut v, "rail-divider", p)
+                    if !s.sidebar_collapsed {
+                        draw_sidebar(s, p, false, false, mut v)
+                        divider_v(mut v, "folder-divider", p)
+                    }
+                    if compact && s.thread_open {
+                        draw_reader(s, p, true, mut v)
+                    } else {
+                        draw_thread_list(s, p, compact, mut v)
+                        if !compact {
+                            draw_splitter(s, p, mut v)
+                            divider_v(mut v, "reader-divider", p)
+                            draw_reader(s, p, false, mut v)
+                        }
+                    }
                 }
             }
         }
@@ -3821,6 +3964,8 @@ priv fn close_or_escape(mut s: AppState) {
         s.settings_open = false
     } else if s.composer_open {
         request_close_composer(mut s)
+    } else if s.mobile_nav_open {
+        s.mobile_nav_open = false
     } else if s.checked_threads.len() > 0u64 {
         s.checked_threads.clear()
     } else if s.thread_open {
@@ -3909,12 +4054,13 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
     let initial_notice = s.notice.clone()
     let close_message_actions = msg is .MarkRead || msg is .ToggleRead || msg is .Archive || msg is .MoveToTrash || msg is .ToggleProductLabel || msg is .ImportMimeFixture || msg is .RefreshMock || msg is .OpenSettings
     match msg {
-        .SelectLabel(i) => { s.selected_label = i; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
+        .SelectLabel(i) => { s.selected_label = i; s.mobile_nav_open = false; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
         .SelectThread(id) => { s.selected_thread = id.clone(); s.thread_open = true }
         .ToggleThreadCheck(id) => toggle_thread_check(mut s, id.clone())
-        .SelectUnified => { s.unified_inbox = true; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
+        .SelectUnified => { s.unified_inbox = true; s.mobile_nav_open = false; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
         .SelectAccount(i) => {
             select_account(mut s, i)
+            s.mobile_nav_open = false
             rebuild_thread_vlist(mut s, false)
             let pending = queued_outgoing_for_account(s, s.account.id)
             if !pending.is_empty() {
@@ -3922,6 +4068,8 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             }
         }
         .ToggleSidebar => s.sidebar_collapsed = !s.sidebar_collapsed
+        .ToggleMobileNav => s.mobile_nav_open = !s.mobile_nav_open
+        .ShowMailbox => { s.selected_label = 0u64; s.thread_open = false; s.mobile_nav_open = false; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
         .ToggleMailboxes => s.mailboxes_expanded = !s.mailboxes_expanded
         .ToggleLabels => s.labels_expanded = !s.labels_expanded
         .ToggleUnreadOnly => { s.unread_only = !s.unread_only; rebuild_thread_vlist(mut s, false) }
@@ -3934,7 +4082,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             rebuild_thread_vlist(mut s, false)
         }
         .ResizeList(x) => {
-            s.list_width = clamp_list_width(x - if s.sidebar_collapsed { 62.0 } else { 209.0 })
+            s.list_width = clamp_list_width(x - if s.sidebar_collapsed { 56.0 } else { 254.0 })
             save_preferences(s)
         }
         .ScrollThreadList(dy) => { let _ = s.thread_vlist.scroll_by(dy) }
@@ -3943,6 +4091,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .Compose => {
             s.composer_mode = .New
             s.composer_open = true
+            s.mobile_nav_open = false
             cmds.focus(composer_to_input_id())
         }
         .Reply => {
