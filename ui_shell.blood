@@ -1560,6 +1560,10 @@ priv fn ellipsize_for_width_lines(text: str, width: f32, font_size: f32, lines: 
     ellipsize_bytes(text, estimated.to_u64() * lines)
 }
 
+priv fn single_line_preview(text: str) -> str {
+    text.replace("\r\n", " ").replace("\r", " ").replace("\n", " ").replace("\t", " ").trim().clone()
+}
+
 priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, checked: bool, s: AppState, text_width: f32, p: Palette, mut v: ui.View<Msg>) {
     let unread = thread.unread_count > 0u64
     let pad_y = row_pad(s)
@@ -1613,7 +1617,7 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
                 v.space()
                 tiny_action(mut v, "star-row", if thread.starred { "Unstar conversation" } else { "Star conversation" }, if thread.starred { "★" } else { "☆" }, p, thread.starred, .ToggleStarThread(thread.id.clone()))
             }
-            v.text("snippet", ellipsize_for_width_lines(thread.snippet, text_width - 74.0, size - 1.0, thread_snippet_lines(thread)), snippet_style)
+            v.text("snippet", ellipsize_for_width_lines(single_line_preview(thread.snippet), text_width - 74.0, size - 1.0, thread_snippet_lines(thread)), snippet_style)
         }
     }
 }

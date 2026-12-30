@@ -862,6 +862,13 @@ test "page up and page down move selection by viewport-sized steps" {
     assert thread_index(s.threads, s.selected_thread) == 999u64
 }
 
+
+test "multiline message bodies become single-line thread previews" {
+    assert single_line_preview("line one\nline two") == "line one line two"
+    assert single_line_preview("line one\r\nline two\tnext") == "line one line two next"
+    assert single_line_preview("  padded  ") == "padded"
+}
+
 test "virtual rows use bounded content-variable heights and zoom scaling" {
     let s = fixture_state(100u64)
     let thread = s.threads[0].clone()
