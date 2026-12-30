@@ -2,13 +2,13 @@ namespace bloodmail
 
 test "archiving preserves local state and removes the thread from inbox" {
     let s = AppState.mock()
-    assert visible_threads(s).len() == 5u64
+    assert visible_threads(s).len() == 6u64
     archive_selected(mut s)
-    assert s.threads.len() == 7u64
+    assert s.threads.len() == 8u64
     let ix = thread_index(s.threads, "thr-001")
     assert ix < s.threads.len()
     assert s.threads[ix].mailbox is .Archive
-    assert visible_threads(s).len() == 4u64
+    assert visible_threads(s).len() == 5u64
 }
 
 test "sent and draft labels project their deterministic fixture threads" {
@@ -74,16 +74,17 @@ test "custom user labels project only threads carrying that label" {
     assert thread_id_in(product, "thr-005")
     s.selected_label = 8u64
     let operations = visible_threads(s)
-    assert operations.len() == 2u64
+    assert operations.len() == 3u64
     assert thread_id_in(operations, "thr-002")
     assert thread_id_in(operations, "thr-004")
+    assert thread_id_in(operations, "thr-008")
 }
 
 test "unread filter hides read conversations without changing selection state" {
     let s = AppState.mock()
     s.unread_only = true
     let unread = visible_threads(s)
-    assert unread.len() == 3u64
+    assert unread.len() == 4u64
     for thread in unread {
         assert thread.unread_count > 0u64
     }
@@ -318,12 +319,13 @@ test "date grouping exposes today yesterday and older buckets" {
 
 test "unified inbox includes all accounts while per-account selection filters" {
     let s = AppState.mock()
-    assert visible_threads(s).len() == 5u64
+    assert visible_threads(s).len() == 6u64
     s.unified_inbox = false
     s.selected_account = 0u64
     assert visible_threads(s).len() == 5u64
     s.selected_account = 1u64
-    assert visible_threads(s).len() == 0u64
+    assert visible_threads(s).len() == 1u64
+    assert visible_threads(s)[0].account_id == "acct-mock-work"
 }
 
 test "fixture scale loader wires scaled corpora into production state" {
@@ -334,7 +336,7 @@ test "fixture scale loader wires scaled corpora into production state" {
     assert s.fixture_scale == 1000u64
     assert visible_threads(s).len() > 0u64
     load_fixture_scale(mut s, 7u64)
-    assert s.threads.len() == 7u64
+    assert s.threads.len() == 8u64
 }
 
 test "demo sync states expose distinct copy and refresh restoration" {
@@ -348,7 +350,7 @@ test "demo sync states expose distinct copy and refresh restoration" {
 
 test "threaded fixture aggregates conversation count without duplicate summaries" {
     let threads = mock_threads()
-    assert threads.len() == 7u64
+    assert threads.len() == 8u64
     let ix = thread_index(threads, "thr-001")
     assert threads[ix].message_count == 2u64
     assert threads[ix].unread_count == 1u64
@@ -466,10 +468,11 @@ test "scoped unread mailbox counts follow the selected account unless unified in
     s.unified_inbox = false
     s.selected_account = 1u64
     s.account = s.accounts[1].clone()
-    assert unread_count_for_label(s, s.labels[0]) == 0u64
+    assert unread_count_for_label(s, s.labels[0]) == 1u64
     s.selected_account = 0u64
     s.account = s.accounts[0].clone()
-    assert unread_count_for_label(s, s.labels[0]) == unified_inbox_count
+    assert unread_count_for_label(s, s.labels[0]) == 3u64
+    assert unified_inbox_count == 4u64
 }
 
 test "expiring notice generation only clears the current notice" {
@@ -916,4 +919,150 @@ test "composer ctrl cmd enter routing is reserved for send" {
     assert composer_key_requests_send(ui.KeyIn.Enter, ui.Mods { cmd: true })
     assert !composer_key_requests_send(ui.KeyIn.Enter, ui.Mods {})
     assert !composer_key_requests_send(ui.KeyIn.Space, ui.Mods { ctrl: true })
+}
+
+test "mime text attachment preview uses decoded transfer content and export retains bytes" {
+    let raw = "Subject: export\nContent-Type: multipart/mixed; boundary=x\n\n--x\nContent-Type: text/plain\n\nbody\n--x\nContent-Type: text/plain\nContent-Disposition: attachment; filename=notes.txt\nContent-Transfer-Encoding: base64\n\naGVsbG8gZXhwb3J0\n--x--\n"
+    let result = parse_eml_fixture(raw)
+    assert result.error.is_empty()
+    let .Some(message) = result.message else { assert false; return }
+    assert message.attachments.len() == 1u64
+    assert message.attachments[0].content_preview == "hello export"
+    assert message.attachments[0].content_text == "hello export"
+    assert message.attachments[0].content_bytes.len() == 12u64
+}
+
+test "attachment export writes exact decoded bytes atomically to an explicit local path" {
+    provide { std.sys.MemFs } {
+        let raw = "Subject: export\nContent-Type: multipart/mixed; boundary=x\n\n--x\nContent-Type: application/pdf\nContent-Disposition: attachment; filename=report.pdf\nContent-Transfer-Encoding: base64\n\nAAECAwQ=\n--x--\n"
+        let result = parse_eml_fixture(raw)
+        assert result.error.is_empty()
+        let .Some(message) = result.message else { assert false; return }
+        let imported = message.attachments[0].clone()
+        let attachment = Attachment {
+            id: "att-export",
+            filename: imported.filename.clone(),
+            mime_type: imported.mime_type.clone(),
+            size_bytes: imported.size_bytes,
+            content_bytes: imported.content_bytes.clone(),
+        }
+        assert write_attachment_export(attachment, "exports/report.pdf")
+        let written = std.sys.Fs.read("exports/report.pdf")?
+        assert written.len() == 5u64
+        assert written[0] == 0u8
+        assert written[1] == 1u8
+        assert written[4] == 4u8
+    }
+}
+
+test "synthetic attachment export uses explicit deterministic stand-in bytes" {
+    let attachment = Attachment {
+        id: "att-empty",
+        filename: "generated.txt",
+        mime_type: "text/plain",
+        size_bytes: 99u64,
+    }
+    let bytes = attachment_export_bytes(attachment)
+    assert bytes.len() > 99u64
+    assert bytes[0] == 66u8
+}
+
+test "single archive star read and label actions are independently undoable" {
+    let s = AppState.mock()
+    assert !s.undo_available
+    archive_selected(mut s)
+    assert s.undo_available
+    assert s.threads[thread_index(s.threads, "thr-001")].mailbox is .Archive
+    undo_bulk(mut s)
+    assert s.threads[thread_index(s.threads, "thr-001")].mailbox is .Inbox
+    s.selected_thread = "thr-001"
+
+    mark_selected_read(mut s)
+    assert s.undo_available
+    assert s.threads[thread_index(s.threads, "thr-001")].unread_count == 0u64
+    undo_bulk(mut s)
+    assert s.threads[thread_index(s.threads, "thr-001")].unread_count == 1u64
+
+    toggle_selected_star(mut s)
+    assert s.undo_available
+    assert !s.threads[thread_index(s.threads, "thr-001")].starred
+    undo_bulk(mut s)
+    assert s.threads[thread_index(s.threads, "thr-001")].starred
+
+    s.selected_thread = "thr-003"
+    toggle_selected_product_label(mut s)
+    assert s.undo_available
+    assert thread_in_custom_label(s.threads[thread_index(s.threads, "thr-003")], "Product")
+    undo_bulk(mut s)
+    assert !thread_in_custom_label(s.threads[thread_index(s.threads, "thr-003")], "Product")
+}
+
+test "row-target star does not mutate the currently selected different thread" {
+    let s = AppState.mock()
+    assert s.selected_thread == "thr-001"
+    toggle_thread_star(mut s, "thr-002")
+    assert s.threads[thread_index(s.threads, "thr-002")].starred
+    assert s.threads[thread_index(s.threads, "thr-001")].starred
+    undo_bulk(mut s)
+    assert !s.threads[thread_index(s.threads, "thr-002")].starred
+}
+
+test "escape close order clears bulk selection before hiding the reader" {
+    let s = AppState.mock()
+    s.thread_open = true
+    s.checked_threads.push("thr-001")
+    close_or_escape(mut s)
+    assert s.checked_threads.len() == 0u64
+    assert s.thread_open
+    close_or_escape(mut s)
+    assert !s.thread_open
+}
+
+test "hundred-thousand fixture scale is accepted and preserves account scoping" {
+    let s = AppState.mock()
+    load_fixture_scale(mut s, 100000u64)
+    assert s.threads.len() == 100000u64
+    assert s.messages.len() == 100000u64
+    assert s.fixture_scale == 100000u64
+    assert fixture_scale_name(s.fixture_scale) == "100k threads"
+    assert visible_threads(s).len() > 0u64
+    s.unified_inbox = false
+    s.selected_account = 1u64
+    assert visible_threads(s).len() > 0u64
+}
+
+test "queued demo send uses deterministic smtp retry reconnect and replay idempotency" {
+    let s = AppState.mock()
+    s.compose_to = "mina@example.com"
+    s.compose_subject = "Offline retry"
+    s.compose_body = "Synthetic offline retry fixture"
+    assert send_compose(mut s)
+    let operation_id = s.outgoing[0].id.clone()
+    s.account.status = .Offline
+    let retry = finish_send(mut s, operation_id)
+    assert retry == 30u64
+    assert s.outgoing[0].state is .RetryScheduled
+    assert s.send_in_progress
+    assert s.smtp_transport.completed_operation_ids.len() == 0u64
+
+    s.account.status = .Ready
+    let done_retry = finish_send(mut s, operation_id)
+    assert done_retry == 0u64
+    assert s.outgoing[0].state is .Sent
+    assert !s.send_in_progress
+    assert s.smtp_transport.completed_operation_ids.len() == 1u64
+
+    let replay_retry = finish_send(mut s, operation_id)
+    assert replay_retry == 0u64
+    assert s.smtp_transport.completed_operation_ids.len() == 1u64
+    assert s.outgoing[0].state is .Sent
+}
+
+test "account switching resets deterministic transports without cross-account cursors" {
+    let s = AppState.mock()
+    s.imap_transport.cursor = 44u64
+    select_account(mut s, 1u64)
+    assert s.imap_transport.account_id == "acct-mock-work"
+    assert s.imap_transport.cursor == 0u64
+    assert s.smtp_transport.account_id == "acct-mock-work"
 }

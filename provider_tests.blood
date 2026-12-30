@@ -124,12 +124,12 @@ test "mock imap smtp endpoints are explicit tls fixture identifiers" {
 test "mock imap reconnect resumes the unchanged cursor after offline retry" {
     let transport = mock_imap_transport("acct-mock")
     transport.page_size = 4u64
-    let first = mock_imap_fetch_page(mut transport, 12u64, false, false)
+    let first = mock_imap_fetch_page(mut transport, 12u64, MockImapFetchOptions {})
     assert first.next_cursor == 4u64
     assert first.events.len() > 0u64
     assert transport.status.phase is .Connected
 
-    let offline = mock_imap_fetch_page(mut transport, 12u64, true, false)
+    let offline = mock_imap_fetch_page(mut transport, 12u64, MockImapFetchOptions { offline: true })
     assert offline.events.len() == 0u64
     assert offline.next_cursor == 4u64
     assert offline.retry_delay_seconds == 30u64
@@ -137,7 +137,7 @@ test "mock imap reconnect resumes the unchanged cursor after offline retry" {
 
     mock_imap_disconnect(mut transport, "fixture connection dropped")
     assert transport.status.phase is .Failed
-    let resumed = mock_imap_fetch_page(mut transport, 12u64, false, false)
+    let resumed = mock_imap_fetch_page(mut transport, 12u64, MockImapFetchOptions {})
     assert resumed.next_cursor == 8u64
     assert transport.status.phase is .Connected
     assert transport.status.attempts == 0u64
@@ -146,7 +146,7 @@ test "mock imap reconnect resumes the unchanged cursor after offline retry" {
 test "mock imap injected failure does not fabricate sync progress" {
     let transport = mock_imap_transport("acct-mock")
     transport.cursor = 7u64
-    let failed = mock_imap_fetch_page(mut transport, 20u64, false, true)
+    let failed = mock_imap_fetch_page(mut transport, 20u64, MockImapFetchOptions { inject_failure: true })
     assert failed.events.len() == 0u64
     assert failed.next_cursor == 7u64
     assert failed.retry_delay_seconds == 30u64
@@ -155,20 +155,20 @@ test "mock imap injected failure does not fabricate sync progress" {
 
 test "mock smtp retry reconnect and replay are idempotent" {
     let transport = mock_smtp_transport("acct-mock")
-    let offline = mock_smtp_submit(mut transport, "op-1", true, false)
+    let offline = mock_smtp_submit(mut transport, "op-1", MockSmtpSubmitOptions { offline: true })
     assert offline.kind is .RetryScheduled
     assert offline.retry_delay_seconds == 30u64
     assert transport.completed_operation_ids.len() == 0u64
 
-    let transient = mock_smtp_submit(mut transport, "op-1", false, true)
+    let transient = mock_smtp_submit(mut transport, "op-1", MockSmtpSubmitOptions { inject_transient_failure: true })
     assert transient.kind is .RetryScheduled
     assert transient.retry_delay_seconds == 120u64
     assert transport.completed_operation_ids.len() == 0u64
 
-    let accepted = mock_smtp_submit(mut transport, "op-1", false, false)
+    let accepted = mock_smtp_submit(mut transport, "op-1", MockSmtpSubmitOptions {})
     assert accepted.kind is .Accepted
     assert transport.completed_operation_ids.len() == 1u64
-    let replay = mock_smtp_submit(mut transport, "op-1", false, false)
+    let replay = mock_smtp_submit(mut transport, "op-1", MockSmtpSubmitOptions {})
     assert replay.kind is .DuplicateIgnored
     assert transport.completed_operation_ids.len() == 1u64
 }

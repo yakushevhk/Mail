@@ -54,9 +54,11 @@ pub enum Msg {
     SelectNext
     SelectPrevious
     ToggleStar
+    ToggleStarThread(str)
     MarkRead
     Archive
     MoveToTrash
+    ClearSelection
     BulkArchive
     BulkMarkRead
     BulkStar
@@ -97,6 +99,8 @@ pub struct AppState {
     pub threads: Vec<ThreadSummary>
     pub messages: Vec<Message>
     pub outgoing: Vec<OutgoingOperation> = []
+    pub imap_transport: MockImapTransport
+    pub smtp_transport: MockSmtpTransport
     pub selected_account: u64 = 0u64
     pub unified_inbox: bool = true
     pub selected_label: u64 = 0u64
@@ -326,6 +330,8 @@ pub fn AppState.mock() -> AppState {
     let s = AppState {
         account: account.clone(),
         accounts: mock_accounts(),
+        imap_transport: mock_imap_transport("acct-mock"),
+        smtp_transport: mock_smtp_transport("acct-mock"),
         labels: mock_labels(),
         threads: mock_threads(),
         messages: mock_messages(),
@@ -548,12 +554,13 @@ priv fn reader_font(s: AppState) -> f32 {
 
 priv fn fixture_scale_name(scale: u64) -> str {
     match scale {
-        7u64 => "Core 7"
+        7u64 => "Core fixture"
         10u64 => "10 threads"
         100u64 => "100 threads"
         1000u64 => "1k threads"
         10000u64 => "10k threads"
-        _ => "50k threads"
+        50000u64 => "50k threads"
+        _ => "100k threads"
     }
 }
 
@@ -575,6 +582,19 @@ priv fn load_fixture_scale(mut s: AppState, scale: u64) {
     }
     ensure_selection_visible(mut s)
     rebuild_thread_vlist(mut s, false)
+}
+
+priv fn select_account(mut s: AppState, i: u64) {
+    s.selected_account = i
+    s.unified_inbox = false
+    if i < s.accounts.len() {
+        s.account = s.accounts[i].clone()
+        if s.imap_transport.account_id != s.account.id {
+            s.imap_transport = mock_imap_transport(s.account.id)
+            s.smtp_transport = mock_smtp_transport(s.account.id)
+        }
+    }
+    ensure_selection_visible(mut s)
 }
 
 priv fn fixture_state(scale: u64) -> AppState {
@@ -633,6 +653,8 @@ priv fn provider_diagnostic() -> str {
     let endpoint = gmail_api_endpoint()
     let scopes = gmail_scopes()
     let imap = gmail_imap_config("ada@bloodmail.dev")
+    let local_imap = mock_imap_endpoint()
+    let local_smtp = mock_smtp_endpoint()
     let checkpoint = SyncCheckpoint {
         account_id: "acct-mock",
         provider: .Gmail,
@@ -640,7 +662,7 @@ priv fn provider_diagnostic() -> str {
     }
     let valid = imap_config_error(imap) is .None
     if valid && checkpoint_supports_incremental(checkpoint) {
-        "Demo provider boundary\nGmail target: ${endpoint.host} · ${scopes.len()} scopes\nReal OAuth and sync are disabled until Blood TLS/crypto is audited."
+        "Demo provider boundary\nGmail target: ${endpoint.host} · ${scopes.len()} scopes\nFixture transport: ${local_imap.host}/${local_smtp.host} · no sockets\nReal OAuth and sync are disabled until Blood TLS/crypto is audited."
     } else {
         "Provider configuration invalid"
     }
@@ -1248,21 +1270,19 @@ priv fn read_lifecycle_candidate(path: str) -> Option<DraftLifecycleState> needs
     }
 }
 
-/// Writes state with a backup and verification pass. Blood 0.0.26 exposes no rename
-/// operation in std.sys.Fs, so this cannot honestly be called atomic rename persistence;
-/// corrupt or truncated primary files are recovered from the backup instead.
+/// Writes state through Blood's verified atomic file operation and keeps a backup
+/// of the prior valid payload for recovery. The write is verified after completion;
+/// corrupt or incompatible primary files are recovered from the backup instead.
 priv fn durable_write_text(path: str, text: str) -> bool needs { std.sys.Fs } {
     try {
         let backup = "${path}.bak"
-        let temporary = "${path}.tmp"
         if std.sys.Fs.exists(path)? {
             let old = std.sys.Fs.read_text(path)?
-            std.sys.write_text(backup, old)?
+            std.sys.Fs.write_atomic(backup, bytes_of_text(old))?
         }
-        std.sys.write_text(temporary, text)?
-        let verify = std.sys.Fs.read_text(temporary)?
+        std.sys.Fs.write_atomic(path, bytes_of_text(text))?
+        let verify = std.sys.Fs.read_text(path)?
         if verify != text { return false }
-        std.sys.write_text(path, text)?
         true
     } catch {
         std.sys.IoError { .. } => false
@@ -1505,7 +1525,7 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
             v.row("subject-line", ui.Box { align: .Center, gap: 5.0 }) { mut v =>
                 v.text("subject", ellipsize_for_width_lines(thread.subject, text_width - 92.0, size, thread_subject_lines(thread)), subject_style)
                 v.space()
-                tiny_action(mut v, "star-row", if thread.starred { "Unstar conversation" } else { "Star conversation" }, if thread.starred { "★" } else { "☆" }, p, thread.starred, .ToggleStar)
+                tiny_action(mut v, "star-row", if thread.starred { "Unstar conversation" } else { "Star conversation" }, if thread.starred { "★" } else { "☆" }, p, thread.starred, .ToggleStarThread(thread.id.clone()))
             }
             v.text("snippet", ellipsize_for_width_lines(thread.snippet, text_width - 74.0, size - 1.0, thread_snippet_lines(thread)), snippet_style)
         }
@@ -1571,6 +1591,7 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
                 text_button(mut v, "bulk-read", "Read", p, false, false, false, .BulkMarkRead)
                 text_button(mut v, "bulk-star", "Star", p, false, false, false, .BulkStar)
                 text_button(mut v, "bulk-trash", "Trash", p, false, true, false, .BulkTrash)
+                text_button(mut v, "clear-selection", "Clear", p, false, false, false, .ClearSelection)
             }
         }
         if !s.search.trim().is_empty() {
@@ -1694,6 +1715,61 @@ priv fn find_attachment(s: AppState, id: str) -> Option<Attachment> {
         if attachment.id == id { return .Some(attachment.clone()) }
     }
     .None
+}
+
+pub fn bytes_of_text(text: str) -> Vec<u8> {
+    let bytes: Vec<u8> = []
+    for i in 0..text.len() { bytes.push(text.byte(i)) }
+    bytes
+}
+
+/// Exact imported bytes when available, otherwise a deterministic synthetic
+/// representation for generated demo attachments that never had file bytes.
+pub fn attachment_export_bytes(attachment: Attachment) -> Vec<u8> {
+    if attachment.content_bytes.len() > 0u64 { return attachment.content_bytes.clone() }
+    bytes_of_text("BloodMail synthetic attachment export\nfilename=${attachment.filename}\nmime_type=${attachment.mime_type}\ndeclared_size=${attachment.size_bytes}\n\nThis deterministic demo attachment has no source bytes. Imported MIME attachments retain and export their exact decoded bytes instead.\n")
+}
+
+priv fn attachment_export_path(attachment: Attachment) -> str needs { std.sys.Env } {
+    if std.sys.Env.var("BLOODMAIL_EXPORT") is .Some(path) { return path }
+    let filename = normalize_attachment_filename("${attachment.id}-${attachment.filename}")
+    if std.sys.Env.var("BLOODMAIL_EXPORT_DIR") is .Some(dir) { return std.path.join(dir, filename) }
+    if std.sys.Env.var("HOME") is .Some(home) { return std.path.join(std.path.join(home, ".bloodmail-exports"), filename) }
+    if std.sys.Env.var("USERPROFILE") is .Some(home) { return std.path.join(std.path.join(home, ".bloodmail-exports"), filename) }
+    std.path.join(".bloodmail-exports", filename)
+}
+
+priv fn write_attachment_export(attachment: Attachment, path: str) -> bool needs { std.sys.Fs } {
+    try {
+        let slash = path.len()
+        let has_slash = false
+        for i in 0..path.len() {
+            if path.byte(i) == 47u8 || path.byte(i) == 92u8 {
+                slash = i
+                has_slash = true
+            }
+        }
+        if has_slash && slash > 0u64 {
+            std.sys.Fs.make_dir_all(path[0..slash].clone())?
+        }
+        std.sys.Fs.write_atomic(path, attachment_export_bytes(attachment))?
+        true
+    } catch {
+        std.sys.IoError { .. } => false
+    }
+}
+
+priv fn export_previewed_attachment(mut s: AppState) needs { std.sys.Fs, std.sys.Env } {
+    let .Some(attachment) = find_attachment(s, s.preview_attachment) else {
+        s.notice = "Attachment export unavailable"
+        return
+    }
+    let path = attachment_export_path(attachment)
+    if write_attachment_export(attachment, path) {
+        s.notice = "Exported safe local fixture attachment to ${path}"
+    } else {
+        s.notice = "Attachment export failed; choose a writable BLOODMAIL_EXPORT path"
+    }
 }
 
 priv fn draw_attachment_card(attachment: Attachment, p: Palette, mut v: ui.View<Msg>) {
@@ -2541,6 +2617,17 @@ priv fn setting_row(mut v: ui.View<Msg>, key: str, label: str, value: str, p: Pa
     }
 }
 
+pub fn attachment_preview_text(attachment: Attachment) -> str {
+    if attachment.content_bytes.len() > 0u64 {
+        if utf8_lossy_option(attachment.content_bytes) is .Some(text) {
+            let end = if text.len() > 600u64 { text.floor_char_boundary(600u64) } else { text.len() }
+            return "Decoded local fixture content\n\n${text[0..end]}"
+        }
+        return "Binary local fixture attachment\n\nExact decoded bytes are retained for explicit local export. Inline binary rendering is intentionally disabled."
+    }
+    "Synthetic attachment preview\n\nThis deterministic stand-in represents the file structure and size for layout validation only. It contains no personal data and no executable content."
+}
+
 priv fn draw_attachment_preview(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     if s.preview_attachment.is_empty() { return }
     let .Some(attachment) = find_attachment(s, s.preview_attachment) else { return }
@@ -2574,16 +2661,16 @@ priv fn draw_attachment_preview(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 v.space()
                 glyph_button(mut v, "close-preview", "Close attachment preview", "×", p, false, false, .CloseAttachmentPreview)
             }
-            v.text("preview-meta", "${attachment.mime_type} · ${format_attachment_size(attachment.size_bytes)} · synthetic local fixture", quiet)
+            v.text("preview-meta", "${attachment.mime_type} · ${format_attachment_size(attachment.size_bytes)} · local safe fixture", quiet)
             v.text("preview-safety", "Safe preview generated locally. Remote images and external content are blocked; no URL or real file is fetched.", quiet)
-            v.text_box("preview-body", "Synthetic attachment preview\n\nThis deterministic stand-in represents the file structure and size for layout validation only. It contains no personal data and no executable content.", .Fill, .Hug, mono)
+            v.text_box("preview-body", attachment_preview_text(attachment), .Fill, .Hug, mono)
             v.row("preview-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-                v.text("download-copy", if s.attachment_download_armed { "Confirm writing nothing: this is a demo fixture." } else { "Download requires explicit user confirmation." }, quiet)
+                v.text("download-copy", if s.attachment_download_armed { "Confirm export to the configured local fixture destination." } else { "Export requires explicit user confirmation." }, quiet)
                 v.space()
                 if s.attachment_download_armed {
-                    text_button(mut v, "confirm-download", "Confirm demo download", p, true, false, false, .ConfirmAttachmentDownload)
+                    text_button(mut v, "confirm-download", "Confirm local export", p, true, false, false, .ConfirmAttachmentDownload)
                 } else {
-                    text_button(mut v, "arm-download", "Download demo", p, false, false, false, .ArmAttachmentDownload)
+                    text_button(mut v, "arm-download", "Export demo", p, false, false, false, .ArmAttachmentDownload)
                 }
             }
         }
@@ -2664,6 +2751,7 @@ priv fn import_mime_fixture(mut s: AppState) needs { std.sys.Fs, std.sys.Env } {
             filename: imported.attachments[i].filename.clone(),
             mime_type: imported.attachments[i].mime_type.clone(),
             size_bytes: imported.attachments[i].size_bytes,
+            content_bytes: imported.attachments[i].content_bytes.clone(),
         })
     }
     let message = Message {
@@ -2912,13 +3000,15 @@ priv fn toggle_selected_product_label(mut s: AppState) {
         }
     }
     if !found { next.push("Product") }
+    remember_undo(mut s, if found { "Product label removed locally" } else { "Product label applied locally" })
     s.threads[ix].custom_labels = next
-    s.notice = if found { "Product label removed locally" } else { "Product label applied locally" }
 }
 
 priv fn mark_selected_read(mut s: AppState) {
     let ix = thread_index(s.threads, s.selected_thread)
     if ix >= s.threads.len() { return }
+    if s.threads[ix].unread_count == 0u64 { return }
+    remember_undo(mut s, "Marked conversation read")
     let thread_id = s.threads[ix].id.clone()
     s.threads[ix].unread_count = 0u64
     for i in 0..s.messages.len() {
@@ -2928,9 +3018,10 @@ priv fn mark_selected_read(mut s: AppState) {
     }
 }
 
-priv fn toggle_selected_star(mut s: AppState) {
-    let ix = thread_index(s.threads, s.selected_thread)
+priv fn toggle_thread_star(mut s: AppState, id: str) {
+    let ix = thread_index(s.threads, id)
     if ix >= s.threads.len() { return }
+    remember_undo(mut s, if s.threads[ix].starred { "Conversation unstarred" } else { "Conversation starred" })
     let thread_id = s.threads[ix].id.clone()
     s.threads[ix].starred = !s.threads[ix].starred
     for i in 0..s.messages.len() {
@@ -2940,9 +3031,14 @@ priv fn toggle_selected_star(mut s: AppState) {
     }
 }
 
+priv fn toggle_selected_star(mut s: AppState) {
+    toggle_thread_star(mut s, s.selected_thread)
+}
+
 priv fn archive_selected(mut s: AppState) {
     let ix = thread_index(s.threads, s.selected_thread)
     if ix >= s.threads.len() { return }
+    remember_undo(mut s, "Conversation archived")
     let thread_id = s.threads[ix].id.clone()
     s.threads[ix].mailbox = .Archive
     s.threads[ix].unread_count = 0u64
@@ -2958,6 +3054,7 @@ priv fn archive_selected(mut s: AppState) {
 priv fn trash_selected(mut s: AppState) {
     let ix = thread_index(s.threads, s.selected_thread)
     if ix >= s.threads.len() { return }
+    remember_undo(mut s, "Conversation moved to trash")
     let thread_id = s.threads[ix].id.clone()
     s.threads[ix].mailbox = .Trash
     for i in 0..s.messages.len() {
@@ -3003,7 +3100,7 @@ priv fn undo_bulk(mut s: AppState) {
     s.threads = s.undo_threads.clone()
     s.messages = s.undo_messages.clone()
     s.undo_available = false
-    s.notice = "Bulk action undone"
+    s.notice = "Local action undone"
     ensure_selection_visible(mut s)
 }
 
@@ -3164,29 +3261,39 @@ priv fn send_compose(mut s: AppState) -> bool {
     true
 }
 
-/// Complete a queued demo send exactly once. Replayed completion is a no-op,
-/// which gives the local outbox idempotent semantics without claiming delivery.
-priv fn finish_send(mut s: AppState, operation_id: str) {
+/// Complete a queued demo send through the deterministic local SMTP contract.
+/// Successful operation ids are idempotent; offline or injected fixture failure
+/// schedules a bounded retry without claiming delivery or using a network.
+priv fn finish_send(mut s: AppState, operation_id: str) -> u64 {
     let found = false
-    let already_done = false
+    let result = mock_smtp_submit(mut s.smtp_transport, operation_id, MockSmtpSubmitOptions { offline: s.account.status is .Offline || s.account.status is .AuthRequired, inject_transient_failure: s.account.status is .Failed })
     for i in 0..s.outgoing.len() {
         if s.outgoing[i].id == operation_id {
             found = true
-            if s.outgoing[i].state is .Queued {
+            if result.kind is .Accepted {
                 s.outgoing[i].state = .Sent
-            } else {
-                already_done = true
+                s.outgoing[i].attempts = 0u64
+                s.outgoing[i].last_error = ""
+            } else if result.kind is .RetryScheduled {
+                s.outgoing[i].state = .RetryScheduled
+                s.outgoing[i].attempts = s.smtp_transport.status.attempts
+                s.outgoing[i].last_error = result.error.clone()
             }
         }
     }
-    if !found { return }
+    if !found { return 0u64 }
+    if result.kind is .RetryScheduled {
+        s.notice = "Demo send retry scheduled in ${result.retry_delay_seconds}s; nothing left this device"
+        return result.retry_delay_seconds
+    }
     if s.pending_send_id == operation_id {
         s.pending_send_id = ""
         s.send_in_progress = false
     }
-    if !already_done {
+    if result.kind is .Accepted {
         s.notice = "Demo send completed locally; nothing left this device"
     }
+    0u64
 }
 
 priv fn request_close_composer(mut s: AppState) {
@@ -3291,6 +3398,8 @@ priv fn close_or_escape(mut s: AppState) {
         s.settings_open = false
     } else if s.composer_open {
         request_close_composer(mut s)
+    } else if s.checked_threads.len() > 0u64 {
+        s.checked_threads.clear()
     } else if s.thread_open {
         s.thread_open = false
     }
@@ -3310,7 +3419,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .SelectThread(id) => { s.selected_thread = id.clone(); s.thread_open = true }
         .ToggleThreadCheck(id) => toggle_thread_check(mut s, id.clone())
         .SelectUnified => { s.unified_inbox = true; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
-        .SelectAccount(i) => { s.selected_account = i; s.unified_inbox = false; if i < s.accounts.len() { s.account = s.accounts[i].clone() }; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, false) }
+        .SelectAccount(i) => { select_account(mut s, i); rebuild_thread_vlist(mut s, false) }
         .ToggleSidebar => s.sidebar_collapsed = !s.sidebar_collapsed
         .ToggleMailboxes => s.mailboxes_expanded = !s.mailboxes_expanded
         .ToggleLabels => s.labels_expanded = !s.labels_expanded
@@ -3379,7 +3488,13 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                 cmds.after(std.time.millis(650), .FinishSend(move operation_id))
             }
         }
-        .FinishSend(operation_id) => finish_send(mut s, operation_id)
+        .FinishSend(operation_id) => {
+            let retry = finish_send(mut s, operation_id)
+            if retry > 0u64 {
+                let operation_copy = operation_id.clone()
+                cmds.after(std.time.millis((retry * 1000u64).to_i64()), .FinishSend(move operation_copy))
+            }
+        }
         .DismissNotice(generation) => dismiss_notice(mut s, generation)
         .AutosaveDraft(generation) => { autosave_draft(mut s, generation); let _ = persist_saved_draft(s, s.editing_draft); rebuild_thread_vlist(mut s, true) }
         .SaveDraft => { save_compose_draft(mut s); let _ = persist_saved_draft(s, s.selected_thread); rebuild_thread_vlist(mut s, false) }
@@ -3391,22 +3506,24 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .ArmAttachmentDownload => s.attachment_download_armed = true
         .ConfirmAttachmentDownload => {
             s.attachment_download_armed = false
-            s.notice = "Demo download confirmed; no file was written"
+            export_previewed_attachment(mut s)
         }
         .SelectNext => { select_boundary(mut s, true); scroll_selected_into_view(mut s) }
         .SelectPrevious => { select_boundary(mut s, false); scroll_selected_into_view(mut s) }
         .ToggleStar => { toggle_selected_star(mut s); rebuild_thread_vlist(mut s, true) }
+        .ToggleStarThread(id) => { toggle_thread_star(mut s, id); rebuild_thread_vlist(mut s, true) }
         .MarkRead => { mark_selected_read(mut s); rebuild_thread_vlist(mut s, true) }
         .Archive => { archive_selected(mut s); rebuild_thread_vlist(mut s, true) }
         .MoveToTrash => { trash_selected(mut s); rebuild_thread_vlist(mut s, true) }
+        .ClearSelection => s.checked_threads.clear()
         .BulkArchive => { bulk_apply(mut s, .Some(.Archive), .Some(true), .None, "Archived selected conversations"); rebuild_thread_vlist(mut s, true) }
         .BulkMarkRead => { bulk_apply(mut s, .None, .Some(true), .None, "Marked selected conversations read"); rebuild_thread_vlist(mut s, true) }
         .BulkStar => { bulk_apply(mut s, .None, .None, .Some(true), "Starred selected conversations"); rebuild_thread_vlist(mut s, true) }
         .BulkTrash => { bulk_apply(mut s, .Some(.Trash), .None, .None, "Moved selected conversations to trash"); rebuild_thread_vlist(mut s, true) }
         .UndoBulk => { undo_bulk(mut s); rebuild_thread_vlist(mut s, true) }
         .RefreshMock => {
-            s.fixture_sync.offline = s.account.status is .Offline
-            let page = fixture_transport_step(mut s.fixture_sync, 512u64)
+            if s.account.status is .AuthRequired { mock_imap_disconnect(mut s.imap_transport, "authentication required") }
+            let page = mock_imap_fetch_page(mut s.imap_transport, 512u64, MockImapFetchOptions { offline: s.account.status is .Offline, inject_failure: s.account.status is .Failed })
             let applied = 0u64
             let page_ids: Vec<str> = []
             for event in page.events {
@@ -3455,6 +3572,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                 100u64 => 1000u64
                 1000u64 => 10000u64
                 10000u64 => 50000u64
+                50000u64 => 100000u64
                 _ => 7u64
             }
             load_fixture_scale(mut s, next)
@@ -3505,7 +3623,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
 priv fn initial_fixture_scale() -> u64 needs { std.sys.Env } {
     if std.sys.Env.var("BLOODMAIL_FIXTURE") is .Some(text) {
         if parse_pref_u64(text) is .Some(scale) {
-            if scale == 7u64 || scale == 10u64 || scale == 100u64 || scale == 1000u64 || scale == 10000u64 || scale == 50000u64 {
+            if scale == 7u64 || scale == 10u64 || scale == 100u64 || scale == 1000u64 || scale == 10000u64 || scale == 50000u64 || scale == 100000u64 {
                 return scale
             }
         }
@@ -3587,6 +3705,17 @@ pub fn bench_virtual_search_50000(mut b: std.perf.Bencher) -> u64 {
     acc
 }
 
+pub fn bench_virtual_search_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(100000u64)
+    s.search = "Scaled conversation 99999"
+    let acc = 0u64
+    while b.step() {
+        let rows = visible_threads(s)
+        acc = acc.wrapping_add(rows.len().black_box())
+    }
+    acc
+}
+
 pub fn bench_thread_row_stamp(mut b: std.perf.Bencher) -> u64 {
     let s = fixture_state(1000u64)
     let p = palette_for(.Dark)
@@ -3611,6 +3740,20 @@ pub fn bench_virtual_entries_50000(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_virtual_window_scroll_50000(mut b: std.perf.Bencher) -> u64 {
     let s = fixture_state(50000u64)
+    let acc = 0u64
+    while b.step() {
+        let list = s.thread_vlist.clone()
+        for _ in 0..100u64 {
+            let _ = list.scroll_by(240.0)
+        }
+        let at = list.shown()
+        acc = acc.wrapping_add((at.end - at.first).black_box())
+    }
+    acc
+}
+
+pub fn bench_virtual_window_scroll_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(100000u64)
     let acc = 0u64
     while b.step() {
         let list = s.thread_vlist.clone()

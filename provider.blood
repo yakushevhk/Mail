@@ -404,15 +404,21 @@ priv fn mock_transport_backoff(mut status: MockTransportStatus, error: str) -> u
     outgoing_retry_delay_seconds(status.attempts)
 }
 
+@derive(Copy)
+pub struct MockImapFetchOptions {
+    pub offline: bool = false
+    pub inject_failure: bool = false
+}
+
 /// Fetch one deterministic IMAP-like page. Offline and injected failure states do
 /// not advance the cursor. A later online call reconnects locally and resumes at
 /// the same cursor, making retry behavior explicit and testable.
-pub fn mock_imap_fetch_page(mut transport: MockImapTransport, total_events: u64, offline: bool, inject_failure: bool) -> FixtureSyncPage {
-    if offline {
+pub fn mock_imap_fetch_page(mut transport: MockImapTransport, total_events: u64, options: MockImapFetchOptions) -> FixtureSyncPage {
+    if options.offline {
         let delay = mock_transport_backoff(mut transport.status, "offline")
         return FixtureSyncPage { next_cursor: transport.cursor, retry_delay_seconds: delay }
     }
-    if inject_failure {
+    if options.inject_failure {
         let delay = mock_transport_backoff(mut transport.status, "deterministic fixture transport failure")
         return FixtureSyncPage { next_cursor: transport.cursor, retry_delay_seconds: delay }
     }
@@ -458,19 +464,25 @@ priv fn str_list_contains(items: Vec<str>, wanted: str) -> bool {
     false
 }
 
+@derive(Copy)
+pub struct MockSmtpSubmitOptions {
+    pub offline: bool = false
+    pub inject_transient_failure: bool = false
+}
+
 /// Submit an outgoing operation to the deterministic local SMTP contract.
 /// Successful ids are recorded in a ledger, so retries after reconnect and exact
 /// replay cannot create a second accepted operation. Offline/injected transient
 /// failure schedules bounded backoff without consuming the operation.
-pub fn mock_smtp_submit(mut transport: MockSmtpTransport, operation_id: str, offline: bool, inject_transient_failure: bool) -> MockSmtpResult {
+pub fn mock_smtp_submit(mut transport: MockSmtpTransport, operation_id: str, options: MockSmtpSubmitOptions) -> MockSmtpResult {
     if str_list_contains(transport.completed_operation_ids, operation_id) {
         return MockSmtpResult { kind: .DuplicateIgnored, operation_id: operation_id.clone() }
     }
-    if offline {
+    if options.offline {
         let delay = mock_transport_backoff(mut transport.status, "offline")
         return MockSmtpResult { kind: .RetryScheduled, operation_id: operation_id.clone(), retry_delay_seconds: delay, error: "offline" }
     }
-    if inject_transient_failure {
+    if options.inject_transient_failure {
         let delay = mock_transport_backoff(mut transport.status, "deterministic fixture smtp failure")
         return MockSmtpResult { kind: .RetryScheduled, operation_id: operation_id.clone(), retry_delay_seconds: delay, error: "deterministic fixture smtp failure" }
     }

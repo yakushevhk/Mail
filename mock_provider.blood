@@ -148,6 +148,19 @@ pub fn mock_messages() -> Vec<Message> {
             ],
         },
         Message {
+            id: "msg-008",
+            thread_id: "thr-008",
+            account_id: "acct-mock-work",
+            from_name: "Morgan Lee",
+            from_email: "morgan@work.example",
+            to: "ada@work.example",
+            subject: "Work fixture: release checklist",
+            snippet: "The synthetic work account has its own unread inbox item for multi-account validation.",
+            body_text: "The synthetic work account has its own unread inbox item for multi-account validation. It is intentionally separate from the personal fixture account and must never receive cross-account actions.",
+            received_at: 1767053400u64,
+            read: false,
+        },
+        Message {
             id: "msg-006",
             thread_id: "thr-006",
             account_id: "acct-mock",
@@ -213,7 +226,7 @@ pub fn mock_threads() -> Vec<ThreadSummary> {
                 attachment_count,
                 starred,
                 mailbox: message.mailbox,
-                custom_labels: if message.thread_id == "thr-001" || message.thread_id == "thr-005" { ["Product"] } else if message.thread_id == "thr-002" || message.thread_id == "thr-004" { ["Operations"] } else { [] },
+                custom_labels: if message.thread_id == "thr-001" || message.thread_id == "thr-005" { ["Product"] } else if message.thread_id == "thr-002" || message.thread_id == "thr-004" || message.thread_id == "thr-008" { ["Operations"] } else { [] },
                 updated_at: latest,
             })
         }
@@ -231,6 +244,16 @@ pub fn mock_message_for_thread(thread_id: str) -> Option<Message> {
     .None
 }
 
+priv fn scaled_account_id(i: u64) -> str {
+    if i % 4u64 == 3u64 { return "acct-mock-work" }
+    "acct-mock"
+}
+
+priv fn scaled_recipient(account_id: str) -> str {
+    if account_id == "acct-mock-work" { return "ada@work.example" }
+    "ada@bloodmail.dev"
+}
+
 /// Generate a deterministic scalable thread corpus for model, pagination,
 /// sorting, search, and rendering-cost tests. The data is synthetic and uses
 /// example domains only; it never represents a real mailbox.
@@ -243,7 +266,7 @@ pub fn scaled_threads(count: u64) -> Vec<ThreadSummary> {
         }
         threads.push(ThreadSummary {
             id: "scale-thr-${i}",
-            account_id: "acct-mock",
+            account_id: scaled_account_id(i),
             subject: "Scaled conversation ${i}",
             participants: if i % 2u64 == 0u64 { "Mina Hart" } else { "Noah Chen" },
             snippet: "Deterministic synthetic snippet ${i} for resize and search fixtures",
@@ -276,10 +299,10 @@ pub fn scaled_messages(count: u64) -> Vec<Message> {
         messages.push(Message {
             id: "scale-msg-${i}",
             thread_id: "scale-thr-${i}",
-            account_id: "acct-mock",
+            account_id: scaled_account_id(i),
             from_name: if i % 2u64 == 0u64 { "Mina Hart" } else { "Noah Chen" },
             from_email: if i % 2u64 == 0u64 { "mina@anomaly.example" } else { "noah@syncsystems.example" },
-            to: "ada@bloodmail.dev",
+            to: scaled_recipient(scaled_account_id(i)),
             subject: "Scaled conversation ${i}",
             snippet: "Deterministic synthetic snippet ${i} for resize and search fixtures",
             body_text: "Deterministic synthetic body ${i}. This corpus exists only for layout, search, pagination, and performance validation.",

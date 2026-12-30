@@ -8,15 +8,16 @@ test "labels expose stable user-facing names" {
 
 test "mock corpus has deterministic unread thread counts" {
     let threads = mock_threads()
-    assert threads.len() == 7u64
-    assert unread_thread_count(threads) == 3u64
+    assert threads.len() == 8u64
+    assert unread_thread_count(threads) == 4u64
 }
 
 test "thread projections sort newest first" {
     let threads = mock_threads()
     assert threads[0].id == "thr-001"
-    assert threads[1].id == "thr-002"
-    assert threads[4].id == "thr-005"
+    assert threads[1].id == "thr-008"
+    assert threads[2].id == "thr-002"
+    assert threads[5].id == "thr-005"
 }
 
 test "local thread search is case-insensitive and covers participants" {
@@ -69,7 +70,7 @@ test "mailbox projections separate inbox sent drafts and starred mail" {
         if thread_in_label(thread, .Drafts) { drafts += 1u64 }
         if thread_in_label(thread, .Starred) { starred += 1u64 }
     }
-    assert inbox == 5u64
+    assert inbox == 6u64
     assert sent == 1u64
     assert drafts == 1u64
     assert starred == 1u64

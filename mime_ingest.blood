@@ -5,6 +5,8 @@ pub struct ImportedAttachment {
     pub mime_type: str
     pub size_bytes: u64
     pub content_preview: str
+    pub content_text: str = ""
+    pub content_bytes: Vec<u8> = []
 }
 
 pub struct ImportedMimeMessage {
@@ -473,9 +475,11 @@ priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
         let filename = normalize_attachment_filename(decode_header_text(filename_raw))
         let encoding = ascii_lower(transfer.trim())
         let size = body.len()
+        let decoded_bytes: Vec<u8> = []
         if encoding == "base64" {
             if decode_base64_bytes(body) is .Some(bytes) {
                 size = bytes.len()
+                decoded_bytes = bytes
             } else {
                 acc.error = "Malformed base64 attachment ${filename}"
                 return
@@ -483,13 +487,22 @@ priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
         } else if encoding == "quoted-printable" {
             if decode_quoted_printable_bytes(body, false) is .Some(bytes) {
                 size = bytes.len()
+                decoded_bytes = bytes
             } else {
                 acc.error = "Malformed quoted-printable attachment ${filename}"
                 return
             }
-        } else if !(encoding.is_empty() || encoding == "7bit" || encoding == "8bit" || encoding == "binary") {
+        } else if encoding.is_empty() || encoding == "7bit" || encoding == "8bit" || encoding == "binary" {
+            for i in 0..body.len() { decoded_bytes.push(body.byte(i)) }
+        } else {
             acc.warnings.push("Unsupported attachment transfer encoding ${transfer} for ${filename}")
             size = 0u64
+        }
+        let content_text = ""
+        if mime_type == "text/plain" {
+            if decode_body_text(transfer, body) is .Some(text) {
+                content_text = text.clone()
+            }
         }
         let safe_preview = mime_type == "text/plain" || mime_type == "application/pdf" || mime_type == "image/png" || mime_type == "image/jpeg"
         if !safe_preview { acc.warnings.push("Blocked unsupported attachment preview type ${mime_type} for ${filename}") }
@@ -497,7 +510,9 @@ priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
             filename
             mime_type: mime_type.clone()
             size_bytes: size
-            content_preview: if safe_preview && mime_type == "text/plain" { body[0..if body.len() > 160u64 { body.floor_char_boundary(160u64) } else { body.len() }].clone() } else { "" }
+            content_preview: if safe_preview && mime_type == "text/plain" { content_text[0..if content_text.len() > 160u64 { content_text.floor_char_boundary(160u64) } else { content_text.len() }].clone() } else { "" }
+            content_text
+            content_bytes: decoded_bytes.clone()
         })
         return
     }

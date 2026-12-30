@@ -70,6 +70,7 @@ pub struct Attachment {
     pub mime_type: str
     pub size_bytes: u64
     pub inline: bool = false
+    pub content_bytes: Vec<u8> = []
 }
 
 /// A normalized message independent of Gmail API or IMAP wire representations.
