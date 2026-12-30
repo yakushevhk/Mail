@@ -759,3 +759,52 @@ test "offline mime fixture import is deterministic and idempotent" {
         assert matches == 1u64
     }
 }
+
+test "rtl cyrillic and combining composer text traverses only grapheme boundaries" {
+    let text = "שלום עالم Привет á"
+    let pos = 0u64
+    let seen = 0u64
+    while pos < text.len() {
+        assert utf8_boundary(text, pos)
+        seen += 1u64
+        pos = next_grapheme_boundary(text, pos)
+    }
+    assert pos == text.len()
+    assert seen == 18u64
+    assert previous_grapheme_boundary(text, text.len()) < text.len()
+    let s = AppState.mock()
+    insert_compose_text(mut s, text)
+    compose_key(mut s, .Left, ui.Mods { shift: true })
+    assert compose_selection_len(s) == 3u64
+    compose_key(mut s, .Char { ch: 99u32 }, ui.Mods { ctrl: true })
+    assert s.compose_clipboard == "á"
+}
+
+test "invalid composer send is rejected without erasing the recoverable draft state" {
+    let s = AppState.mock()
+    s.compose_to = "invalid"
+    s.compose_subject = "Keep me"
+    s.compose_body = "Unsent recoverable body"
+    assert !send_compose(mut s)
+    assert !composer_validation(s).is_empty()
+    assert s.compose_subject == "Keep me"
+    assert s.compose_body == "Unsent recoverable body"
+    assert s.outgoing.len() == 0u64
+    assert !s.send_in_progress
+    assert s.pending_send_id.is_empty()
+}
+
+test "send completion replay does not create duplicate sent operations" {
+    let s = AppState.mock()
+    prepare_reply(mut s, false)
+    insert_compose_text(mut s, "fixture-only idempotent body")
+    assert send_compose(mut s)
+    assert s.outgoing.len() == 1u64
+    let op = s.pending_send_id.clone()
+    finish_send(mut s, op)
+    finish_send(mut s, op)
+    assert s.outgoing.len() == 1u64
+    assert s.outgoing[0].state is .Sent
+    assert !send_compose(mut s)
+    assert s.outgoing.len() == 1u64
+}

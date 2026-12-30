@@ -3035,11 +3035,11 @@ priv fn message_id_for_thread(s: AppState, thread_id: str) -> str {
     ""
 }
 
-priv fn send_compose(mut s: AppState) {
-    if s.send_in_progress { return }
+priv fn send_compose(mut s: AppState) -> bool {
+    if s.send_in_progress { return false }
     if !composer_validation(s).is_empty() {
         s.compose_validation = composer_validation(s)
-        return
+        return false
     }
     s.send_in_progress = true
     let n = s.outgoing.len() + 1u64
@@ -3058,6 +3058,7 @@ priv fn send_compose(mut s: AppState) {
     s.selected_label = label_index_by_kind(s.labels, .Sent)
     s.notice = "Demo message queued locally; no network send is performed"
     clear_composer(mut s)
+    true
 }
 
 /// Complete a queued demo send exactly once. Replayed completion is a no-op,
@@ -3267,10 +3268,10 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             }
         }
         .SendCompose => {
-            send_compose(mut s)
-            let _ = persist_empty_lifecycle(s)
+            let queued = send_compose(mut s)
+            if queued { let _ = persist_empty_lifecycle(s) }
             rebuild_thread_vlist(mut s, false)
-            if !s.pending_send_id.is_empty() {
+            if queued && !s.pending_send_id.is_empty() {
                 let operation_id = s.pending_send_id.clone()
                 cmds.after(std.time.millis(650), .FinishSend(move operation_id))
             }
