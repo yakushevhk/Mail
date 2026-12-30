@@ -15,7 +15,7 @@ pub enum Msg {
     ToggleLabels
     ToggleUnreadOnly
     CycleSortMode
-    ResizeList(f32)
+    ResizeList(f32, f32)
     ScrollThreadList(f32)
     OpenSelected
     BackToList
@@ -152,7 +152,7 @@ pub struct AppState {
     pub mailboxes_expanded: bool = true
     pub labels_expanded: bool = true
     pub theme_mode: ThemeMode = .System
-    pub density: DensityMode = .Comfortable
+    pub density: DensityMode = .Compact
     pub high_contrast: bool = false
     pub zoom_level: u64 = 100u64
     pub settings_open: bool = false
@@ -378,18 +378,18 @@ pub fn AppState.mock() -> AppState {
 priv fn thread_row_height(s: AppState) -> f32 {
     let base = match s.density {
         .Comfortable => 68.0
-        .Compact => 56.0
+        .Compact => 62.0
         .Roomy => 78.0
     }
     base * zoom_scale(s)
 }
 
 priv fn thread_subject_lines(thread: ThreadSummary) -> u64 {
-    if thread.subject.len() > 24u64 { 2u64 } else { 1u64 }
+    1u64
 }
 
 priv fn thread_snippet_lines(thread: ThreadSummary) -> u64 {
-    if thread.snippet.is_empty() || thread.snippet.len() > 58u64 { 2u64 } else { 1u64 }
+    1u64
 }
 
 priv fn thread_content_height(s: AppState, thread: ThreadSummary) -> f32 {
@@ -401,7 +401,7 @@ priv fn thread_content_height(s: AppState, thread: ThreadSummary) -> f32 {
 priv fn thread_header_height(s: AppState) -> f32 {
     let base = match s.density {
         .Comfortable => 29.0
-        .Compact => 25.0
+        .Compact => 23.0
         .Roomy => 32.0
     }
     base * zoom_scale(s)
@@ -429,12 +429,14 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
     let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
     let q = std.text.ascii_lower_str(s.search.trim())
     let search = ascii_ci_search_new(q)
+    let scaled_snippet_possible = scaled_thread_snippet_fixed_text_can_match(search)
+    let scaled_body_possible = scaled_body_fixed_text_can_match(search)
     let filtered: Vec<u64> = []
     for i in 0..s.threads.len() {
         let thread = s.threads[i]
         let in_projection = if kind is .Custom { thread_in_custom_label(thread, custom_name) } else { thread_in_label(thread, kind) }
         if in_projection && thread_matches_account(s, thread)
-            && (thread_matches_ci_search(thread, search) || scaled_thread_snippet_matches_ci_search(thread.id, s.fixture_scale, search) || thread_body_matches_ci_search(s, thread, search))
+            && (thread_matches_ci_search(thread, search) || scaled_thread_snippet_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_snippet_possible) || thread_body_matches_ci_search(s, thread, search, scaled_body_possible))
             && (!s.unread_only || thread.unread_count > 0u64) {
             filtered.push(i)
         }
@@ -592,7 +594,7 @@ priv fn zoom_scale(s: AppState) -> f32 {
 priv fn row_pad(s: AppState) -> f32 {
     let base = match s.density {
         .Comfortable => 8.0
-        .Compact => 5.5
+        .Compact => 4.0
         .Roomy => 10.0
     }
     base * zoom_scale(s)
@@ -601,7 +603,7 @@ priv fn row_pad(s: AppState) -> f32 {
 priv fn list_font(s: AppState) -> f32 {
     let base = match s.density {
         .Comfortable => 13.0
-        .Compact => 12.0
+        .Compact => 11.0
         .Roomy => 14.0
     }
     base * zoom_scale(s)
@@ -817,6 +819,26 @@ priv fn tiny_action(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Pa
     }
 }
 
+priv fn mobile_nav_button(mut v: ui.View<Msg>, key: str, label: str, p: Palette, caption: str, glyph: str, active: bool, danger: bool, move msg: Msg) {
+    let fg = if danger { p.danger } else if active { p.accent } else { p.muted }
+    let st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear()),
+        hover_bg: .Some(if p.dark { ui.Color.srgb(255u8, 255u8, 255u8, 0.07) } else { ui.Color.srgb(0u8, 0u8, 0u8, 0.055) }),
+        pressed_bg: .Some(p.accent_soft),
+        radius: 8.0,
+        corners: .Squircle,
+        color: .Some(fg),
+    })
+    let glyph_style = v.style(ui.Style { color: .Some(fg), font: ui.Font.sized(14.0, ui.FACE_MEDIUM) })
+    let caption_style = v.style(ui.Style { color: .Some(fg), font: ui.Font.sized(8.5, ui.FACE_MEDIUM) })
+    v.col(key, ui.Box { w: .Fixed { pt: 56.0 }, h: .Fixed { pt: 42.0 }, align: .Center, justify: .Center, gap: 1.0, style: st }) { mut v =>
+        v.on_click(move msg)
+        v.describe_label(label)
+        v.text("glyph", glyph, glyph_style)
+        v.text("caption", caption, caption_style)
+    }
+}
+
 priv fn divider_h(mut v: ui.View<Msg>, key: str, p: Palette) {
     let st = v.style(ui.Style { bg: .Some(p.divider) })
     v.rect(key, ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: st })
@@ -912,9 +934,8 @@ priv fn draw_account_card(s: AppState, p: Palette, mut v: ui.View<Msg>) {
         }
         v.row("account-state-row", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
             v.text("badge", if account_needs_attention(s.account) { "ATTENTION" } else { "OFFLINE FIXTURE" }, status_style)
-            v.space()
-            v.text("outgoing-state", outgoing_summary(s), muted)
         }
+        v.text("outgoing-state", outgoing_summary(s), muted)
     }
 }
 
@@ -1078,14 +1099,13 @@ priv fn rail_button(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Pa
         color: .Some(fg),
         font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD),
     })
-    v.row(key, ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 38.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+    let caption = if glyph == "M" { "Mail" } else if glyph == "F" { "Folders" } else if glyph == "U" { "Unread" } else if glyph == "R" { "Sync" } else { "Settings" }
+    let caption_style = v.style(ui.Style { color: .Some(fg), font: ui.Font.sized(7.5, ui.FACE_MEDIUM) })
+    v.col(key, ui.Box { w: .Fixed { pt: 42.0 }, h: .Fixed { pt: 46.0 }, align: .Center, justify: .Center, gap: 1.0, style: st }) { mut v =>
         v.on_click(move msg)
         v.describe_label(label)
-        if active {
-            let bar = v.style(ui.Style { bg: .Some(p.accent) })
-            v.rect("active-bar", ui.Box { w: .Fixed { pt: 3.0 }, h: .Fixed { pt: 20.0 }, style: bar })
-        }
         rail_icon(mut v, glyph, fg)
+        v.text("caption", caption, caption_style)
     }
 }
 
@@ -1094,7 +1114,7 @@ priv fn rail_button(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Pa
 /// modules are not shown as placeholder buttons.
 priv fn draw_navigation_rail(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let rail = v.style(ui.Style { bg: .Some(if p.dark { ui.Color.from_rgb(0x05070au32, 1.0) } else { ui.Color.from_rgb(0xe8edf2u32, 1.0) }), pad: ui.Insets.xy(6.0, 8.0) })
-    v.col("navigation-rail", ui.Box { w: .Fixed { pt: 52.0 }, h: .Fill, style: rail, gap: 5.0, align: .Center }) { mut v =>
+    v.col("navigation-rail", ui.Box { w: .Fixed { pt: 52.0 }, h: .Fill, style: rail, gap: 4.0, align: .Center }) { mut v =>
         rail_button(mut v, "rail-mail", "Mail inbox", "M", p, true, false, .ShowMailbox)
         rail_button(mut v, "rail-folders", if s.sidebar_collapsed { "Show folder pane" } else { "Hide folder pane" }, "F", p, !s.sidebar_collapsed, false, .ToggleSidebar)
         rail_button(mut v, "rail-unread", if s.unread_only { "Show all conversations" } else { "Filter unread conversations" }, "U", p, s.unread_only, false, .ToggleUnreadOnly)
@@ -1105,7 +1125,7 @@ priv fn draw_navigation_rail(s: AppState, p: Palette, mut v: ui.View<Msg>) {
 }
 
 priv fn folder_pane_width(window_width: f32) -> f32 {
-    if window_width < 900.0 { return 136.0 }
+    if window_width < 900.0 { return 176.0 }
     if window_width < 1280.0 { return 168.0 }
     if window_width < 1600.0 { return 196.0 }
     216.0
@@ -1119,7 +1139,7 @@ priv fn chrome_width(window_width: f32, folders_hidden: bool) -> f32 {
 priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut v: ui.View<Msg>) {
     let width = if mobile { ui.Sizing.Fill } else { ui.Sizing.Fixed { pt: folder_pane_width(v.width()) } }
     let side = v.style(ui.Style { bg: .Some(if p.dark { ui.Color.from_rgb(0x07090cu32, 1.0) } else { ui.Color.from_rgb(0xf7f9fbu32, 1.0) }), pad: ui.Insets.xy(8.0, 10.0) })
-    v.col("sidebar", ui.Box { w: width, h: .Fill, style: side, gap: 10.0 }) { mut v =>
+    v.col("sidebar", ui.Box { w: width, h: .Fill, style: side, gap: 8.0 }) { mut v =>
         if mobile {
             v.row("mobile-nav-head", ui.Box { align: .Center }) { mut v =>
                 let title = v.style(text_style(p, 15.0, ui.FACE_SEMIBOLD))
@@ -1131,47 +1151,50 @@ priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut
         if !collapsed {
             draw_account_card(s, p, mut v)
         }
-        section_header(mut v, "mailboxes-head", "FOLDERS", s.mailboxes_expanded, collapsed, p, .ToggleMailboxes)
-        if s.mailboxes_expanded {
-            v.col("mailboxes", ui.Box { gap: 1.0 }) { mut v =>
-                for i in 0..s.labels.len() {
-                    let label = s.labels[i].clone()
-                    label.unread = unread_count_for_label(s, label)
-                    draw_label_row(label, i == s.selected_label, i, s, p, collapsed, mut v)
-                }
-            }
-        }
-        section_header(mut v, "accounts-head", "ACCOUNTS", s.labels_expanded, collapsed, p, .ToggleLabels)
-        if s.labels_expanded {
-            v.col("accounts", ui.Box { gap: 1.0 }) { mut v =>
-                let active = s.unified_inbox
-                let unified_style = v.style(ui.Style {
-                    bg: .Some(if active { p.accent_soft } else { ui.Color.clear() }),
-                    hover_bg: .Some(p.surface_alt),
-                    radius: 6.0,
-                    pad: ui.Insets.xy(6.0, 5.0),
-                    color: .Some(if active { p.accent } else { p.muted }),
-                    font: ui.Font.sized(11.5, ui.FACE_SEMIBOLD),
-                })
-                v.row("unified-account", ui.Box { align: .Center, gap: 6.0, style: unified_style }) { mut v =>
-                    v.on_click(Msg.SelectUnified)
-                    selection_indicator(p, active, mut v)
-                    if !collapsed {
-                        v.text("name", "Unified inbox", unified_style)
-                        v.space()
-                        unread_badge(mut v, "unified-unread", unified_unread_count(s), p, active)
+        v.scroll("sidebar-scroll", ui.Box { h: .Fill }) { mut v =>
+            v.col("sidebar-scroll-content", ui.Box { gap: 9.0, pad: ui.Insets.xy(0.0, 1.0) }) { mut v =>
+                section_header(mut v, "mailboxes-head", "FOLDERS", s.mailboxes_expanded, collapsed, p, .ToggleMailboxes)
+                if s.mailboxes_expanded {
+                    v.col("mailboxes", ui.Box { gap: 1.0 }) { mut v =>
+                        for i in 0..s.labels.len() {
+                            let label = s.labels[i].clone()
+                            label.unread = unread_count_for_label(s, label)
+                            draw_label_row(label, i == s.selected_label, i, s, p, collapsed, mut v)
+                        }
                     }
                 }
-                for i in 0..s.accounts.len() {
-                    draw_account_row(s.accounts[i].clone(), i == s.selected_account, i, s, p, collapsed, mut v)
-                }
-                let custom = v.style(subtle_style(p, 10.5))
-                if !collapsed {
-                    v.text("labels-note", "Fixture accounts · no live service", custom)
+                section_header(mut v, "accounts-head", "ACCOUNTS", s.labels_expanded, collapsed, p, .ToggleLabels)
+                if s.labels_expanded {
+                    v.col("accounts", ui.Box { gap: 1.0 }) { mut v =>
+                        let active = s.unified_inbox
+                        let unified_style = v.style(ui.Style {
+                            bg: .Some(if active { p.accent_soft } else { ui.Color.clear() }),
+                            hover_bg: .Some(p.surface_alt),
+                            radius: 6.0,
+                            pad: ui.Insets.xy(6.0, 5.0),
+                            color: .Some(if active { p.accent } else { p.muted }),
+                            font: ui.Font.sized(11.5, ui.FACE_SEMIBOLD),
+                        })
+                        v.row("unified-account", ui.Box { align: .Center, gap: 6.0, style: unified_style }) { mut v =>
+                            v.on_click(Msg.SelectUnified)
+                            selection_indicator(p, active, mut v)
+                            if !collapsed {
+                                v.text("name", "Unified inbox", unified_style)
+                                v.space()
+                                unread_badge(mut v, "unified-unread", unified_unread_count(s), p, active)
+                            }
+                        }
+                        for i in 0..s.accounts.len() {
+                            draw_account_row(s.accounts[i], i == s.selected_account, i, s, p, collapsed, mut v)
+                        }
+                        let custom = v.style(subtle_style(p, 10.5))
+                        if !collapsed {
+                            v.text("labels-note", "Fixture accounts · no live service", custom)
+                        }
+                    }
                 }
             }
         }
-        v.space()
         if !collapsed {
             let foot = v.style(subtle_style(p, 10.0))
             v.text("privacy-note", "Local deterministic demo\nNo real mailbox connected", foot)
@@ -1243,7 +1266,7 @@ priv fn thread_id_in(threads: Vec<ThreadSummary>, id: str) -> bool {
     false
 }
 
-priv fn thread_body_matches_ci_search(s: AppState, thread: ThreadSummary, search: AsciiCiSearch) -> bool {
+priv fn thread_body_matches_ci_search(s: AppState, thread: ThreadSummary, search: AsciiCiSearch, scaled_body_text_possible: bool) -> bool {
     if search.needle.is_empty() { return false }
     let materialized = false
     for message in s.messages {
@@ -1253,7 +1276,7 @@ priv fn thread_body_matches_ci_search(s: AppState, thread: ThreadSummary, search
         }
     }
     if materialized { return false }
-    scaled_message_body_matches_ci_search(thread.id, s.fixture_scale, search)
+    scaled_message_body_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_body_text_possible)
 }
 
 priv fn visible_threads(s: AppState) -> Vec<ThreadSummary> {
@@ -1880,11 +1903,21 @@ priv fn stamp_text(h: u64, text: str) -> u64 {
     stamp_mix(out, text.len())
 }
 
+priv fn stamp_thread_snippet_identity(h: u64, thread: ThreadSummary, fixture_scale: u64) -> u64 {
+    if !thread.snippet.is_empty() { return stamp_text(h, thread.snippet) }
+    if scaled_thread_index(thread.id, fixture_scale) is .Some(i) {
+        let out = stamp_text(h, "Deterministic synthetic snippet ")
+        out = stamp_mix(out, i)
+        return stamp_text(out, " for resize and search fixtures")
+    }
+    stamp_text(h, "")
+}
+
 priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s: AppState, text_width: f32, p: Palette) -> u64 {
     let h = 1469598103934665603u64
     h = stamp_text(h, thread.participants)
     h = stamp_text(h, thread.subject)
-    h = stamp_text(h, effective_thread_snippet(thread, s.fixture_scale))
+    h = stamp_thread_snippet_identity(h, thread, s.fixture_scale)
     h = stamp_mix(h, thread.updated_at)
     h = stamp_mix(h, thread.unread_count)
     h = stamp_mix(h, thread.attachment_count)
@@ -1909,8 +1942,14 @@ priv fn unread_visible_index_count(s: AppState, visible: Vec<u64>) -> u64 {
 
 priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
     let panel = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 8.0) })
-    let visible = visible_thread_indices(s)
-    let unread_visible = unread_visible_index_count(s, visible)
+    let visible_count = 0u64
+    let unread_visible = 0u64
+    for entry in s.thread_entries {
+        if entry is .Thread(ix) && ix < s.threads.len() {
+            visible_count += 1u64
+            if s.threads[ix].unread_count > 0u64 { unread_visible += 1u64 }
+        }
+    }
     let mailbox_title = selected_label_name(s)
     let title = v.style(text_style(p, 16.0, ui.FACE_SEMIBOLD))
     let quiet = v.style(muted_style(p, 11.5))
@@ -1924,7 +1963,7 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
         v.row("list-heading", ui.Box { align: .Center, pad: ui.Insets.xy(12.0, 3.0) }) { mut v =>
             v.text("mailbox-title", mailbox_title, title)
             v.space()
-            v.text("thread-count", "${visible.len()} · ${unread_visible} unread", quiet)
+            v.text("thread-count", "${visible_count} · ${unread_visible} unread", quiet)
         }
         v.row("list-controls", ui.Box { align: .Center, gap: 5.0, pad: ui.Insets.xy(10.0, 4.0) }) { mut v =>
             text_button(mut v, "unread-filter", if s.unread_only { "Unread ✓" } else { "Unread" }, p, false, false, false, .ToggleUnreadOnly)
@@ -1988,7 +2027,7 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
             }
         }
         divider_h(mut v, "list-header-divider", p)
-        if visible.len() == 0u64 {
+        if visible_count == 0u64 {
             v.col("empty-list", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 8.0 }) { mut v =>
                 let empty_title = v.style(text_style(p, 15.0, ui.FACE_SEMIBOLD))
                 v.text("empty-title", if s.search.trim().is_empty() { "No conversations" } else { "No results for this search" }, empty_title)
@@ -2015,7 +2054,7 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
                             }
                             .Thread(thread_ix) => {
                                 if thread_ix < s.threads.len() {
-                                    let thread = s.threads[thread_ix].clone()
+                                    let thread = s.threads[thread_ix]
                                     let selected = thread.id == s.selected_thread
                                     let checked = thread_checked(s, thread.id)
                                     let stamp = thread_row_stamp(thread, selected, checked, s, text_width, p)
@@ -2236,33 +2275,13 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                         if compact {
                             glyph_button(mut v, "back-list", "Back to list", "←", p, false, false, .BackToList)
                         }
-                        let dense_toolbar = v.width() < 1500.0
-                        if dense_toolbar {
-                            glyph_button(mut v, "reply", "Reply", "↩", p, false, false, .Reply)
-                            glyph_button(mut v, "reply-all", "Reply all", "⇇", p, false, false, .ReplyAll)
-                            glyph_button(mut v, "forward", "Forward", "↪", p, false, false, .Forward)
-                        } else {
-                            text_button(mut v, "reply", "Reply", p, false, false, false, .Reply)
-                            text_button(mut v, "reply-all", "Reply all", p, false, false, false, .ReplyAll)
-                            text_button(mut v, "forward", "Forward", p, false, false, false, .Forward)
-                        }
-                        if capabilities_for(s.account.provider).labels || capabilities_for(s.account.provider).folders {
-                            if dense_toolbar {
-                                glyph_button(mut v, "archive-message", "Archive", "▣", p, false, false, .Archive)
-                            } else {
-                                text_button(mut v, "archive-message", "Archive", p, false, false, false, .Archive)
-                            }
-                        }
-                        glyph_button(mut v, "star-message", if message.starred { "Unstar" } else { "Star" }, if message.starred { "★" } else { "☆" }, p, message.starred, false, .ToggleStar)
-                        if dense_toolbar {
-                            glyph_button(mut v, "read-message", if message.read { "Mark unread" } else { "Mark read" }, if message.read { "●" } else { "✓" }, p, false, false, .ToggleRead)
-                            glyph_button(mut v, "label-message", "Apply Product label", "#", p, false, false, .ToggleProductLabel)
-                        } else {
-                            text_button(mut v, "read-message", if message.read { "Unread" } else { "Read" }, p, false, false, false, .ToggleRead)
-                            text_button(mut v, "label-message", "Label", p, false, false, false, .ToggleProductLabel)
-                        }
+                        text_button(mut v, "reply", "Reply", p, false, false, false, .Reply)
+                        text_button(mut v, "reply-all", "Reply all", p, false, false, false, .ReplyAll)
+                        text_button(mut v, "forward", "Forward", p, false, false, false, .Forward)
+                        text_button(mut v, "star-message", if message.starred { "Starred" } else { "Star" }, p, false, false, false, .ToggleStar)
+                        text_button(mut v, "read-message", if message.read { "Unread" } else { "Read" }, p, false, false, false, .ToggleRead)
                         v.space()
-                        glyph_button(mut v, "trash-message", "Move to trash", "×", p, false, true, .MoveToTrash)
+                        text_button(mut v, "trash-message", "Trash", p, false, true, false, .MoveToTrash)
                         glyph_button(mut v, "more-message", "More actions", "⋯", p, s.message_actions_open, false, .ToggleMessageActions)
                     }
                 }
@@ -3381,19 +3400,19 @@ priv fn draw_mobile_toolbar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
         border: .Some(p.divider),
         pad: ui.Insets.xy(8.0, 5.0),
     })
-    v.row("mobile-toolbar", ui.Box { w: .Fill, h: .Fixed { pt: 47.0 }, align: .Center, justify: .SpaceEvenly, style: bar }) { mut v =>
+    v.row("mobile-toolbar", ui.Box { w: .Fill, h: .Fixed { pt: 54.0 }, align: .Center, justify: .SpaceEvenly, style: bar }) { mut v =>
         if s.thread_open {
-            glyph_button(mut v, "mobile-back", "Back to conversations", "‹", p, false, false, .BackToList)
-            glyph_button(mut v, "mobile-reply", "Reply", "↩", p, false, false, .Reply)
-            glyph_button(mut v, "mobile-archive", "Archive conversation", "▣", p, false, false, .Archive)
-            glyph_button(mut v, "mobile-trash", "Move to trash", "×", p, false, true, .MoveToTrash)
-            glyph_button(mut v, "mobile-compose", "Compose", "+", p, false, false, .Compose)
+            mobile_nav_button(mut v, "mobile-back", "Back to conversations", p, "Back", "‹", false, false, .BackToList)
+            mobile_nav_button(mut v, "mobile-reply", "Reply", p, "Reply", "↩", false, false, .Reply)
+            mobile_nav_button(mut v, "mobile-archive", "Archive conversation", p, "Archive", "▣", false, false, .Archive)
+            mobile_nav_button(mut v, "mobile-trash", "Move to trash", p, "Trash", "×", false, true, .MoveToTrash)
+            mobile_nav_button(mut v, "mobile-compose", "Compose", p, "New", "+", false, false, .Compose)
         } else {
-            glyph_button(mut v, "mobile-nav", "Open navigation", "☰", p, s.mobile_nav_open, false, .ToggleMobileNav)
-            glyph_button(mut v, "mobile-compose", "Compose", "+", p, false, false, .Compose)
-            glyph_button(mut v, "mobile-unread", if s.unread_only { "Show all conversations" } else { "Unread only" }, "U", p, s.unread_only, false, .ToggleUnreadOnly)
-            glyph_button(mut v, "mobile-refresh", "Refresh fixture", "↻", p, s.account.status is .Syncing, false, .RefreshMock)
-            glyph_button(mut v, "mobile-settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
+            mobile_nav_button(mut v, "mobile-nav", "Open navigation", p, "Menu", "☰", s.mobile_nav_open, false, .ToggleMobileNav)
+            mobile_nav_button(mut v, "mobile-compose", "Compose", p, "New", "+", false, false, .Compose)
+            mobile_nav_button(mut v, "mobile-unread", if s.unread_only { "Show all conversations" } else { "Unread only" }, p, "Unread", "●", s.unread_only, false, .ToggleUnreadOnly)
+            mobile_nav_button(mut v, "mobile-refresh", "Refresh fixture", p, "Sync", "↻", s.account.status is .Syncing, false, .RefreshMock)
+            mobile_nav_button(mut v, "mobile-settings", "Settings", p, "Settings", "⚙", s.settings_open, false, .OpenSettings)
         }
     }
 }
@@ -3413,10 +3432,33 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     })
     let quiet = v.style(muted_style(p, 11.5))
     let narrow_chrome = v.width() < 560.0
+    let medium_chrome = v.width() < 900.0
     if narrow_chrome {
         v.col("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 48.0 }, justify: .Center, style: bar }) { mut v =>
             v.row("search-wrap", ui.Box { w: .Fill, align: .Center, gap: 6.0 }) { mut v =>
                 v.field("search", "Search mail", s.search,
+                    ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
+                    |move text| .SetSearch(move text))
+                if !s.search.is_empty() {
+                    glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
+                }
+            }
+        }
+    } else if medium_chrome {
+        v.col("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 88.0 }, justify: .Center, gap: 5.0, style: bar }) { mut v =>
+            v.row("medium-actions", ui.Box { w: .Fill, align: .Center, gap: 5.0 }) { mut v =>
+                text_button(mut v, "compose-top", "+ Compose", p, true, false, false, .Compose)
+                text_button(mut v, "archive-top", "Archive", p, false, false, false, .Archive)
+                text_button(mut v, "read-top", "Read", p, false, false, false, .ToggleRead)
+                text_button(mut v, "trash-top", "Trash", p, false, true, false, .MoveToTrash)
+                v.text("search-scope", if s.unified_inbox { "Unified" } else { s.account.email }, quiet)
+                v.space()
+                v.text("sync-state", "Demo · ${sync_status_name(s.account.status)}", quiet)
+                glyph_button(mut v, "refresh", "Refresh demo data", "↻", p, false, false, .RefreshMock)
+                glyph_button(mut v, "settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
+            }
+            v.row("search-wrap", ui.Box { w: .Fill, align: .Center, gap: 6.0 }) { mut v =>
+                v.field("search", if v.width() < 1400.0 { "Search mail" } else { "Search mail, people, attachments" }, s.search,
                     ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
                     |move text| .SetSearch(move text))
                 if !s.search.is_empty() {
@@ -3429,11 +3471,11 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
             text_button(mut v, "compose-top", "+ Compose", p, true, false, false, .Compose)
             text_button(mut v, "archive-top", "Archive", p, false, false, false, .Archive)
             text_button(mut v, "read-top", "Read", p, false, false, false, .ToggleRead)
-            glyph_button(mut v, "trash-top", "Move selected conversation to trash", "×", p, false, true, .MoveToTrash)
+            text_button(mut v, "trash-top", "Trash", p, false, true, false, .MoveToTrash)
             v.text("search-scope", if s.unified_inbox { "Unified" } else { s.account.email }, quiet)
             v.space()
             v.row("search-wrap", ui.Box { w: .Fill, max_w: 680.0, align: .Center, gap: 6.0 }) { mut v =>
-                v.field("search", "Search mail, people, attachments", s.search,
+                v.field("search", if v.width() < 1400.0 { "Search mail" } else { "Search mail, people, attachments" }, s.search,
                     ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
                     |move text| .SetSearch(move text))
                 if !s.search.is_empty() {
@@ -3454,10 +3496,11 @@ priv fn draw_splitter(s: AppState, p: Palette, mut v: ui.View<Msg>) {
         hover_bg: .Some(p.accent),
         pressed_bg: .Some(p.accent),
     })
+    let chrome = chrome_width(v.width(), s.sidebar_collapsed)
     v.col("list-splitter", ui.Box { w: .Fixed { pt: 5.0 }, h: .Fill, justify: .Center, style: st }) { mut v =>
         v.on_drag(|ev| {
             match ev.kind {
-                .Start | .Move => .Some(Msg.ResizeList(ev.x)),
+                .Start | .Move => .Some(Msg.ResizeList(ev.x, chrome)),
                 _ => .None
             }
         })
@@ -4237,8 +4280,8 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             }
             rebuild_thread_vlist(mut s, false)
         }
-        .ResizeList(x) => {
-            s.list_width = clamp_list_width(x - if s.sidebar_collapsed { 56.0 } else { 254.0 })
+        .ResizeList(x, chrome) => {
+            s.list_width = clamp_list_width(x - chrome)
             save_preferences(s)
         }
         .ScrollThreadList(dy) => { let _ = s.thread_vlist.scroll_by(dy) }
@@ -4604,6 +4647,16 @@ pub fn bench_typed_search_update_100000(mut b: std.perf.Bencher) -> u64 {
     let acc = 0u64
     while b.step() {
         set_search_query(mut s, "Scaled conversation 99999")
+        acc = acc.wrapping_add(s.thread_entries.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_typed_search_update_50000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(50000u64)
+    let acc = 0u64
+    while b.step() {
+        set_search_query(mut s, "Scaled conversation 49999")
         acc = acc.wrapping_add(s.thread_entries.len().black_box())
     }
     acc

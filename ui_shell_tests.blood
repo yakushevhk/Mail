@@ -309,10 +309,10 @@ test "light and dark palettes provide distinct surfaces and density changes metr
     assert light.text != dark.text
     assert light.border != dark.border
     let s = AppState.mock()
+    assert row_pad(s) == 4.0
+    assert list_font(s) == 11.0
+    s.density = .Comfortable
     assert row_pad(s) == 8.0
-    s.density = .Compact
-    assert row_pad(s) == 5.5
-    assert list_font(s) == 12.0
 }
 
 test "search includes attachment filenames and zero-result state is empty" {
@@ -919,7 +919,7 @@ test "multiline message bodies become single-line thread previews" {
     assert single_line_preview("  padded  ") == "padded"
 }
 
-test "virtual rows use bounded content-variable heights and zoom scaling" {
+test "virtual rows keep dense scanlines and zoom scaling" {
     let s = fixture_state(100u64)
     let thread = s.threads[0].clone()
     thread.subject = "Short"
@@ -927,7 +927,10 @@ test "virtual rows use bounded content-variable heights and zoom scaling" {
     let compact_height = thread_content_height(s, thread)
     thread.subject = "This is a deliberately long synthetic subject that needs a second line"
     thread.snippet = "This is a deliberately long synthetic snippet with enough content to need another wrapped row line"
-    assert thread_content_height(s, thread) > compact_height
+    assert thread_content_height(s, thread) == compact_height
+    assert thread_subject_lines(thread) == 1u64
+    assert thread_snippet_lines(thread) == 1u64
+    assert ellipsize_for_width_lines(thread.subject, 180.0, 13.0, 1u64).contains("…")
     let zoomed = s
     zoomed.zoom_level = 130u64
     assert thread_row_height(zoomed) > thread_row_height(s)
@@ -1353,7 +1356,7 @@ test "derived priority exposes only visible starred unread state" {
 }
 
 test "responsive folder and chrome widths preserve minimum desktop geometry" {
-    assert folder_pane_width(800.0) == 136.0
+    assert folder_pane_width(800.0) == 176.0
     assert folder_pane_width(1024.0) == 168.0
     assert folder_pane_width(1440.0) == 196.0
     assert folder_pane_width(1920.0) == 216.0
@@ -1381,6 +1384,10 @@ test "scaled snippets are lazy yet preserve display and search semantics" {
         if ix == 42u64 { found = true }
     }
     assert found
+    s.search = "body 42"
+    assert visible_thread_indices(s).len() == 1u64
+    s.search = "mina@anomaly.example"
+    assert visible_thread_indices(s).len() == 45u64
 }
 
 test "large unread badges are compact and account emails use meaningful middle ellipsis" {

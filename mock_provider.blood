@@ -358,12 +358,19 @@ pub fn effective_thread_snippet(thread: ThreadSummary, count: u64) -> str {
     scaled_thread_snippet(thread.id, count)
 }
 
-pub fn scaled_thread_snippet_matches_ci_search(thread_id: str, count: u64, search: AsciiCiSearch) -> bool {
+pub fn scaled_thread_snippet_fixed_text_can_match(search: AsciiCiSearch) -> bool {
+    scaled_alpha_segments_can_exist_in_fixed_text(search.needle, "deterministic synthetic snippet 0 for resize and search fixtures")
+}
+
+pub fn scaled_thread_snippet_matches_ci_search_with_prefilter(thread_id: str, count: u64, search: AsciiCiSearch, fixed_text_possible: bool) -> bool {
     let q = search.needle
-    if q.is_empty() { return false }
+    if q.is_empty() || !fixed_text_possible { return false }
     if !(scaled_thread_index(thread_id, count) is .Some(_)) { return false }
-    if !scaled_alpha_segments_can_exist_in_fixed_text(q, "deterministic synthetic snippet 0 for resize and search fixtures") { return false }
     ascii_ci_contains_search(scaled_thread_snippet(thread_id, count), search)
+}
+
+pub fn scaled_thread_snippet_matches_ci_search(thread_id: str, count: u64, search: AsciiCiSearch) -> bool {
+    scaled_thread_snippet_matches_ci_search_with_prefilter(thread_id, count, search, scaled_thread_snippet_fixed_text_can_match(search))
 }
 
 /// Search lazy generated-message fields not already present on ThreadSummary
@@ -395,7 +402,11 @@ priv fn scaled_alpha_segments_can_exist_in_fixed_text(q: str, fixed_text: str) -
     true
 }
 
-pub fn scaled_message_body_matches_ci_search(thread_id: str, count: u64, search: AsciiCiSearch) -> bool {
+pub fn scaled_body_fixed_text_can_match(search: AsciiCiSearch) -> bool {
+    scaled_alpha_segments_can_exist_in_fixed_text(search.needle, "deterministic synthetic body 0. this corpus exists only for layout, search, pagination, and performance validation.")
+}
+
+pub fn scaled_message_body_matches_ci_search_with_prefilter(thread_id: str, count: u64, search: AsciiCiSearch, body_text_possible: bool) -> bool {
     let q = search.needle
     if q.is_empty() { return true }
     if scaled_thread_index(thread_id, count) is .Some(i) {
@@ -407,7 +418,7 @@ pub fn scaled_message_body_matches_ci_search(thread_id: str, count: u64, search:
         // before this lazy body fallback runs; repeating those generated strings
         // here would double the per-row scan cost at 50k/100k without changing
         // semantics.
-        if scaled_alpha_segments_can_exist_in_fixed_text(q, "deterministic synthetic body 0. this corpus exists only for layout, search, pagination, and performance validation.") {
+        if body_text_possible {
             let body = "Deterministic synthetic body ${i}. This corpus exists only for layout, search, pagination, and performance validation."
             if ascii_ci_contains_search(body, search) { return true }
         }
@@ -417,6 +428,10 @@ pub fn scaled_message_body_matches_ci_search(thread_id: str, count: u64, search:
         }
     }
     false
+}
+
+priv fn scaled_message_body_matches_ci_search(thread_id: str, count: u64, search: AsciiCiSearch) -> bool {
+    scaled_message_body_matches_ci_search_with_prefilter(thread_id, count, search, scaled_body_fixed_text_can_match(search))
 }
 
 priv fn scaled_message_body_matches_lower_query(thread_id: str, count: u64, q: str) -> bool {
