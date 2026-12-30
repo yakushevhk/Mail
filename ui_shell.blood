@@ -3002,14 +3002,27 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
             if !validation.is_empty() {
                 v.text("validation", validation, error)
             }
-            v.row("composer-actions", ui.Box { align: .Center, justify: if full_width { .End } else { .Start }, gap: 8.0 }) { mut v =>
-                if !full_width {
+            v.row("composer-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                if full_width {
+                    let disabled = !validation.is_empty() || s.send_in_progress
+                    let send_style = v.style(ui.Style {
+                        bg: .Some(p.accent),
+                        pressed_bg: .Some(ui.Color.over_srgb(p.accent, p.text, 0.10)),
+                        radius: 7.0,
+                        corners: .Squircle,
+                        color: .Some(p.accent_text),
+                        font: ui.Font.sized(12.5, ui.FACE_SEMIBOLD),
+                        opacity: if disabled { 0.45 } else { 1.0 },
+                    })
+                    v.row("send-demo", ui.Box { w: .Fill, h: .Fixed { pt: 34.0 }, align: .Center, justify: .Center, style: send_style }) { mut v =>
+                        if !disabled { v.on_click(Msg.SendCompose) }
+                        v.describe_label("Send demo")
+                        v.text("label", "Send demo", send_style)
+                    }
+                } else {
                     v.text("demo-note", "Demo only · nothing leaves this device", quiet)
                     v.space()
-                }
-                text_button(mut v, "send-demo", if full_width { "Send" } else { "Send demo" }, p, true, false, !validation.is_empty() || s.send_in_progress, .SendCompose)
-                if full_width {
-                    v.rect("send-safe-area", ui.Box { w: .Fixed { pt: 12.0 }, h: .Fixed { pt: 1.0 } })
+                    text_button(mut v, "send-demo", "Send demo", p, true, false, !validation.is_empty() || s.send_in_progress, .SendCompose)
                 }
             }
         }
