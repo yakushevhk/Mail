@@ -79,16 +79,20 @@ jobs:
           test -f /usr/local/lib/libwgpu_native.so
 
       - name: Check
-        run: "$BLOOD_BIN" check --frozen
+        run: |
+          "$BLOOD_BIN" check --frozen
 
       - name: Lint
-        run: "$BLOOD_BIN" lint --frozen
+        run: |
+          "$BLOOD_BIN" lint --frozen
 
       - name: Run regression tests
-        run: "$BLOOD_BIN" test --frozen
+        run: |
+          "$BLOOD_BIN" test --frozen
 
       - name: Run deterministic benches
-        run: "$BLOOD_BIN" bench --frozen --samples 5 | tee bench-results.txt
+        run: |
+          "$BLOOD_BIN" bench --frozen --samples 5 | tee bench-results.txt
 
       - name: Build release binary
         run: |
