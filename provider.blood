@@ -345,3 +345,138 @@ pub fn fixture_cache_entry(entries: Vec<FixtureCacheEntry>, thread_id: str) -> O
     }
     .None
 }
+
+/// Endpoint values for the deterministic local transport contract. The `.local`
+/// names are documentation-only fixture identifiers and are never opened.
+pub fn mock_imap_endpoint() -> ProviderEndpoint {
+    ProviderEndpoint { host: "mock.imap.local", port: 993u64, security: .Tls }
+}
+
+pub fn mock_smtp_endpoint() -> ProviderEndpoint {
+    ProviderEndpoint { host: "mock.smtp.local", port: 465u64, security: .Tls }
+}
+
+@derive(Copy, Eq, Show)
+pub enum MockTransportPhase {
+    Disconnected
+    Connected
+    Backoff
+    Failed
+}
+
+/// deterministic transport status shared by the local IMAP/SMTP contract.
+pub struct MockTransportStatus {
+    pub phase: MockTransportPhase = .Disconnected
+    pub attempts: u64 = 0u64
+    pub last_error: str = ""
+}
+
+/// Local IMAP synchronization session. `uid_validity` is fixture metadata only;
+/// no socket or credential exists behind this type.
+pub struct MockImapTransport {
+    pub account_id: str
+    pub uid_validity: u64 = 1u64
+    pub cursor: u64 = 0u64
+    pub page_size: u64 = 50u64
+    pub status: MockTransportStatus = MockTransportStatus {}
+}
+
+/// Local SMTP completion ledger. Completed operation ids make retry and replay
+/// idempotent without pretending that anything left the device.
+pub struct MockSmtpTransport {
+    pub account_id: str
+    pub status: MockTransportStatus = MockTransportStatus {}
+    pub completed_operation_ids: Vec<str> = []
+}
+
+pub fn mock_imap_transport(account_id: str) -> MockImapTransport {
+    MockImapTransport { account_id: account_id.clone() }
+}
+
+pub fn mock_smtp_transport(account_id: str) -> MockSmtpTransport {
+    MockSmtpTransport { account_id: account_id.clone() }
+}
+
+priv fn mock_transport_backoff(mut status: MockTransportStatus, error: str) -> u64 {
+    status.attempts += 1u64
+    status.phase = .Backoff
+    status.last_error = error.clone()
+    outgoing_retry_delay_seconds(status.attempts)
+}
+
+/// Fetch one deterministic IMAP-like page. Offline and injected failure states do
+/// not advance the cursor. A later online call reconnects locally and resumes at
+/// the same cursor, making retry behavior explicit and testable.
+pub fn mock_imap_fetch_page(mut transport: MockImapTransport, total_events: u64, offline: bool, inject_failure: bool) -> FixtureSyncPage {
+    if offline {
+        let delay = mock_transport_backoff(mut transport.status, "offline")
+        return FixtureSyncPage { next_cursor: transport.cursor, retry_delay_seconds: delay }
+    }
+    if inject_failure {
+        let delay = mock_transport_backoff(mut transport.status, "deterministic fixture transport failure")
+        return FixtureSyncPage { next_cursor: transport.cursor, retry_delay_seconds: delay }
+    }
+    let state = FixtureSyncState {
+        cursor: transport.cursor,
+        page_size: transport.page_size,
+        attempts: transport.status.attempts,
+    }
+    let page = fixture_transport_step(mut state, total_events)
+    transport.cursor = page.next_cursor
+    transport.status.phase = .Connected
+    transport.status.attempts = 0u64
+    transport.status.last_error = ""
+    page
+}
+
+/// Mark the local IMAP session disconnected. The next successful fetch is a
+/// deterministic reconnect at the unchanged cursor rather than a resync that
+/// would duplicate mailbox state.
+pub fn mock_imap_disconnect(mut transport: MockImapTransport, error: str) {
+    transport.status.phase = if error.is_empty() { .Disconnected } else { .Failed }
+    transport.status.last_error = error.clone()
+}
+
+@derive(Copy, Eq, Show)
+pub enum MockSmtpResultKind {
+    Accepted
+    DuplicateIgnored
+    RetryScheduled
+}
+
+pub struct MockSmtpResult {
+    pub kind: MockSmtpResultKind
+    pub operation_id: str
+    pub retry_delay_seconds: u64 = 0u64
+    pub error: str = ""
+}
+
+priv fn str_list_contains(items: Vec<str>, wanted: str) -> bool {
+    for item in items {
+        if item == wanted { return true }
+    }
+    false
+}
+
+/// Submit an outgoing operation to the deterministic local SMTP contract.
+/// Successful ids are recorded in a ledger, so retries after reconnect and exact
+/// replay cannot create a second accepted operation. Offline/injected transient
+/// failure schedules bounded backoff without consuming the operation.
+pub fn mock_smtp_submit(mut transport: MockSmtpTransport, operation_id: str, offline: bool, inject_transient_failure: bool) -> MockSmtpResult {
+    if str_list_contains(transport.completed_operation_ids, operation_id) {
+        return MockSmtpResult { kind: .DuplicateIgnored, operation_id: operation_id.clone() }
+    }
+    if offline {
+        let delay = mock_transport_backoff(mut transport.status, "offline")
+        return MockSmtpResult { kind: .RetryScheduled, operation_id: operation_id.clone(), retry_delay_seconds: delay, error: "offline" }
+    }
+    if inject_transient_failure {
+        let delay = mock_transport_backoff(mut transport.status, "deterministic fixture smtp failure")
+        return MockSmtpResult { kind: .RetryScheduled, operation_id: operation_id.clone(), retry_delay_seconds: delay, error: "deterministic fixture smtp failure" }
+    }
+    transport.completed_operation_ids.push(operation_id.clone())
+    transport.status.phase = .Connected
+    transport.status.attempts = 0u64
+    transport.status.last_error = ""
+    MockSmtpResult { kind: .Accepted, operation_id: operation_id.clone() }
+}
