@@ -275,7 +275,7 @@ pub fn scaled_threads(count: u64) -> Vec<ThreadSummary> {
         threads.push(ThreadSummary {
             id: "scale-thr-${i}",
             account_id: scaled_account_id(i),
-            subject: "Scaled conversation ${i}",
+            subject: "",
             participants: if i % 2u64 == 0u64 { "Mina Hart" } else { "Noah Chen" },
             snippet: "",
             message_count: 1u64,
@@ -342,6 +342,21 @@ pub fn scaled_message_for_thread(thread_id: str, count: u64) -> Option<Message> 
 
 
 
+/// Materialize the deterministic scaled subject only for visible rows or search
+/// confirmation. The resident large-fixture projection stores an empty subject
+/// slot so this redundant generated text does not occupy mailbox memory.
+pub fn scaled_thread_subject(thread_id: str, count: u64) -> str {
+    if scaled_thread_index(thread_id, count) is .Some(i) {
+        return "Scaled conversation ${i}"
+    }
+    ""
+}
+
+pub fn effective_thread_subject(thread: ThreadSummary, count: u64) -> str {
+    if !thread.subject.is_empty() { return thread.subject.clone() }
+    scaled_thread_subject(thread.id, count)
+}
+
 /// Materialize the deterministic scaled snippet only for visible rows or rare
 /// exact lazy-search confirmations. The resident 50k/100k thread projection
 /// stores an empty snippet slot for scaled rows so the redundant generated text
@@ -371,6 +386,74 @@ pub fn scaled_thread_snippet_matches_ci_search_with_prefilter(thread_id: str, co
 
 pub fn scaled_thread_snippet_matches_ci_search(thread_id: str, count: u64, search: AsciiCiSearch) -> bool {
     scaled_thread_snippet_matches_ci_search_with_prefilter(thread_id, count, search, scaled_thread_snippet_fixed_text_can_match(search))
+}
+
+pub fn scaled_thread_subject_fixed_text_can_match(search: AsciiCiSearch) -> bool {
+    scaled_alpha_segments_can_exist_in_fixed_text(search.needle, "scaled conversation 0")
+}
+
+priv fn decimal_digit_count(value: u64) -> u64 {
+    let digits = 1u64
+    let rest = value
+    while rest >= 10u64 {
+        rest /= 10u64
+        digits += 1u64
+    }
+    digits
+}
+
+priv fn decimal_power10(exp: u64) -> u64 {
+    let out = 1u64
+    for _ in 0..exp { out *= 10u64 }
+    out
+}
+
+priv fn scaled_subject_byte(index: u64, digits: u64, pos: u64) -> u8 {
+    let prefix = "Scaled conversation "
+    if pos < prefix.len() { return prefix.byte(pos) }
+    let digit_pos = pos - prefix.len()
+    let divisor = decimal_power10(digits - 1u64 - digit_pos)
+    (48u64 + (index / divisor) % 10u64).to_u8()
+}
+
+priv fn ascii_ci_contains_scaled_subject(index: u64, search: AsciiCiSearch) -> bool {
+    let needle = search.needle
+    if needle.is_empty() { return true }
+    let digits = decimal_digit_count(index)
+    let haystack_len = 20u64 + digits
+    if needle.len() > haystack_len { return false }
+    let n = needle.len()
+    let last = ascii_lower_byte(needle.byte(n - 1u64)).to_u64()
+    let pos = n - 1u64
+    while pos < haystack_len {
+        let hb = ascii_lower_byte(scaled_subject_byte(index, digits, pos)).to_u64()
+        if hb == last {
+            let start = pos + 1u64 - n
+            let ix = 0u64
+            let matched = true
+            while ix < n {
+                if ascii_lower_byte(scaled_subject_byte(index, digits, start + ix)) != ascii_lower_byte(needle.byte(ix)) {
+                    matched = false
+                    break
+                }
+                ix += 1u64
+            }
+            if matched { return true }
+            pos += 1u64
+        } else {
+            pos += search.skip[hb]
+        }
+    }
+    false
+}
+
+pub fn scaled_thread_subject_matches_ci_search_with_prefilter(thread_id: str, count: u64, search: AsciiCiSearch, fixed_text_possible: bool) -> bool {
+    let q = search.needle
+    if q.is_empty() || !fixed_text_possible { return false }
+    if scaled_thread_index(thread_id, count) is .Some(i) {
+        return ascii_ci_contains_scaled_subject(i, search)
+    }
+    false
 }
 
 /// Search lazy generated-message fields not already present on ThreadSummary

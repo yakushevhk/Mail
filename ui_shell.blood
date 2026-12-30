@@ -429,6 +429,7 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
     let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
     let q = std.text.ascii_lower_str(s.search.trim())
     let search = ascii_ci_search_new(q)
+    let scaled_subject_possible = scaled_thread_subject_fixed_text_can_match(search)
     let scaled_snippet_possible = scaled_thread_snippet_fixed_text_can_match(search)
     let scaled_body_possible = scaled_body_fixed_text_can_match(search)
     let filtered: Vec<u64> = []
@@ -436,7 +437,7 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
         let thread = s.threads[i]
         let in_projection = if kind is .Custom { thread_in_custom_label(thread, custom_name) } else { thread_in_label(thread, kind) }
         if in_projection && thread_matches_account(s, thread)
-            && (thread_matches_ci_search(thread, search) || scaled_thread_snippet_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_snippet_possible) || thread_body_matches_ci_search(s, thread, search, scaled_body_possible))
+            && (thread_matches_ci_search(thread, search) || scaled_thread_subject_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_subject_possible) || scaled_thread_snippet_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_snippet_possible) || thread_body_matches_ci_search(s, thread, search, scaled_body_possible))
             && (!s.unread_only || thread.unread_count > 0u64) {
             filtered.push(i)
         }
@@ -1821,6 +1822,7 @@ priv fn derived_priority_label(thread: ThreadSummary) -> str {
 
 priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, checked: bool, s: AppState, text_width: f32, p: Palette, mut v: ui.View<Msg>) {
     let unread = thread.unread_count > 0u64
+    let subject_text = effective_thread_subject(thread, s.fixture_scale)
     let pad_y = row_pad(s)
     let size = list_font(s)
     let bg = if selected {
@@ -1846,7 +1848,7 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
         font: ui.Font { scale: 1.0, face: ui.FACE_TABULAR_MONO, line_height: size, ..ui.Font.body() },
     })
     let dot_style = v.style(ui.Style { color: .Some(p.unread), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
-    if query_matches_text(s.search, thread.subject) {
+    if query_matches_text(s.search, subject_text) {
         subject_style = v.style(ui.Style { color: .Some(p.accent), font: ui.Font.sized(size, ui.FACE_SEMIBOLD) })
     }
     if query_matches_text(s.search, thread.participants) {
@@ -1882,7 +1884,7 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
                 v.text("time", thread_time(thread.updated_at), meta_style)
             }
             v.row("subject-line", ui.Box { align: .Center, gap: 5.0 }) { mut v =>
-                v.text("subject", ellipsize_for_width_lines(thread.subject, text_width - 92.0, size, thread_subject_lines(thread)), subject_style)
+                v.text("subject", ellipsize_for_width_lines(subject_text, text_width - 92.0, size, thread_subject_lines(thread)), subject_style)
                 v.space()
                 tiny_action(mut v, "star-row", if thread.starred { "Unstar conversation" } else { "Star conversation" }, if thread.starred { "★" } else { "☆" }, p, thread.starred, .ToggleStarThread(thread.id.clone()))
             }
@@ -1903,6 +1905,15 @@ priv fn stamp_text(h: u64, text: str) -> u64 {
     stamp_mix(out, text.len())
 }
 
+priv fn stamp_thread_subject_identity(h: u64, thread: ThreadSummary, fixture_scale: u64) -> u64 {
+    if !thread.subject.is_empty() { return stamp_text(h, thread.subject) }
+    if scaled_thread_index(thread.id, fixture_scale) is .Some(i) {
+        let out = stamp_text(h, "Scaled conversation ")
+        return stamp_mix(out, i)
+    }
+    stamp_text(h, "")
+}
+
 priv fn stamp_thread_snippet_identity(h: u64, thread: ThreadSummary, fixture_scale: u64) -> u64 {
     if !thread.snippet.is_empty() { return stamp_text(h, thread.snippet) }
     if scaled_thread_index(thread.id, fixture_scale) is .Some(i) {
@@ -1916,7 +1927,7 @@ priv fn stamp_thread_snippet_identity(h: u64, thread: ThreadSummary, fixture_sca
 priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s: AppState, text_width: f32, p: Palette) -> u64 {
     let h = 1469598103934665603u64
     h = stamp_text(h, thread.participants)
-    h = stamp_text(h, thread.subject)
+    h = stamp_thread_subject_identity(h, thread, s.fixture_scale)
     h = stamp_thread_snippet_identity(h, thread, s.fixture_scale)
     h = stamp_mix(h, thread.updated_at)
     h = stamp_mix(h, thread.unread_count)

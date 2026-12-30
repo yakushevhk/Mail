@@ -949,7 +949,7 @@ test "stable virtual scroll anchor survives search filtering" {
     let anchor = entry_thread_id(s, s.thread_entries, anchor_row)
     let anchor_subject = ""
     for thread in visible_threads(s) {
-        if thread.id == anchor { anchor_subject = thread.subject.clone() }
+        if thread.id == anchor { anchor_subject = effective_thread_subject(thread, s.fixture_scale) }
     }
     assert !anchor_subject.is_empty()
     s.search = anchor_subject
@@ -1372,7 +1372,9 @@ test "narrow attachment filenames use middle ellipsis without broken wrapping" {
 
 test "scaled snippets are lazy yet preserve display and search semantics" {
     let scaled = scaled_threads(100u64)
+    assert scaled[42].subject.is_empty()
     assert scaled[42].snippet.is_empty()
+    assert effective_thread_subject(scaled[42], 100u64) == "Scaled conversation 42"
     assert effective_thread_snippet(scaled[42], 100u64) == "Deterministic synthetic snippet 42 for resize and search fixtures"
     let s = fixture_state(100u64)
     s.search = "resize and search fixtures"
@@ -1384,6 +1386,12 @@ test "scaled snippets are lazy yet preserve display and search semantics" {
         if ix == 42u64 { found = true }
     }
     assert found
+    s.search = "scaled conversation"
+    assert visible_thread_indices(s).len() > 50u64
+    s.search = "conversation 42"
+    assert visible_thread_indices(s).len() == 1u64
+    s.search = "042"
+    assert visible_thread_indices(s).len() == 0u64
     s.search = "body 42"
     assert visible_thread_indices(s).len() == 1u64
     s.search = "mina@anomaly.example"
