@@ -141,3 +141,31 @@ test "malformed attachment transfer encodings block import accurately" {
 test "encoded words whose payload starts with hex escapes decode fully" {
     assert decode_header_text("=?UTF-8?Q?=2E=2E=2F=2E=2E=2Fsecret=2Etxt?=") == "../../secret.txt"
 }
+
+test "base64 decoding rejects noncanonical padding" {
+    assert decode_base64_bytes("AA==") is .Some(_)
+    assert decode_base64_bytes("AAA=") is .Some(_)
+    assert decode_base64_bytes("AAAA") is .Some(_)
+    assert decode_base64_bytes("AA=").is_none()
+    assert decode_base64_bytes("AAA==").is_none()
+    assert decode_base64_bytes("====").is_none()
+    assert decode_base64_bytes("A===").is_none()
+}
+
+test "mime header parameters are case and whitespace tolerant" {
+    let source = "Content-Type: multipart/mixed; boundary=case-boundary\n\n--case-boundary\nContent-Type: text/plain\n\nhello\n--case-boundary\nContent-Type: text/plain\nContent-Disposition: attachment; FILENAME = \"case.txt\"\n\nattachment\n--case-boundary--"
+    let parsed = parse_eml_fixture(source)
+    assert parsed.error.is_empty()
+    let .Some(message) = parsed.message else { assert false; return }
+    assert message.attachments.len() == 1u64
+    assert message.attachments[0].filename == "case.txt"
+}
+
+test "text attachment preview respects utf8 boundaries" {
+    let source = "Content-Type: multipart/mixed; boundary=utf8-preview\n\n--utf8-preview\nContent-Type: text/plain\n\nhello\n--utf8-preview\nContent-Type: text/plain\nContent-Disposition: attachment; filename=unicode.txt\n\nПривет мир, это очень длинное текстовое вложение для проверки безопасной обрезки по границам Unicode. Привет мир, это очень длинное текстовое вложение для проверки безопасной обрезки по границам Unicode.\n--utf8-preview--"
+    let parsed = parse_eml_fixture(source)
+    assert parsed.error.is_empty()
+    let .Some(message) = parsed.message else { assert false; return }
+    assert message.attachments.len() == 1u64
+    assert !message.attachments[0].content_preview.is_empty()
+}

@@ -129,8 +129,10 @@ priv fn header_value(headers: Vec<MimeHeader>, name: str) -> str {
 priv fn header_param(value: str, wanted: str) -> str {
     for part in value.split(";") {
         let item = part.trim()
-        if item.starts_with("${wanted}=") {
-            let raw = item[wanted.len() + 1u64..item.len()].trim().clone()
+        let eq = find_sub(item, "=")
+        if eq >= item.len() { continue }
+        if ascii_lower(item[0..eq].trim()) == wanted {
+            let raw = item[eq + 1u64..item.len()].trim().clone()
             if raw.len() >= 2u64 && raw.byte(0) == 34u8 && raw.byte(raw.len() - 1u64) == 34u8 {
                 return raw[1..raw.len() - 1u64].clone()
             }
@@ -150,18 +152,33 @@ priv fn base64_value(b: u8) -> u64 {
 }
 
 pub fn decode_base64_bytes(text: str) -> Option<Vec<u8>> {
-    let out: Vec<u8> = []
-    let acc = 0u64
-    let bits = 0u64
-    let padding = false
+    let valid_chars = 0u64
+    let padding_chars = 0u64
+    let seen_padding = false
     for i in 0..text.len() {
         let b = text.byte(i)
         if b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 { continue }
-        if b == 61u8 { padding = true; continue }
-        if padding { return .None }
-        let value = base64_value(b)
-        if value == 255u64 { return .None }
-        acc = (acc << 6u64) | value
+        if b == 61u8 {
+            seen_padding = true
+            padding_chars += 1u64
+            continue
+        }
+        if seen_padding || base64_value(b) == 255u64 { return .None }
+        valid_chars += 1u64
+    }
+    if padding_chars > 2u64 { return .None }
+    if (valid_chars + padding_chars) % 4u64 != 0u64 { return .None }
+    if padding_chars == 0u64 && valid_chars % 4u64 != 0u64 { return .None }
+    if padding_chars == 1u64 && valid_chars % 4u64 != 3u64 { return .None }
+    if padding_chars == 2u64 && valid_chars % 4u64 != 2u64 { return .None }
+
+    let out: Vec<u8> = []
+    let acc = 0u64
+    let bits = 0u64
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 || b == 61u8 { continue }
+        acc = (acc << 6u64) | base64_value(b)
         bits += 6u64
         if bits >= 8u64 {
             bits -= 8u64
@@ -169,7 +186,6 @@ pub fn decode_base64_bytes(text: str) -> Option<Vec<u8>> {
             acc &= (1u64 << bits) - 1u64
         }
     }
-    if bits >= 6u64 { return .None }
     .Some(out)
 }
 
@@ -449,7 +465,7 @@ priv fn parse_mime_part(mut acc: MimeImportAccum, part_text: str, depth: u64) {
             filename
             mime_type: mime_type.clone()
             size_bytes: size
-            content_preview: if safe_preview && mime_type == "text/plain" { body[0..if body.len() > 160u64 { 160u64 } else { body.len() }].clone() } else { "" }
+            content_preview: if safe_preview && mime_type == "text/plain" { body[0..if body.len() > 160u64 { body.floor_char_boundary(160u64) } else { body.len() }].clone() } else { "" }
         })
         return
     }
