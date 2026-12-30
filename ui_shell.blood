@@ -446,7 +446,7 @@ priv fn entry_offset_units(s: AppState, entries: Vec<ThreadListEntry>, visible: 
     top
 }
 
-priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
+priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool, visible: Vec<ThreadSummary>) {
     let old_shown = s.thread_vlist.shown()
     let anchor_id = ""
     if preserve_offset {
@@ -459,7 +459,6 @@ priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
             row += 1u64
         }
     }
-    let visible = visible_threads(s)
     let entries = flatten_thread_entries(visible)
     let ids = entry_ids(entries, visible)
     let old_offset = if preserve_offset && s.thread_vlist.len() > 0u64 { s.thread_vlist.offset() } else { 0 }
@@ -478,6 +477,11 @@ priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
         }
         let _ = s.thread_vlist.scroll_to(next_offset)
     }
+}
+
+priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
+    let visible = visible_threads(s)
+    rebuild_thread_vlist_with_visible(mut s, preserve_offset, visible)
 }
 
 priv fn scroll_selected_into_view(mut s: AppState) {
@@ -1081,8 +1085,7 @@ priv fn thread_index(threads: Vec<ThreadSummary>, id: str) -> u64 {
     threads.len()
 }
 
-priv fn ensure_selection_visible(mut s: AppState) {
-    let visible = visible_threads(s)
+priv fn ensure_selection_in_visible(mut s: AppState, visible: Vec<ThreadSummary>) {
     if visible.len() == 0u64 {
         s.selected_thread = ""
         return
@@ -1091,6 +1094,18 @@ priv fn ensure_selection_visible(mut s: AppState) {
         if thread.id == s.selected_thread { return }
     }
     s.selected_thread = visible[0].id.clone()
+}
+
+priv fn ensure_selection_visible(mut s: AppState) {
+    let visible = visible_threads(s)
+    ensure_selection_in_visible(mut s, visible)
+}
+
+priv fn set_search_query(mut s: AppState, text: str) {
+    s.search = text.clone()
+    let visible = visible_threads(s)
+    ensure_selection_in_visible(mut s, visible)
+    rebuild_thread_vlist_with_visible(mut s, true, visible)
 }
 
 priv fn select_boundary(mut s: AppState, forward: bool) {
@@ -3703,8 +3718,8 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .CloseComposer => request_close_composer(mut s)
         .DiscardComposer => { clear_composer(mut s); let _ = persist_empty_lifecycle(s) }
         .CancelDiscard => s.confirm_discard = false
-        .SetSearch(text) => { s.search = text.clone(); ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, true) }
-        .ClearSearch => { s.search = ""; ensure_selection_visible(mut s); rebuild_thread_vlist(mut s, true) }
+        .SetSearch(text) => set_search_query(mut s, text)
+        .ClearSearch => set_search_query(mut s, "")
         .SetComposeTo(text) => { s.compose_to = absorb_completed_recipients(mut s.compose_to_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
         .SetComposeCc(text) => { s.compose_cc = absorb_completed_recipients(mut s.compose_cc_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
         .SetComposeBcc(text) => { s.compose_bcc = absorb_completed_recipients(mut s.compose_bcc_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
@@ -4033,6 +4048,26 @@ pub fn bench_targeted_undo_capture_100000(mut b: std.perf.Bencher) -> u64 {
     while b.step() {
         let entries = capture_undo_entries(s, ["scale-thr-99999"])
         acc = acc.wrapping_add(entries.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_typed_search_update_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(100000u64)
+    let acc = 0u64
+    while b.step() {
+        set_search_query(mut s, "Scaled conversation 99999")
+        acc = acc.wrapping_add(s.thread_entries.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_typed_search_prefix_update_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(100000u64)
+    let acc = 0u64
+    while b.step() {
+        set_search_query(mut s, "Scaled")
+        acc = acc.wrapping_add(s.thread_entries.len().black_box())
     }
     acc
 }
