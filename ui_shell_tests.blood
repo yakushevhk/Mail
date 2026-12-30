@@ -1101,6 +1101,17 @@ test "queued demo send uses deterministic smtp retry reconnect and replay idempo
 }
 
 
+
+test "unified account card reports unified scope rather than stale account identity" {
+    let s = fixture_state(1000u64)
+    select_account(mut s, s.accounts.len() - 1u64)
+    assert account_card_name(s) == "Empty Fixture"
+    s.unified_inbox = true
+    assert account_card_name(s) == "Unified inbox"
+    assert account_card_detail(s) == "3 synthetic fixture accounts"
+    assert account_card_avatar(s) == "U"
+}
+
 test "empty fixture account projects an actionable empty state without fabricating mail" {
     let s = fixture_state(1000u64)
     let empty_ix = s.accounts.len() - 1u64

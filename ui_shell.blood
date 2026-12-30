@@ -814,6 +814,18 @@ priv fn unread_count_for_label(s: AppState, label: Label) -> u64 {
     count
 }
 
+priv fn account_card_name(s: AppState) -> str {
+    if s.unified_inbox { "Unified inbox" } else { s.account.display_name.clone() }
+}
+
+priv fn account_card_detail(s: AppState) -> str {
+    if s.unified_inbox { "${s.accounts.len()} synthetic fixture accounts" } else { s.account.email.clone() }
+}
+
+priv fn account_card_avatar(s: AppState) -> str {
+    if s.unified_inbox { "U" } else { account_avatar_label(s.account.display_name) }
+}
+
 priv fn draw_account_card(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let muted = v.style(muted_style(p, 11.5))
     let name_style = v.style(text_style(p, 13.0, ui.FACE_SEMIBOLD))
@@ -834,11 +846,11 @@ priv fn draw_account_card(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD),
             })
             v.row("avatar", ui.Box { w: .Fixed { pt: 30.0 }, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: av }) { mut v =>
-                v.text("initial", account_avatar_label(s.account.display_name), av)
+                v.text("initial", account_card_avatar(s), av)
             }
             v.col("account-copy", ui.Box { gap: 1.0 }) { mut v =>
-                v.text("account-name", s.account.display_name, name_style)
-                v.text("account-email", s.account.email, muted)
+                v.text("account-name", account_card_name(s), name_style)
+                v.text("account-email", account_card_detail(s), muted)
             }
         }
         v.row("demo-badge", ui.Box { align: .Center }) { mut v =>
