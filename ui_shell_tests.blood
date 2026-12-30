@@ -1066,3 +1066,43 @@ test "account switching resets deterministic transports without cross-account cu
     assert s.imap_transport.cursor == 0u64
     assert s.smtp_transport.account_id == "acct-mock-work"
 }
+
+test "explicit offline failure and auth fixture states survive local refresh completion" {
+    assert refresh_begin_status(.Ready) is .Syncing
+    assert refresh_finish_status(.Syncing) is .Ready
+    assert refresh_begin_status(.Offline) is .Offline
+    assert refresh_finish_status(.Offline) is .Offline
+    assert refresh_begin_status(.Failed) is .Failed
+    assert refresh_finish_status(.Failed) is .Failed
+    assert refresh_begin_status(.AuthRequired) is .AuthRequired
+    assert refresh_finish_status(.AuthRequired) is .AuthRequired
+}
+
+test "auth required and offline fixture refresh cannot fabricate cursor progress" {
+    let transport = mock_imap_transport("acct-mock")
+    transport.cursor = 12u64
+    let auth_blocked = mock_imap_fetch_page(mut transport, 512u64, MockImapFetchOptions { offline: true })
+    assert auth_blocked.next_cursor == 12u64
+    assert auth_blocked.events.len() == 0u64
+    assert auth_blocked.retry_delay_seconds == 30u64
+}
+
+test "corrupt primary state recovers from backup and later durable writes self heal" {
+    provide { std.sys.MemFs } {
+        let first = prefs_encode(.Dark, .Compact, 365.0, false, 100u64)
+        let second = prefs_encode(.Light, .Roomy, 392.0, true, 115u64)
+        assert durable_write_text("prefs", first)
+        assert durable_write_text("prefs", second)
+        std.sys.Fs.write_atomic("prefs", [255u8, 254u8, 13u8])?
+        assert read_preferences_candidate("prefs") is .None
+        let .Some(backup) = read_preferences_candidate("prefs.bak") else { assert false; return }
+        assert backup.theme_mode is .Dark
+        assert backup.density is .Compact
+        assert backup.list_width == 365.0
+        let healed = prefs_encode(.System, .Comfortable, 420.0, false, 130u64)
+        assert durable_write_text("prefs", healed)
+        let .Some(primary) = read_preferences_candidate("prefs") else { assert false; return }
+        assert primary.theme_mode is .System
+        assert primary.list_width == 420.0
+    }
+}

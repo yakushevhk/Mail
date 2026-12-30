@@ -630,6 +630,19 @@ priv fn set_selected_sync_status(mut s: AppState, status: SyncStatus) {
     }
 }
 
+/// The demo sync-state selector is a fixture input, not a transient transport
+/// enum. Explicit offline/failure/auth states therefore survive a local refresh;
+/// only a ready/in-progress refresh uses the transient Syncing display state.
+priv fn refresh_begin_status(status: SyncStatus) -> SyncStatus {
+    if status is .Ready || status is .Syncing { return .Syncing }
+    status
+}
+
+priv fn refresh_finish_status(status: SyncStatus) -> SyncStatus {
+    if status is .Syncing { return .Ready }
+    status
+}
+
 priv fn outgoing_summary(s: AppState) -> str {
     let active = 0u64
     let sent = 0u64
@@ -1277,8 +1290,9 @@ priv fn durable_write_text(path: str, text: str) -> bool needs { std.sys.Fs } {
     try {
         let backup = "${path}.bak"
         if std.sys.Fs.exists(path)? {
-            let old = std.sys.Fs.read_text(path)?
-            std.sys.Fs.write_atomic(backup, bytes_of_text(old))?
+            if read_text_or_none(path) is .Some(old) {
+                std.sys.Fs.write_atomic(backup, bytes_of_text(old))?
+            }
         }
         std.sys.Fs.write_atomic(path, bytes_of_text(text))?
         let verify = std.sys.Fs.read_text(path)?
@@ -3523,7 +3537,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .UndoBulk => { undo_bulk(mut s); rebuild_thread_vlist(mut s, true) }
         .RefreshMock => {
             if s.account.status is .AuthRequired { mock_imap_disconnect(mut s.imap_transport, "authentication required") }
-            let page = mock_imap_fetch_page(mut s.imap_transport, 512u64, MockImapFetchOptions { offline: s.account.status is .Offline, inject_failure: s.account.status is .Failed })
+            let page = mock_imap_fetch_page(mut s.imap_transport, 512u64, MockImapFetchOptions { offline: s.account.status is .Offline || s.account.status is .AuthRequired, inject_failure: s.account.status is .Failed })
             let applied = 0u64
             let page_ids: Vec<str> = []
             for event in page.events {
@@ -3536,7 +3550,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                     if !entry.deleted { active += 1u64 }
                 }
             }
-            set_selected_sync_status(mut s, .Syncing)
+            set_selected_sync_status(mut s, refresh_begin_status(s.account.status))
             s.notice = if page.cancelled {
                 "Fixture sync cancelled locally"
             } else if page.retry_delay_seconds > 0u64 {
@@ -3547,11 +3561,9 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             cmds.after(std.time.millis(450), .FinishRefresh)
         }
         .FinishRefresh => {
-            set_selected_sync_status(mut s, .Ready)
+            set_selected_sync_status(mut s, refresh_finish_status(s.account.status))
             if s.notice.starts_with("Fixture sync page") {
                 s.notice = "${s.notice} · completed locally"
-            } else {
-                s.notice = "Demo refresh completed locally"
             }
         }
         .CycleSyncState => {
@@ -3615,7 +3627,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
     }
     if !s.notice.is_empty() && s.notice != initial_notice {
         s.notice_generation += 1u64
-        cmds.after(std.time.millis(4500), .DismissNotice(s.notice_generation))
+        cmds.after(std.time.millis(6500), .DismissNotice(s.notice_generation))
     }
     move cmds
 }
