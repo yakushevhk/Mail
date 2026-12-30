@@ -75,3 +75,11 @@ test "mailbox projections separate inbox sent drafts and starred mail" {
     assert drafts == 1u64
     assert starred == 1u64
 }
+
+test "ascii insensitive search preserves semantics without per-row lowercase copies" {
+    assert ascii_contains_case_insensitive("Scaled Conversation 42", "scaled conversation 42")
+    assert ascii_contains_case_insensitive("ABCdef", "cde")
+    assert !ascii_contains_case_insensitive("ABCdef", "cdf")
+    assert ascii_contains_case_insensitive("Привет", "При")
+    assert !ascii_contains_case_insensitive("Привет", "ПРИ")
+}

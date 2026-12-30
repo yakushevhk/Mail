@@ -351,15 +351,15 @@ pub fn scaled_message_matches_lower_query(thread_id: str, count: u64, q: str) ->
         let even = i % 2u64 == 0u64
         let from_name = if even { "mina hart" } else { "noah chen" }
         let from_email = if even { "mina@anomaly.example" } else { "noah@syncsystems.example" }
-        if from_name.contains(q) || from_email.contains(q) { return true }
-        let subject = std.text.ascii_lower_str("Scaled conversation ${i}")
-        let snippet = std.text.ascii_lower_str("Deterministic synthetic snippet ${i} for resize and search fixtures")
-        if subject.contains(q) || snippet.contains(q) { return true }
-        let body = std.text.ascii_lower_str("Deterministic synthetic body ${i}. This corpus exists only for layout, search, pagination, and performance validation.")
-        if body.contains(q) { return true }
+        if ascii_contains_case_insensitive(from_name, q) || ascii_contains_case_insensitive(from_email, q) { return true }
+        let subject = "Scaled conversation ${i}"
+        let snippet = "Deterministic synthetic snippet ${i} for resize and search fixtures"
+        if ascii_contains_case_insensitive(subject, q) || ascii_contains_case_insensitive(snippet, q) { return true }
+        let body = "Deterministic synthetic body ${i}. This corpus exists only for layout, search, pagination, and performance validation."
+        if ascii_contains_case_insensitive(body, q) { return true }
         if i % 11u64 == 0u64 {
             let filename = "scale-fixture-${i}.txt"
-            if filename.contains(q) || "text/plain".contains(q) { return true }
+            if ascii_contains_case_insensitive(filename, q) || ascii_contains_case_insensitive("text/plain", q) { return true }
         }
     }
     false

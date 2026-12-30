@@ -186,11 +186,40 @@ pub fn message_matches_lower_query(message: Message, q: str) -> bool {
 }
 
 /// Whether a thread projection matches an already trimmed ASCII-lowercase query.
+priv fn ascii_lower_byte(b: u8) -> u8 {
+    if b >= 65u8 && b <= 90u8 { return b + 32u8 }
+    b
+}
+
+/// Allocation-free ASCII case-insensitive substring search. Non-ASCII bytes are
+/// compared exactly, matching the semantics of the prior ascii_lower_str path
+/// without allocating temporary copies for every row in a 100k corpus.
+pub fn ascii_contains_case_insensitive(haystack: str, needle: str) -> bool {
+    if needle.is_empty() { return true }
+    if needle.len() > haystack.len() { return false }
+    let last_start = haystack.len() - needle.len()
+    let start = 0u64
+    while start <= last_start {
+        let ix = 0u64
+        let matched = true
+        while ix < needle.len() {
+            if ascii_lower_byte(haystack.byte(start + ix)) != ascii_lower_byte(needle.byte(ix)) {
+                matched = false
+                break
+            }
+            ix += 1u64
+        }
+        if matched { return true }
+        start += 1u64
+    }
+    false
+}
+
 pub fn thread_matches_lower_query(thread: ThreadSummary, q: str) -> bool {
     if q.is_empty() { return true }
-    std.text.ascii_lower_str(thread.subject).contains(q)
-        || std.text.ascii_lower_str(thread.participants).contains(q)
-        || std.text.ascii_lower_str(thread.snippet).contains(q)
+    ascii_contains_case_insensitive(thread.subject, q)
+        || ascii_contains_case_insensitive(thread.participants, q)
+        || ascii_contains_case_insensitive(thread.snippet, q)
 }
 
 /// Filter thread projections without changing their current ordering.
