@@ -1727,6 +1727,36 @@ priv fn ellipsize_bytes(text: str, max_bytes: u64) -> str {
     out
 }
 
+priv fn ellipsize_filename_for_width(text: str, width: f32, font_size: f32) -> str {
+    let estimated = if width < 24.0 { 4.0 } else { width / (font_size * 0.72) }
+    let max_bytes = estimated.to_u64()
+    if text.len() <= max_bytes { return text.clone() }
+    let dot = text.len()
+    let i = text.len()
+    while i > 0u64 {
+        i -= 1u64
+        if text.byte(i) == 46u8 {
+            dot = i
+            break
+        }
+    }
+    if dot < text.len() && text.len() - dot <= 8u64 {
+        let extension_bytes = text.len() - dot
+        if max_bytes >= extension_bytes + 4u64 {
+            let front_limit = max_bytes - extension_bytes - 1u64
+            let limit = front_limit
+            while limit > 0u64 && !utf8_boundary(text, limit) { limit -= 1u64 }
+            if limit >= 3u64 {
+                let out = text[0..limit].clone()
+                out.push("…")
+                out.push(text[dot..])
+                return out
+            }
+        }
+    }
+    ellipsize_bytes(text, max_bytes)
+}
+
 priv fn ellipsize_for_width(text: str, width: f32, font_size: f32) -> str {
     let estimated = if width < 24.0 { 4.0 } else { width / (font_size * 0.72) }
     ellipsize_bytes(text, estimated.to_u64())
@@ -2148,13 +2178,15 @@ priv fn draw_attachment_card(attachment: Attachment, p: Palette, mut v: ui.View<
     let meta = v.style(subtle_style(p, 11.0))
     v.row("attachment-${attachment.id}", ui.Box { style: card, align: .Center, gap: 8.0 }) { mut v =>
         v.on_click(Msg.PreviewAttachment(attachment.id.clone()))
+        let narrow = v.width() < 640.0
         v.text("icon", "▣", v.style(accent_style(p, 14.0, ui.FACE_MEDIUM)))
-        v.col("copy", ui.Box { gap: 2.0 }) { mut v =>
-            v.text("filename", attachment.filename, name)
-            v.text("meta", "${attachment.mime_type} · ${format_attachment_size(attachment.size_bytes)}", meta)
+        v.col("copy", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+            let filename_width = if narrow { v.width() - 235.0 } else { 420.0 }
+            v.text("filename", ellipsize_filename_for_width(attachment.filename, filename_width, 12.5), name)
+            v.text("meta", if narrow { format_attachment_size(attachment.size_bytes) } else { "${attachment.mime_type} · ${format_attachment_size(attachment.size_bytes)}" }, meta)
         }
         v.space()
-        text_button(mut v, "download", "Preview", p, false, false, false, .PreviewAttachment(attachment.id.clone()))
+        text_button(mut v, "download", if narrow { "Open" } else { "Preview" }, p, false, false, false, .PreviewAttachment(attachment.id.clone()))
     }
 }
 

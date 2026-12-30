@@ -1360,3 +1360,9 @@ test "responsive folder and chrome widths preserve minimum desktop geometry" {
     assert chrome_width(320.0, false) == 0.0
     assert chrome_width(1280.0, false) > chrome_width(1280.0, true)
 }
+
+test "narrow attachment filenames use middle ellipsis without broken wrapping" {
+    assert ellipsize_filename_for_width("sync-plan.pdf", 85.0, 12.5) == "sync….pdf"
+    assert ellipsize_filename_for_width("sync-plan.pdf", 150.0, 12.5) == "sync-plan.pdf"
+    assert ellipsize_filename_for_width("quarterly-report-final.xlsx", 85.0, 12.5).contains("….xlsx")
+}
