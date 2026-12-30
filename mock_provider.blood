@@ -25,6 +25,14 @@ pub fn mock_accounts() -> Vec<Account> {
             credential_key: "mock-work",
             status: .Ready,
         },
+        Account {
+            id: "acct-mock-empty",
+            email: "empty@bloodmail.dev",
+            display_name: "Empty Fixture",
+            provider: .Mock,
+            credential_key: "mock-empty",
+            status: .Ready,
+        },
     ]
 }
 

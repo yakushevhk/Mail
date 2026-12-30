@@ -1100,6 +1100,18 @@ test "queued demo send uses deterministic smtp retry reconnect and replay idempo
     assert s.outgoing[0].state is .Sent
 }
 
+
+test "empty fixture account projects an actionable empty state without fabricating mail" {
+    let s = fixture_state(1000u64)
+    let empty_ix = s.accounts.len() - 1u64
+    assert s.accounts[empty_ix].id == "acct-mock-empty"
+    select_account(mut s, empty_ix)
+    assert visible_threads(s).len() == 0u64
+    assert s.selected_thread.is_empty()
+    assert s.imap_transport.account_id == "acct-mock-empty"
+    assert s.smtp_transport.account_id == "acct-mock-empty"
+}
+
 test "account switching resets deterministic transports without cross-account cursors" {
     let s = AppState.mock()
     s.imap_transport.cursor = 44u64

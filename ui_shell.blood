@@ -1715,7 +1715,7 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
             v.col("empty-list", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 8.0 }) { mut v =>
                 let empty_title = v.style(text_style(p, 15.0, ui.FACE_SEMIBOLD))
                 v.text("empty-title", if s.search.trim().is_empty() { "No conversations" } else { "No results for this search" }, empty_title)
-                v.text("empty-copy", "Try clearing search or changing the active filters.", quiet)
+                v.text("empty-copy", if s.search.trim().is_empty() { "This account has no fixture conversations. Switch accounts or import a local MIME fixture." } else { "Try clearing search or changing the active filters." }, quiet)
                 if !s.search.trim().is_empty() {
                     text_button(mut v, "clear-empty-search", "Clear search", p, false, false, false, .ClearSearch)
                 }
