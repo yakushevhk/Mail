@@ -1121,3 +1121,32 @@ test "targeted undo captures only affected thread state at 100k scale" {
     assert !s.threads[ix].starred
     assert s.undo_entries.len() == 0u64
 }
+
+test "application refresh wires cursor checkpoint and duplicate message ledger" {
+    let s = AppState.mock()
+    let first = refresh_fixture_sync(mut s)
+    assert first.next_cursor == 50u64
+    assert first.has_more
+    assert s.sync_checkpoint.uid_validity == s.imap_transport.uid_validity
+    assert s.sync_checkpoint.updated_at == 50u64
+    assert s.fixture_cache.len() == 50u64
+    assert s.fixture_message_ledger.message_ids.len() == 50u64
+    assert s.notice.contains("2 duplicates ignored")
+    let second = refresh_fixture_sync(mut s)
+    assert second.next_cursor == 100u64
+    assert s.sync_checkpoint.updated_at == 100u64
+    assert s.fixture_message_ledger.message_ids.len() == 100u64
+}
+
+test "application refresh clears fixture cache when uidvalidity requires resync" {
+    let s = AppState.mock()
+    s.sync_checkpoint.uid_validity = 999u64
+    s.fixture_cache.push(FixtureCacheEntry { thread_id: "stale", sequence: 999u64, kind: .Upsert })
+    s.fixture_message_ledger.message_ids.push("stale-message")
+    let page = refresh_fixture_sync(mut s)
+    assert page.next_cursor == 50u64
+    assert s.sync_checkpoint.uid_validity == s.imap_transport.uid_validity
+    assert fixture_cache_entry(s.fixture_cache, "stale") is .None
+    assert s.fixture_cache.len() == 50u64
+    assert s.fixture_message_ledger.message_ids.len() == 50u64
+}

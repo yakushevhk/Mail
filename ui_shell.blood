@@ -3600,6 +3600,48 @@ priv fn dismiss_notice(mut s: AppState, generation: u64) {
     }
 }
 
+priv fn refresh_fixture_sync(mut s: AppState) -> FixtureSyncPage {
+    if s.account.status is .AuthRequired { mock_imap_disconnect(mut s.imap_transport, "authentication required") }
+    let checkpoint_transition = mock_imap_checkpoint_transition(s.imap_transport, s.sync_checkpoint)
+    if checkpoint_transition is .ResyncRequired {
+        s.fixture_cache.clear()
+        s.fixture_message_ledger.message_ids.clear()
+    }
+    let page = mock_imap_fetch_page(mut s.imap_transport, 512u64, MockImapFetchOptions { offline: s.account.status is .Offline || s.account.status is .AuthRequired, inject_failure: s.account.status is .Failed })
+    let applied = 0u64
+    let duplicates = 0u64
+    let page_ids: Vec<str> = []
+    for event in page.events {
+        if !page_ids.contains(event.thread_id.clone()) { page_ids.push(event.thread_id.clone()) }
+        if fixture_message_ledger_record(mut s.fixture_message_ledger, event.message_id) {
+            if apply_fixture_event(mut s.fixture_cache, event) { applied += 1u64 }
+        } else {
+            duplicates += 1u64
+        }
+    }
+    if page.retry_delay_seconds == 0u64 && !page.cancelled {
+        s.sync_checkpoint.account_id = s.imap_transport.account_id.clone()
+        s.sync_checkpoint.provider = .Mock
+        s.sync_checkpoint.uid_validity = s.imap_transport.uid_validity
+        s.sync_checkpoint.updated_at = page.next_cursor
+    }
+    let active = 0u64
+    for id in page_ids {
+        if fixture_cache_entry(s.fixture_cache, id) is .Some(entry) {
+            if !entry.deleted { active += 1u64 }
+        }
+    }
+    set_selected_sync_status(mut s, refresh_begin_status(s.account.status))
+    s.notice = if page.cancelled {
+        "Fixture sync cancelled locally"
+    } else if page.retry_delay_seconds > 0u64 {
+        "Fixture sync offline; retry in ${page.retry_delay_seconds}s"
+    } else {
+        "Fixture sync page ${page.next_cursor}/512 · ${applied} changes · ${duplicates} duplicates ignored · ${active} active"
+    }
+    page
+}
+
 priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { std.sys.Fs, std.sys.Env } {
     let initial_notice = s.notice.clone()
     let close_message_actions = msg is .MarkRead || msg is .Archive || msg is .MoveToTrash || msg is .ToggleProductLabel || msg is .ImportMimeFixture || msg is .RefreshMock || msg is .OpenSettings
@@ -3724,44 +3766,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .BulkTrash => { bulk_apply(mut s, .Some(.Trash), .None, .None, "Moved selected conversations to trash"); rebuild_thread_vlist(mut s, true) }
         .UndoBulk => { undo_bulk(mut s); rebuild_thread_vlist(mut s, true) }
         .RefreshMock => {
-            if s.account.status is .AuthRequired { mock_imap_disconnect(mut s.imap_transport, "authentication required") }
-            let checkpoint_transition = mock_imap_checkpoint_transition(s.imap_transport, s.sync_checkpoint)
-            if checkpoint_transition is .ResyncRequired {
-                s.fixture_cache.clear()
-                s.fixture_message_ledger.message_ids.clear()
-            }
-            let page = mock_imap_fetch_page(mut s.imap_transport, 512u64, MockImapFetchOptions { offline: s.account.status is .Offline || s.account.status is .AuthRequired, inject_failure: s.account.status is .Failed })
-            let applied = 0u64
-            let duplicates = 0u64
-            let page_ids: Vec<str> = []
-            for event in page.events {
-                if !page_ids.contains(event.thread_id.clone()) { page_ids.push(event.thread_id.clone()) }
-                if fixture_message_ledger_record(mut s.fixture_message_ledger, event.message_id) {
-                    if apply_fixture_event(mut s.fixture_cache, event) { applied += 1u64 }
-                } else {
-                    duplicates += 1u64
-                }
-            }
-            if page.retry_delay_seconds == 0u64 && !page.cancelled {
-                s.sync_checkpoint.account_id = s.imap_transport.account_id.clone()
-                s.sync_checkpoint.provider = .Mock
-                s.sync_checkpoint.uid_validity = s.imap_transport.uid_validity
-                s.sync_checkpoint.updated_at = page.next_cursor
-            }
-            let active = 0u64
-            for id in page_ids {
-                if fixture_cache_entry(s.fixture_cache, id) is .Some(entry) {
-                    if !entry.deleted { active += 1u64 }
-                }
-            }
-            set_selected_sync_status(mut s, refresh_begin_status(s.account.status))
-            s.notice = if page.cancelled {
-                "Fixture sync cancelled locally"
-            } else if page.retry_delay_seconds > 0u64 {
-                "Fixture sync offline; retry in ${page.retry_delay_seconds}s"
-            } else {
-                "Fixture sync page ${page.next_cursor}/512 · ${applied} changes · ${duplicates} duplicates ignored · ${active} active"
-            }
+            let _ = refresh_fixture_sync(mut s)
             cmds.after(std.time.millis(450), .FinishRefresh)
         }
         .FinishRefresh => {
