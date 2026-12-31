@@ -266,7 +266,7 @@ priv fn scaled_recipient(account_id: str) -> str {
 /// sorting, search, and rendering-cost tests. The data is synthetic and uses
 /// example domains only; it never represents a real mailbox.
 pub fn scaled_threads(count: u64) -> Vec<ThreadSummary> {
-    let threads: Vec<ThreadSummary> = []
+    let threads: Vec<ThreadSummary> = Vec.with_capacity(count)
     for i in 0..count {
         let unread = i % 3u64 == 0u64
         let mailbox = if i % 17u64 == 16u64 { MailboxKind.Archive } else if i % 29u64 == 28u64 { MailboxKind.Sent } else { MailboxKind.Inbox }
