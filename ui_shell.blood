@@ -4665,7 +4665,16 @@ pub fn main() -> u8 {
         let fixture = initial_fixture_scale()
         if fixture != 7u64 { load_fixture_scale(mut initial, fixture) }
         let _ = load_lifecycle_state(mut initial)
-        ui.run("BloodMail", 1280.0, 820.0, initial, draw, on)
+        let sh = ui.Window.open(1280.0, 820.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
+        if !sh.is_open() { return 2u8 }
+        defer sh.close()
+        // The Linux host already shortens a long poll to the next animation tick
+        // while the display link is active. A long idle timeout therefore avoids
+        // a permanent 60 Hz timeout loop without reducing animation or input
+        // responsiveness; input still wakes poll immediately.
+        let scene = ui.Scene.new<Msg>(1280.0, 820.0)
+        sh.run_with(mut scene, mut initial, 2000u64, draw, on)
+        0u8
     }
 }
 /// Deterministic model and projection benchmarks for the native demo shell.
