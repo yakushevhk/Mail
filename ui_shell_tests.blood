@@ -539,9 +539,9 @@ test "virtual thread entries cover every visible thread exactly once at large sc
         let visible = visible_threads(s)
         let actual = Set.new<str>()
         for entry in s.thread_entries {
-            if entry is .Thread(ix) {
-                assert ix < s.threads.len()
-                assert actual.insert(s.threads[ix].id.clone())
+            if !thread_entry_is_header(entry) {
+                assert entry < s.threads.len()
+                assert actual.insert(s.threads[entry].id.clone())
             }
         }
         assert actual.len() == visible.len()
@@ -567,6 +567,41 @@ test "virtual thread list scrolls continuously without paging" {
     assert s.thread_vlist.offset() == target
 }
 
+test "compact virtual list preserves exact fixed row offsets around date headers" {
+    let s = fixture_state(1000u64)
+    assert s.thread_entries.len() > 100u64
+    assert s.thread_vlist.len() == s.thread_entries.len()
+    let header_rows = 0u64
+    for entry in s.thread_entries {
+        if thread_entry_is_header(entry) { header_rows += 1u64 }
+    }
+    assert header_rows <= 3u64
+    let target = ui.engine.units(3200.0)
+    assert s.thread_vlist.scroll_to(target)
+    assert s.thread_vlist.offset() == target
+    let at = s.thread_vlist.shown_with_view(640.0)
+    assert at.count == s.thread_entries.len()
+    assert at.end > at.first
+}
+
+test "mail rows keep the fixed-height compact-list invariant" {
+    let s = fixture_state(1000u64)
+    for thread in s.threads {
+        assert thread_subject_lines(thread) == 1u64
+        assert thread_snippet_lines(thread) == 1u64
+    }
+}
+
+test "viewport-aware realization grows with taller frames without a worst-case minimum" {
+    let s = fixture_state(1000u64)
+    let small = s.thread_vlist.shown_with_view(640.0)
+    let tall = s.thread_vlist.shown_with_view(1600.0)
+    assert small.end > small.first
+    assert tall.end - tall.first > small.end - small.first
+    assert small.end - small.first < 30u64
+    assert tall.end - tall.first < 50u64
+}
+
 test "keyboard selection scrolls the selected virtual row into view" {
     let s = fixture_state(1000u64)
     let visible = visible_threads(s)
@@ -581,7 +616,7 @@ test "search rebuilds the virtual rows without a paginated result facade" {
     rebuild_thread_vlist(mut s, false)
     let thread_rows = 0u64
     for entry in s.thread_entries {
-        if entry is .Thread(_) { thread_rows += 1u64 }
+        if !thread_entry_is_header(entry) { thread_rows += 1u64 }
     }
     assert thread_rows == 1u64
 }
@@ -1467,11 +1502,11 @@ test "flattened date sections preserve exact fixed section order across sort mod
     let priority = flatten_thread_entries([0u64, 2u64, 1u64], threads, .Priority)
     for entries in [newest, oldest, priority] {
         assert entries.len() == 6u64
-        assert entries[0] is .Header(0u64)
-        assert entries[1] is .Thread(0u64)
-        assert entries[2] is .Header(1u64)
-        assert entries[3] is .Thread(1u64)
-        assert entries[4] is .Header(2u64)
-        assert entries[5] is .Thread(2u64)
+        assert thread_entry_is_header(entries[0]) && thread_entry_group(entries[0]) == 0u64
+        assert entries[1] == 0u64
+        assert thread_entry_is_header(entries[2]) && thread_entry_group(entries[2]) == 1u64
+        assert entries[3] == 1u64
+        assert thread_entry_is_header(entries[4]) && thread_entry_group(entries[4]) == 2u64
+        assert entries[5] == 2u64
     }
 }

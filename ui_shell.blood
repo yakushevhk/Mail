@@ -87,10 +87,140 @@ pub enum Msg {
     Quit
 }
 
-@derive(Eq, Show, Copy)
-pub enum ThreadListEntry {
-    Header(u64)
-    Thread(u64)
+// Packed virtual-list row tags keep one u64 per row instead of a tagged
+// enum payload. This matters at 50k/100k rows and is safe because fixture and
+// account scales are far below the high-bit header tag.
+priv fn thread_entry_header(group: u64) -> u64 {
+    (1u64 << 63u64) + group
+}
+
+priv fn thread_entry_is_header(entry: u64) -> bool {
+    entry >= (1u64 << 63u64)
+}
+
+priv fn thread_entry_group(entry: u64) -> u64 {
+    entry - (1u64 << 63u64)
+}
+
+/// Compact virtual list for the mail list's intentional fixed-height row
+/// design. `ui.VList` is fully general and keeps two Fenwick trees plus per-row
+/// arrays; at 100k rows that costs multiple MiB before any message data. Mail
+/// rows are deliberately fixed-height within a density/zoom configuration, with
+/// at most three date headers, so exact scrolling needs only the uniform row
+/// height, header positions, and an anchor.
+pub struct ThreadVirtualList {
+    count: u64
+    row_height: i64
+    header_height: i64
+    header0: u64
+    header1: u64
+    header2: u64
+    anchor_row: u64
+    anchor_within: i64
+    view: i64
+    over: i64
+}
+
+pub fn ThreadVirtualList.empty() -> ThreadVirtualList {
+    ThreadVirtualList {
+        count: 0u64,
+        row_height: 0,
+        header_height: 0,
+        header0: std.u64.MAX,
+        header1: std.u64.MAX,
+        header2: std.u64.MAX,
+        anchor_row: 0u64,
+        anchor_within: 0,
+        view: ui.engine.height_units(2000.0),
+        over: ui.engine.height_units(80.0),
+    }
+}
+
+priv fn thread_vlist_is_header_row(l: ThreadVirtualList, row: u64) -> bool {
+    row == l.header0 || row == l.header1 || row == l.header2
+}
+
+priv fn thread_vlist_height(l: ThreadVirtualList, row: u64) -> i64 {
+    if thread_vlist_is_header_row(l, row) { l.header_height } else { l.row_height }
+}
+
+priv fn thread_vlist_top(l: ThreadVirtualList, row: u64) -> i64 {
+    let top = row.to_i64() * l.row_height
+    let delta = l.header_height - l.row_height
+    if l.header0 < row { top += delta }
+    if l.header1 < row { top += delta }
+    if l.header2 < row { top += delta }
+    top
+}
+
+priv fn thread_vlist_total(l: ThreadVirtualList) -> i64 {
+    thread_vlist_top(l, l.count)
+}
+
+priv fn thread_vlist_seek(l: ThreadVirtualList, y: i64) -> (u64, i64) {
+    if l.count == 0u64 { return (0u64, 0) }
+    if y <= 0 { return (0u64, 0) }
+    let total = thread_vlist_total(l)
+    if y >= total {
+        let row = l.count - 1u64
+        return (row, thread_vlist_top(l, row))
+    }
+    let lo = 0u64
+    let hi = l.count
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2u64
+        if thread_vlist_top(l, mid) > y { hi = mid } else { lo = mid + 1u64 }
+    }
+    let row = if lo == 0u64 { 0u64 } else { lo - 1u64 }
+    (row, thread_vlist_top(l, row))
+}
+
+pub fn ThreadVirtualList.len(l: ThreadVirtualList) -> u64 { l.count }
+
+pub fn ThreadVirtualList.offset(l: ThreadVirtualList) -> i64 {
+    if l.count == 0u64 { 0 } else { thread_vlist_top(l, l.anchor_row).saturating_add(l.anchor_within) }
+}
+
+priv fn thread_vlist_max_offset(l: ThreadVirtualList) -> i64 {
+    let most = thread_vlist_total(l).saturating_sub(l.view)
+    if most < 0 { 0 } else { most }
+}
+
+pub fn ThreadVirtualList.scroll_to(mut l: ThreadVirtualList, y: i64) -> bool {
+    let most = thread_vlist_max_offset(l)
+    let clamped = if y > most { most } else if y < 0 { 0 } else { y }
+    if l.count == 0u64 { return false }
+    let (row, top) = thread_vlist_seek(l, clamped)
+    let within = clamped.saturating_sub(top)
+    let moved = row != l.anchor_row || within != l.anchor_within
+    l.anchor_row = row
+    l.anchor_within = within
+    moved
+}
+
+pub fn ThreadVirtualList.scroll_by(mut l: ThreadVirtualList, dy: f32) -> bool {
+    if !std.f32.is_finite(dy) { false } else { l.scroll_to(l.offset().saturating_add(ui.engine.units(dy))) }
+}
+
+pub fn ThreadVirtualList.shown_with_view(l: ThreadVirtualList, view_pt: f32) -> ui.ListAt {
+    if l.count == 0u64 { return ui.ListAt.none() }
+    let view = ui.engine.height_units(view_pt)
+    let off = l.offset()
+    let (first, _) = thread_vlist_seek(l, off.saturating_sub(l.over))
+    let (end_row, _) = thread_vlist_seek(l, off.saturating_add(view).saturating_add(l.over))
+    let end = if end_row + 1u64 > l.count { l.count } else { end_row + 1u64 }
+    ui.ListAt {
+        first,
+        end,
+        anchor: l.anchor_row,
+        top: ui.engine.points(0i64.saturating_sub(l.anchor_within)),
+        sticky: Option<ui.Sticky>.None,
+        count: l.count,
+    }
+}
+
+pub fn ThreadVirtualList.shown(l: ThreadVirtualList) -> ui.ListAt {
+    l.shown_with_view(ui.engine.points(l.view))
 }
 
 pub struct ComposeSnapshot {
@@ -134,8 +264,8 @@ pub struct AppState {
     pub search: str = ""
     pub unread_only: bool = false
     pub sort_mode: SortMode = .Newest
-    pub thread_vlist: ui.VList
-    pub thread_entries: Vec<ThreadListEntry> = []
+    pub thread_vlist: ThreadVirtualList
+    pub thread_entries: Vec<u64> = []
     pub fixture_sync: FixtureSyncState = FixtureSyncState {}
     pub fixture_cache: Vec<FixtureCacheEntry> = []
     pub fixture_message_ledger: FixtureMessageLedger = FixtureMessageLedger {}
@@ -369,7 +499,7 @@ pub fn AppState.mock() -> AppState {
         labels: mock_labels(),
         threads: mock_threads(),
         messages: mock_messages(),
-        thread_vlist: ui.VList.from(128u64, 64u64, [], [], 2000.0, 160.0),
+        thread_vlist: ThreadVirtualList.empty(),
     }
     rebuild_thread_vlist(mut s, false)
     s
@@ -474,16 +604,45 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
     sort_visible_thread_indices(move filtered, s.threads, s.sort_mode)
 }
 
-priv fn append_flattened_group(mut entries: Vec<ThreadListEntry>, move group_indices: Vec<u64>, group: u64) {
+// Build the common no-search/Newest rows directly from the source scan. The
+// legacy path first materializes a visible-index vector, then row tags, then
+// vlist height/head vectors. At 100k rows that temporary index vector alone is
+// about 800 KiB and becomes part of the allocator high-water mark even after it
+// is freed. This path keeps the same ordering contract: if source order is not
+// timestamp-monotonic it declines and the exact sorting fallback is used.
+priv fn direct_newest_thread_entries(s: AppState) -> Option<Vec<u64>> {
+    if !(s.sort_mode is .Newest) || !s.search.trim().is_empty() { return .None }
+    let kind = selected_label_kind(s)
+    let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
+    let entries: Vec<u64> = Vec.with_capacity(s.threads.len() + 3u64)
+    let current_group = std.u64.MAX
+    let previous = std.u64.MAX
+    for ix in 0..s.threads.len() {
+        let thread = s.threads[ix]
+        let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
+        if !(in_projection && thread_matches_account(s, thread) && (!s.unread_only || thread.unread_count > 0u64)) { continue }
+        if previous != std.u64.MAX && s.threads[previous].updated_at < thread.updated_at { return .None }
+        let group = date_group(thread.updated_at)
+        if group != current_group {
+            entries.push(thread_entry_header(group))
+            current_group = group
+        }
+        entries.push(ix)
+        previous = ix
+    }
+    .Some(entries)
+}
+
+priv fn append_flattened_group(mut entries: Vec<u64>, move group_indices: Vec<u64>, group: u64) {
     if group_indices.len() == 0u64 { return }
-    entries.push(.Header(group))
+    entries.push(thread_entry_header(group))
     for source_ix in move group_indices {
-        entries.push(.Thread(source_ix))
+        entries.push(source_ix)
     }
 }
 
-priv fn flatten_thread_entries(visible: Vec<u64>, threads: Vec<ThreadSummary>, mode: SortMode) -> Vec<ThreadListEntry> {
-    let entries: Vec<ThreadListEntry> = Vec.with_capacity(visible.len() + 3u64)
+priv fn flatten_thread_entries(visible: Vec<u64>, threads: Vec<ThreadSummary>, mode: SortMode) -> Vec<u64> {
+    let entries: Vec<u64> = Vec.with_capacity(visible.len() + 3u64)
     if mode is .Newest {
         // Newest ordering is timestamp-monotonic, so date sections are contiguous.
         // Emitting headers in that single pass is exactly the legacy section order
@@ -492,10 +651,10 @@ priv fn flatten_thread_entries(visible: Vec<u64>, threads: Vec<ThreadSummary>, m
         for source_ix in visible {
             let group = date_group(threads[source_ix].updated_at)
             if group != current_group {
-                entries.push(.Header(group))
+                entries.push(thread_entry_header(group))
                 current_group = group
             }
-            entries.push(.Thread(source_ix))
+            entries.push(source_ix)
         }
         return entries
     }
@@ -519,42 +678,57 @@ priv fn flatten_thread_entries(visible: Vec<u64>, threads: Vec<ThreadSummary>, m
     entries
 }
 
-priv fn build_thread_vlist(s: AppState, entries: Vec<ThreadListEntry>) -> ui.VList {
-    let heights: Vec<i64> = Vec.with_capacity(entries.len())
-    let heads: Vec<bool> = Vec.with_capacity(entries.len())
-    for entry in entries {
-        match entry {
-            .Header(_) => heights.push(ui.engine.units(thread_header_height(s)))
-            .Thread(ix) => heights.push(ui.engine.units(if ix < s.threads.len() { thread_content_height(s, s.threads[ix]) } else { thread_row_height(s) }))
+priv fn build_thread_vlist(s: AppState, entries: Vec<u64>) -> ThreadVirtualList {
+    let list = ThreadVirtualList.empty()
+    list.count = entries.len()
+    list.row_height = ui.engine.units(thread_row_height(s))
+    list.header_height = ui.engine.units(thread_header_height(s))
+    let header_slot = 0u64
+    let saw_thread = false
+    for row in 0..entries.len() {
+        let entry = entries[row]
+        if thread_entry_is_header(entry) {
+            if header_slot == 0u64 { list.header0 = row }
+            if header_slot == 1u64 { list.header1 = row }
+            if header_slot == 2u64 { list.header2 = row }
+            header_slot += 1u64
+        } else if !saw_thread && entry < s.threads.len() {
+            // Thread rows are deliberately single-line subject/snippet rows; the
+            // first row therefore determines the uniform row height. A layout
+            // regression test covers this product invariant.
+            list.row_height = ui.engine.units(thread_content_height(s, s.threads[entry]))
+            saw_thread = true
         }
-        heads.push(false)
     }
-    ui.VList.from(entries.len() + 128u64, 64u64, heights, heads, 2000.0, 160.0)
+    list
 }
 
-priv fn entry_thread_id(s: AppState, entries: Vec<ThreadListEntry>, row: u64) -> str {
+priv fn entry_thread_id(s: AppState, entries: Vec<u64>, row: u64) -> str {
     if row < entries.len() {
-        if entries[row] is .Thread(ix) {
+        if !thread_entry_is_header(entries[row]) {
+            let ix = entries[row]
             if ix < s.threads.len() { return s.threads[ix].id.clone() }
         }
     }
     ""
 }
 
-priv fn entry_offset_units(s: AppState, entries: Vec<ThreadListEntry>, pos: u64) -> i64 {
+priv fn entry_offset_units(s: AppState, entries: Vec<u64>, pos: u64) -> i64 {
     let top = 0
     for i in 0..pos {
         if i < entries.len() {
-            top += match entries[i] {
-                .Header(_) => ui.engine.units(thread_header_height(s))
-                .Thread(ix) => ui.engine.units(if ix < s.threads.len() { thread_content_height(s, s.threads[ix]) } else { thread_row_height(s) })
+            top += if thread_entry_is_header(entries[i]) {
+                ui.engine.units(thread_header_height(s))
+            } else {
+                let ix = entries[i]
+                ui.engine.units(if ix < s.threads.len() { thread_content_height(s, s.threads[ix]) } else { thread_row_height(s) })
             }
         }
     }
     top
 }
 
-priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool, visible: Vec<u64>) {
+priv fn install_thread_rows(mut s: AppState, preserve_offset: bool, move next_vlist: ThreadVirtualList, move entries: Vec<u64>) {
     let old_shown = s.thread_vlist.shown()
     let anchor_id = ""
     if preserve_offset {
@@ -568,9 +742,8 @@ priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool
             row += 1u64
         }
     }
-    let entries = flatten_thread_entries(visible, s.threads, s.sort_mode)
     let old_offset = if preserve_offset && s.thread_vlist.len() > 0u64 { s.thread_vlist.offset() } else { 0 }
-    s.thread_vlist = build_thread_vlist(s, entries)
+    s.thread_vlist = next_vlist
     s.thread_entries = entries
     if preserve_offset {
         let next_offset = old_offset
@@ -586,7 +759,18 @@ priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool
     }
 }
 
+priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool, visible: Vec<u64>) {
+    let entries = flatten_thread_entries(visible, s.threads, s.sort_mode)
+    let next_vlist = build_thread_vlist(s, entries)
+    install_thread_rows(mut s, preserve_offset, move next_vlist, move entries)
+}
+
 priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
+    if direct_newest_thread_entries(s) is .Some(entries) {
+        let next_vlist = build_thread_vlist(s, entries)
+        install_thread_rows(mut s, preserve_offset, move next_vlist, move entries)
+        return
+    }
     let visible = visible_thread_indices(s)
     rebuild_thread_vlist_with_visible(mut s, preserve_offset, visible)
 }
@@ -597,16 +781,14 @@ priv fn scroll_selected_into_view(mut s: AppState) {
     let pos = s.thread_entries.len()
     let found = false
     for i in 0..s.thread_entries.len() {
-        if s.thread_entries[i] is .Thread(ix) {
-            if ix == source_ix {
-                pos = i
-                found = true
-            }
+        if !thread_entry_is_header(s.thread_entries[i]) && s.thread_entries[i] == source_ix {
+            pos = i
+            found = true
         }
     }
     if !found { return }
     let top = entry_offset_units(s, s.thread_entries, pos)
-    let row_h = if s.thread_entries[pos] is .Thread(ix) && ix < s.threads.len() { ui.engine.units(thread_content_height(s, s.threads[ix])) } else { ui.engine.units(thread_row_height(s)) }
+    let row_h = if !thread_entry_is_header(s.thread_entries[pos]) && s.thread_entries[pos] < s.threads.len() { ui.engine.units(thread_content_height(s, s.threads[s.thread_entries[pos]])) } else { ui.engine.units(thread_row_height(s)) }
     let view_h = ui.engine.units(640.0)
     let offset = s.thread_vlist.offset()
     if top < offset {
@@ -2019,9 +2201,9 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
     let visible_count = 0u64
     let unread_visible = 0u64
     for entry in s.thread_entries {
-        if entry is .Thread(ix) && ix < s.threads.len() {
+        if !thread_entry_is_header(entry) && entry < s.threads.len() {
             visible_count += 1u64
-            if s.threads[ix].unread_count > 0u64 { unread_visible += 1u64 }
+            if s.threads[entry].unread_count > 0u64 { unread_visible += 1u64 }
         }
     }
     let mailbox_title = selected_label_name(s)
@@ -2111,7 +2293,12 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
                 }
             }
         } else {
-            let at = s.thread_vlist.shown()
+            // Realize rows for the actual frame viewport rather than a fixed
+            // 2000 pt worst case. The panel height is conservative because it
+            // includes the controls above the list, so resizing taller never
+            // leaves the bottom unrealized, while ordinary 800 px windows do
+            // not pay for more than twice as much row layout and memo capture.
+            let at = s.thread_vlist.shown_with_view(v.vp().h)
             let head = v.style(ui.Style {
                 color: .Some(p.subtle),
                 font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD),
@@ -2120,24 +2307,20 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
             v.list("thread-scroll", ui.Box { h: .Fill }, at) { mut v =>
                 for row_ix in at.first..at.end {
                     if row_ix < s.thread_entries.len() {
-                        match s.thread_entries[row_ix] {
-                            .Header(group) => {
-                                v.row_ix(row_ix, ui.Box { h: .Fixed { pt: thread_header_height(s) }, align: .Center, style: head }) { mut v =>
-                                    v.text("group", date_group_name(group), head)
-                                }
+                        let entry = s.thread_entries[row_ix]
+                        if thread_entry_is_header(entry) {
+                            v.row_ix(row_ix, ui.Box { h: .Fixed { pt: thread_header_height(s) }, align: .Center, style: head }) { mut v =>
+                                v.text("group", date_group_name(thread_entry_group(entry)), head)
                             }
-                            .Thread(thread_ix) => {
-                                if thread_ix < s.threads.len() {
-                                    let thread = s.threads[thread_ix]
-                                    let selected = thread.id == s.selected_thread
-                                    let checked = thread_checked(s, thread.id)
-                                    let stamp = thread_row_stamp(thread, selected, checked, s, text_width, p)
-                                    let memo_slot = row_ix % 32u64
-                                    if v.begin_memo("memo-vthread-${memo_slot}", stamp) is .Some(memo) {
-                                        draw_thread_row(row_ix, thread, selected, checked, s, text_width, p, mut v)
-                                        v.end_memo(move memo)
-                                    }
-                                }
+                        } else if entry < s.threads.len() {
+                            let thread = s.threads[entry]
+                            let selected = thread.id == s.selected_thread
+                            let checked = thread_checked(s, thread.id)
+                            let stamp = thread_row_stamp(thread, selected, checked, s, text_width, p)
+                            let memo_slot = row_ix % 32u64
+                            if v.begin_memo("memo-vthread-${memo_slot}", stamp) is .Some(memo) {
+                                draw_thread_row(row_ix, thread, selected, checked, s, text_width, p, mut v)
+                                v.end_memo(move memo)
                             }
                         }
                     }
