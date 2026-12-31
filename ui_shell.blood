@@ -2373,7 +2373,8 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                     }
                                     v.col("sender-copy", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
                                         v.text_box("from", message.from_name.clone(), .Fill, .Hug, from_style)
-                                        v.text_box("to", "${message.from_email} · to ${message.to}", .Fill, .Hug, quiet)
+                                        let sender_width = reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact) - 66.0
+                                        v.text("to", reader_sender_meta_text(message.from_email, message.to, sender_width), quiet)
                                     }
                                 }
                                 v.text("timestamp", friendly_timestamp(message.clone()), time)
@@ -2429,12 +2430,21 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                         pad: ui.Insets.all(11.0),
                                     })
                                     v.col("conversation-extra-${i}", ui.Box { style: card, gap: 8.0 }) { mut v =>
-                                        v.row("extra-head", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-                                            let extra_from = v.style(text_style(p, 12.5, ui.FACE_SEMIBOLD))
-                                            let extra_time = v.style(subtle_style(p, 11.5))
-                                            v.text("from", "${extra.from_name} <${extra.from_email}>", extra_from)
-                                            v.space()
-                                            v.text("time", friendly_timestamp(extra.clone()), extra_time)
+                                        let extra_from = v.style(text_style(p, 12.5, ui.FACE_SEMIBOLD))
+                                        let extra_time = v.style(subtle_style(p, 11.5))
+                                        if narrow_toolbar {
+                                            v.col("extra-head", ui.Box { gap: 2.0 }) { mut v =>
+                                                v.text("from-name", extra.from_name.clone(), extra_from)
+                                                let meta_width = reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact) - 42.0
+                                                v.text("from-email", bracketed_email_for_width(extra.from_email, meta_width, 12.5), v.style(subtle_style(p, 11.5)))
+                                                v.text("time", friendly_timestamp(extra.clone()), extra_time)
+                                            }
+                                        } else {
+                                            v.row("extra-head", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                                                v.text("from", "${extra.from_name} <${extra.from_email}>", extra_from)
+                                                v.space()
+                                                v.text("time", friendly_timestamp(extra.clone()), extra_time)
+                                            }
                                         }
                                         v.text("to", "to ${extra.to}", v.style(subtle_style(p, 11.5)))
                                         v.text_box("body", extra.body_text.clone(), .Fill, .Hug, body_style)
@@ -3035,6 +3045,14 @@ priv fn composer_body_editor_id() -> ui.Id {
     ui.key("root").child("composer-layer").child("composer-dock").child("compose-body-editor")
 }
 
+priv fn reader_sender_meta_text(from_email: str, to: str, width: f32) -> str {
+    ellipsize_for_width("${from_email} · to ${to}", width, 12.0)
+}
+
+priv fn bracketed_email_for_width(email: str, width: f32, font_size: f32) -> str {
+    ellipsize_for_width("<${email}>", width, font_size)
+}
+
 priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     if !s.composer_open { return }
     let full_width = v.width() < 640.0
@@ -3047,6 +3065,8 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
         shadow_blur: if full_width { 0.0 } else { 22.0 },
         shadow_dy: 8.0,
         shadow_alpha: if full_width { 0.0 } else { 0.24 },
+        overlay: true,
+        blocks_input: true,
         pad: ui.Insets.all(if full_width { 11.0 } else { 14.0 }),
     })
     let title = v.style(text_style(p, 15.0, ui.FACE_SEMIBOLD))
