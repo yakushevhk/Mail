@@ -134,7 +134,7 @@ pub fn ThreadVirtualList.empty() -> ThreadVirtualList {
         anchor_within: 0,
         view: ui.engine.height_units(2000.0),
         over: ui.engine.height_units(80.0),
-        over_after: ui.engine.height_units(16.0),
+        over_after: 0,
     }
 }
 
@@ -2207,10 +2207,10 @@ priv fn thread_list_viewport_estimate(compact: bool, frame_h: f32) -> f32 {
     // would risk blank space, so both constants stay below the observed minimum
     // chrome in their respective layouts. Leading overscan stays close to one
     // row so upward wheel motion and viewport-anchor search semantics retain a
-    // cushion. Trailing overscan is much smaller because scrolling is
-    // synchronous with drawing in this shell; it preserves a nonzero boundary
-    // cushion without paying for an extra realized row on ordinary desktop
-    // windows.
+    // cushion. Trailing overscan is zero because scrolling is synchronous with
+    // drawing in this shell; every row inside the newly requested viewport is
+    // declared in the same frame, so paying for an additional trailing row would
+    // be pure layout and memo-cache cost rather than a correctness safeguard.
     let chrome = if compact { 180.0 } else { 120.0 }
     let estimate = frame_h - chrome
     if estimate < 240.0 { 240.0 } else { estimate }
