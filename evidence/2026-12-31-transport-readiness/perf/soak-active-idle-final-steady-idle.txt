@@ -1,0 +1,6 @@
+scale 50000: steady_idle_intervals=30 mean=0.054 median=0.000 min=0.000 max=1.533
+  idle_rss_first=181104 last=181104 min=181104 max=181104 threads=36
+  active_input_rss_delta_kb=512; final_idle_rss_span_kb=0
+scale 100000: steady_idle_intervals=30 mean=0.119 median=0.000 min=0.000 max=1.933
+  idle_rss_first=192724 last=192724 min=192724 max=192724 threads=36
+  active_input_rss_delta_kb=676; final_idle_rss_span_kb=0

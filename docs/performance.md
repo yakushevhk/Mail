@@ -16,9 +16,9 @@ This page records measured evidence for the deterministic native demo. It separa
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
 | Redesign paired baseline commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
 | Redesign paired baseline SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
-| Current application-code commit | `6e43d0c39f164dc4bf4693e04a9fc9c91278d091` |
-| Current CI release SHA256 | `03dbb0e0db1fcb90492c13d7afd81575bc6a5d2b7930447ca164570e71f45ef6` |
-| Interactive validation binary SHA256 | `597b968d848aa89e62f3bfda3a2f62b121e8332c851affd2ee5cbbd5cd203fa3` |
+| Current application-code commit | `27d446a7eaf9f5f4c2400087321125701b0fe2f7` |
+| Current CI release SHA256 | `d49940560a891434ec0e813ea2fd7898d01ed6e8d92e80278753937f470b0f26` |
+| Interactive validation binary SHA256 | `3d5efed7173d44ad6c86e219e807f034de409aedcd617061f9b186d4464f2c15` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -29,12 +29,43 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 168/168 pass
+blood test   — 176/176 pass
 blood bench  — 17 benchmark entry points pass
 blood build  — pass
 ```
 
 Hosted Linux regression CI is executable on the free GitHub-hosted `ubuntu-24.04` runner and has repeatedly run `check`, `test`, benchmarks, and release build on same-branch commits. Exact final-run links are recorded in the pull request and responsive validation report; no paid runner is used.
+
+## December 31 transport-readiness performance round
+
+Exact application commit `27d446a7eaf9f5f4c2400087321125701b0fe2f7`; exact interactive validation binary SHA-256 `3d5efed7173d44ad6c86e219e807f034de409aedcd617061f9b186d4464f2c15`; exact hosted application CI [run 52935573535](https://github.com/yakushevhk/Mail/actions/runs/52935573535) passed. Full report: [`validation-transport-readiness-dec31-linux.md`](validation-transport-readiness-dec31-linux.md).
+
+### Kept transport-round optimizations
+
+- exact scaled-subject queries use a bounded deterministic numeric index rather than scanning/generated-string matching;
+- broad scaled-subject queries use fixed-text possibility checks before row work;
+- newest-mode date-section flattening is a single pass when ordering is already timestamp-monotonic;
+- visible virtual-list rebuilds pre-size height/head vectors and avoid an extra entries clone;
+- scalable fixture generation pre-sizes its thread vector;
+- idle window polling uses a 2000 ms timeout because the Linux host already shortens the wait for animation/display ticks while input wakes immediately.
+
+### Exact results
+
+| Measurement | Result | Target verdict |
+|---|---:|---|
+| Local 100k exact typed search, focused quiet n=80 | 2.740897 ms median / 2.902474 ms p95 | PASS vs <=3.169 ms p95 |
+| Local 100k broad typed prefix, focused quiet n=80 | 2.471697 ms median / 2.696937 ms p95 | PASS vs <=3.732 ms median |
+| Hosted 100k exact typed search | 2.238376 ms median / 2.262229 ms p95 | PASS vs <=5 ms p95 |
+| Hosted 100k broad typed prefix | 2.259680 ms median / 2.266234 ms p95 | PASS vs <=5 ms p95 |
+| Paired 1k startup proxy | 34 ms median | FAIL vs <=29 ms |
+| Paired 50k startup proxy | 46 ms median | FAIL if <=29 ms is applied to large fixtures |
+| Paired 100k startup proxy | 71 ms median | FAIL if <=29 ms is applied to large fixtures |
+| Paired 1k RSS | 165972 KiB median | FAIL vs <=164668 KiB |
+| Final 50k active+idle soak RSS | exactly 181104 KiB idle, span 0 KiB | FAIL vs <=180904 KiB by 200 KiB |
+| Final 100k active+idle soak RSS | exactly 192724 KiB idle, span 0 KiB | PASS vs <=192748 KiB by 24 KiB |
+| Fully idle 30-minute soak CPU | mean 0.054% 50k / 0.119% 100k, median 0.000% both | PASS vs <=0.2% |
+
+Active keyboard input produced bounded RSS steps (+512 KiB at 50k, +676 KiB at 100k) before the idle phase; idle RSS then stayed exactly flat and threads stayed exactly 36. The positive whole-soak linear slope spans that active-input step and is not continuing idle growth. Raw paired CSVs, soak data, analysis, allocation profiles, CI output, memory-map evidence, and the exact target evaluation are in [`../evidence/2026-12-31-transport-readiness/perf/`](../evidence/2026-12-31-transport-readiness/perf/). Linux `perf` CPU sampling is blocked by kernel/capability configuration; no sudo or host security setting was changed. Window-visible startup remains a proxy rather than frame-present timing.
 
 ## December 31 polish/performance round
 

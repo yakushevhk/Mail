@@ -116,6 +116,7 @@ Detailed documentation lives in [`docs/`](docs/):
 - [December 30 product/security validation](docs/validation-milestone1940-linux.md)
 - [December 30 Outlook-inspired redesign validation](docs/validation-redesign-linux.md)
 - [December 31 polish/performance validation](docs/validation-polish-dec31-linux.md)
+- [December 31 transport-readiness validation](docs/validation-transport-readiness-dec31-linux.md)
 - [Development guide](docs/development.md)
 - [Roadmap](docs/roadmap.md)
 
@@ -137,7 +138,7 @@ BLOOD_CC=/usr/bin/clang-19 blood build -o bloodmail
 ./bloodmail
 ```
 
-The current validation snapshot is `168/168` automated tests, zero lint findings, seventeen passing benchmark entry points, exact free Linux regression CI, paired baseline/current native-process runs, active+idle concurrent 50k/100k soak evidence, a 103-row exact-final comprehensive physical interaction matrix, and exact final-binary regression retests. See [`docs/validation-polish-dec31-linux.md`](docs/validation-polish-dec31-linux.md) and [`docs/performance.md`](docs/performance.md) for exact measurements, raw evidence paths, and limitations.
+The current validation snapshot is `176/176` automated tests, zero lint findings, seventeen passing benchmark entry points, exact free Linux regression CI, paired baseline/current native-process runs, active+idle concurrent 50k/100k soak evidence, and a 107-row exact-final physical interaction matrix with 104 PASS / 0 FAIL / 3 honest harness BLOCKED rows. Search and idle targets pass; startup, 1k RSS, and the 50k RSS ceiling are explicitly reported as misses rather than hidden. See [`docs/validation-transport-readiness-dec31-linux.md`](docs/validation-transport-readiness-dec31-linux.md) and [`docs/performance.md`](docs/performance.md) for exact measurements, raw evidence paths, and limitations.
 
 ## Security boundary
 

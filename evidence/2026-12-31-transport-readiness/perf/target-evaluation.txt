@@ -1,0 +1,20 @@
+December 31 transport-readiness performance target evaluation
+Exact application: 27d446a7eaf9f5f4c2400087321125701b0fe2f7
+Exact binary SHA256: 3d5efed7173d44ad6c86e219e807f034de409aedcd617061f9b186d4464f2c15
+
+Search/query targets (final):
+- local broad 100k median <= 3.732 ms: PASS, 2.471697 ms median in focused quiet n=80 run.
+- local exact 100k p95 <= 3.169 ms or reproducible jitter: PASS, 2.902474 ms p95 in focused quiet n=80 run.
+- hosted exact/virtual p95 <= 5 ms: PASS, exact CI run 52935573535 exact typed p95 2.262229 ms, broad typed p95 2.266234 ms, virtual exact p95 2.265707 ms.
+
+Paired process targets from n=15 alternating same-fixture runs:
+- startup <= 29 ms: FAIL. Current medians were 34 ms at 1k, 46 ms at 50k, and 71 ms at 100k. The measurement is a window-visibility proxy with roughly 10 ms polling quantization, but the strict target is not claimed.
+- RSS 1k <= 164668 KiB: FAIL. Current median 165972 KiB; paired median delta versus baseline +184 KiB.
+- RSS 50k <= 180904 KiB after 30min: FAIL. Final 1800-second active+idle soak RSS was exactly flat at 181104 KiB during idle, 200 KiB above the strict ceiling. Active input raised RSS by 512 KiB from the first warm sample; idle RSS did not grow.
+- RSS 100k <= 192748 KiB after 30min: PASS, narrowly. Final 1800-second active+idle soak RSS was exactly flat at 192724 KiB during idle, 24 KiB below the strict ceiling. Active input raised RSS by 676 KiB from the first warm sample; idle RSS did not grow.
+- idle <= 0.2%: PASS in the paired 3-second post-warm probe. Current medians were 0.000% at 1k/50k and 0.000% at 100k (mean 0.022% at 100k because one sample rounded to 0.1 tick/interval); final 30-minute fully-idle intervals (excluding the active-to-idle transition interval) had mean 0.054% at 50k and 0.119% at 100k, median 0.000% for both; idle RSS span was exactly 0 KiB for both.
+
+Notes:
+- Baseline is exact prior application binary 6e43d0c39f164dc4bf4693e04a9fc9c91278d091, SHA256 597b968d848aa89e62f3bfda3a2f62b121e8332c851affd2ee5cbbd5cd203fa3.
+- Window-visible startup is not frame-present timing.
+- Linux perf CPU sampling is blocked by kernel.perf_event_paranoid=4; see linux-perf-blocker.txt.

@@ -1,0 +1,15 @@
+fixture 1000
+baseline first_window_ms: median 33.0 mean 33.133 min 17 max 44, rss_kb: median 165768.0 mean 165788.267 min 165512 max 166044, pss_kb: median 106887.0 mean 106913.467 min 106722 max 107155, threads: median 36.0 mean 36.000 min 36 max 36, idle_cpu_percent: median 0.333 mean 0.422 min 0 max 1
+current first_window_ms: median 34.0 mean 36.533 min 29 max 59, rss_kb: median 165972.0 mean 165954.667 min 165772 max 166288, pss_kb: median 106973.0 mean 106978.267 min 106763 max 107306, threads: median 36.0 mean 36.000 min 36 max 36, idle_cpu_percent: median 0.0 mean 0.000 min 0 max 0
+paired startup delta median 4.0 mean 3.400 range -13.0..31.0 positive 10 negative 5
+paired rss delta median 184.0 mean 166.400 range -256.0..504.0
+fixture 50000
+baseline first_window_ms: median 66.0 mean 65.400 min 30 max 111, rss_kb: median 176776.0 mean 176765.867 min 176392 max 177040, pss_kb: median 117768.0 mean 117783.933 min 117534 max 118053, threads: median 36.0 mean 36.000 min 36 max 36, idle_cpu_percent: median 0.333 mean 0.489 min 0 max 1
+current first_window_ms: median 46.0 mean 49.467 min 31 max 75, rss_kb: median 176452.0 mean 176492.000 min 176148 max 176976, pss_kb: median 117690.0 mean 117670.067 min 117397 max 117951, threads: median 36.0 mean 36.000 min 36 max 36, idle_cpu_percent: median 0.0 mean 0.000 min 0 max 0
+paired startup delta median -18.0 mean -15.933 range -49.0..14.0 positive 4 negative 9
+paired rss delta median -232.0 mean -273.867 range -752.0..284.0
+fixture 100000
+baseline first_window_ms: median 71.0 mean 73.333 min 55 max 119, rss_kb: median 188044.0 mean 187920.267 min 187616 max 188256, pss_kb: median 129001.0 mean 128995.467 min 128737 max 129433, threads: median 36.0 mean 36.000 min 36 max 36, idle_cpu_percent: median 0.667 mean 0.644 min 0 max 1
+current first_window_ms: median 71.0 mean 73.467 min 44 max 139, rss_kb: median 187792.0 mean 187770.933 min 187312 max 188184, pss_kb: median 128850.0 mean 128869.867 min 128585 max 129199, threads: median 36.0 mean 36.000 min 36 max 36, idle_cpu_percent: median 0.0 mean 0.022 min 0 max 0
+paired startup delta median -9.0 mean 0.133 range -56.0..82.0 positive 7 negative 8
+paired rss delta median -232.0 mean -149.333 range -612.0..492.0

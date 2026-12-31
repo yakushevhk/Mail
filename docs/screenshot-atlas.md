@@ -107,6 +107,24 @@ Exact-final physical captures use application commit `6e43d0c39f164dc4bf4693e04a
 
 Comprehensive exact-final workflow evidence — narrow navigation/composer, desktop panes/resizing, search states, sync cancellation, settings/accessibility, offline/error states, attachments/import/export, virtual labels, undo, keyboard paging, and memo identity — is in [`../evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/`](../evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/) with row-level status in [`../evidence/2026-12-31-polish/native/physical/comprehensive-6e43/matrix.md`](../evidence/2026-12-31-polish/native/physical/comprehensive-6e43/matrix.md). Additional focused exact-final regression captures are in [`../evidence/2026-12-31-polish/native/physical/exact-final/shots/`](../evidence/2026-12-31-polish/native/physical/exact-final/shots/).
 
+## December 31 transport-readiness exact captures
+
+These are real native X11 captures for exact application commit `27d446a7eaf9f5f4c2400087321125701b0fe2f7`, binary SHA-256 `3d5efed7173d44ad6c86e219e807f034de409aedcd617061f9b186d4464f2c15`. Static before captures use exact prior application commit `6e43d0c39f164dc4bf4693e04a9fc9c91278d091`. The pairs are expected to look visually identical because this milestone intentionally changed transport readiness, search/indexing, allocation behavior, fixture embedding, and idle polling rather than making another cosmetic pass. Full provenance and the 107-row matrix are in [`../evidence/2026-12-31-transport-readiness/native/`](../evidence/2026-12-31-transport-readiness/native/).
+
+| 320 dark before/after | 390 light before/after | 768 dark before/after |
+|---|---|---|
+| ![320 dark before](../evidence/2026-12-31-transport-readiness/native/static-before/static-before-320-dark.png) ![320 dark after](../evidence/2026-12-31-transport-readiness/native/static-after/static-after-320-dark.png) | ![390 light before](../evidence/2026-12-31-transport-readiness/native/static-before/static-before-390-light.png) ![390 light after](../evidence/2026-12-31-transport-readiness/native/static-after/static-after-390-light.png) | ![768 dark before](../evidence/2026-12-31-transport-readiness/native/static-before/static-before-768-dark.png) ![768 dark after](../evidence/2026-12-31-transport-readiness/native/static-after/static-after-768-dark.png) |
+
+| Interaction evidence | Evidence |
+|---|---|
+| Refresh cancellation | ![Refresh cancelled](../evidence/2026-12-31-transport-readiness/native/shots/rail-refresh-cancel.png) |
+| Embedded MIME import | ![MIME import](../evidence/2026-12-31-transport-readiness/native/shots/mime-import-embedded-success.png) |
+| Unified account/folders | ![Unified account](../evidence/2026-12-31-transport-readiness/native/shots/account-unified.png) |
+| Composer/draft/send flow | ![Composer](../evidence/2026-12-31-transport-readiness/native/shots/composer-attachment.png) |
+| Narrow single-pane | ![Narrow inbox](../evidence/2026-12-31-transport-readiness/native/shots/narrow-inbox.png) |
+| Settings/light theme | ![Light settings](../evidence/2026-12-31-transport-readiness/native/shots/settings-theme-light.png) |
+
+
 ## Scope and limitations
 
 

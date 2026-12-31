@@ -1,0 +1,53 @@
+profile bloodmail.profile_search_main  cpu=intel-f6m94-kvm  mode=hybrid  def=aaf69797  std=default (ok)
+profiler_unavailable: perf record exited with status 255: Access to performance monitoring and observability operations is limited. (kernel.perf_event_paranoid=4); tried --all-user --user-callchains and cpu-clock:u; run `sudo sysctl kernel.perf_event_paranoid=1` (or `-1` for kernel stacks), install with `apt install linux-tools-common linux-tools-$(uname -r)` (or `dnf install perf`; on WSL 2, use `linux-tools-generic` or build `perf` from the WSL 2 kernel), or build libprof.so (not bundled in releases) from a Blood source checkout with `sh tools/prof/build.sh` (set PROF_DIR=<checkout>/target/prof; searched in PROF_DIR, next to blood, and target/prof/libprof.so) for --sampler=sigprof
+run (med of 6 +1w): wall 195.06ms  instrumentation rss 31.5MiB  text 181.5KiB  stripped 213.7KiB  load 1.61/8
+pmu: insns n/a  cycles n/a  ipc n/a  br-miss n/a  l1d n/a  dtlb n/a  llc n/a
+stalls & mem: fe n/a  be n/a  stlf n/a  allocs 2.8K  buf-copies 41  regime=UNKNOWN
+
+STATIC FUNCTIONS (top 2 of 15, objdump=/usr/bin/llvm-objdump-19)
+  12322B  vec=16B  frame=472B  spills=369  traps=63  ui.engine.grow_w
+  19446B  vec=32B  frame=3864B  spills=684  traps=59 avx2=99  ui.engine.commit
+
+FINDINGS (15 total, 57 objects)
+ 1. LoopTrap ui.engine.grow_w (.blood/pkgs/ui/slab/layout.blood) count=57: __blood_trap_bounds (fn_bir_checked=16)
+    fix: slice src[start..end] once before loop or add requires bound
+ 2. LoopTrap ui.engine.commit (.blood/pkgs/ui/routing/projection.blood) count=54: __blood_trap_bounds (fn_bir_checked=16)
+    fix: slice src[start..end] once before loop or add requires bound
+ 3. LoopTrap ui.engine.fit_w (.blood/pkgs/ui/slab/layout.blood) count=39: __blood_trap_bounds (fn_bir_checked=2)
+    fix: slice src[start..end] once before loop or add requires bound
+ 4. LoopTrap ui.engine.grow_h (.blood/pkgs/ui/slab/layout.blood) count=37: __blood_trap_bounds (fn_bir_checked=6)
+    fix: slice src[start..end] once before loop or add requires bound
+  ... (+11 more; pass --json for full list)
+ALLOC: allocs 2.8K  bytes 391.9MiB (147444.0 B/alloc)  buf-copies 41  runtime-sites=15  static-relocs=15
+RUNTIME ALLOC SITES (15):
+  84.0MiB  317x  elem=16B  bloodmail:bloodmail.append_flattened_group (ui_shell.blood:481)  <- bloodmail_bloodmail.append_flattened_group
+  46.0MiB  16x  elem=184B  bloodmail:bloodmail.scaled_threads (mock_provider.blood:274)  <- bloodmail_bloodmail.scaled_threads
+  44.0MiB  373x  elem=8B  bloodmail:bloodmail.visible_thread_indices (ui_shell.blood:471)  <- bloodmail_bloodmail.visible_thread_indices
+  42.0MiB  359x  elem=8B  ui:ui.VList.from (.blood/pkgs/c7e70351867764d9d21ab7f9c2ee862b37b07a4b2e67b36cfb448fc55125acd1/slab/fenwick.blood:232)  <- ui_ui.VList.from
+  42.0MiB  337x  elem=8B  bloodmail:bloodmail.flatten_thread_entries (ui_shell.blood:494)  <- bloodmail_bloodmail.flatten_thread_entries
+  42.0MiB  317x  elem=8B  bloodmail:bloodmail.build_thread_vlist (ui_shell.blood:512)  <- bloodmail_bloodmail.build_thread_vlist
+  29.2MiB  86x  elem=8B  ui:ui.engine.Fenwick.from (.blood/pkgs/c7e70351867764d9d21ab7f9c2ee862b37b07a4b2e67b36cfb448fc55125acd1/slab/fenwick.blood:51)  <- ui_ui.engine.Fenwick.from
+  29.2MiB  86x  elem=8B  ui:ui.engine.Fenwick.from (.blood/pkgs/c7e70351867764d9d21ab7f9c2ee862b37b07a4b2e67b36cfb448fc55125acd1/slab/fenwick.blood:49)  <- ui_ui.engine.Fenwick.from
+  27.7MiB  41x  elem=16B  clone<Buf_RegrowMode> (/home/ubuntu/repos/Mail/ui_shell.blood:543)  <- bloodmail_bloodmail.rebuild_thread_vlist_with_visible
+  5.3MiB  315x  elem=1B  bloodmail:bloodmail.build_thread_vlist (ui_shell.blood:514)  <- bloodmail_bloodmail.build_thread_vlist
+  338.6KiB  210x  elem=8B  bloodmail:bloodmail.flatten_thread_entries (ui_shell.blood:496)  <- bloodmail_bloodmail.flatten_thread_entries
+  86.3KiB  43x  elem=8B  bloodmail:bloodmail.ascii_ci_search_new (model.blood:231)  <- bloodmail_bloodmail.ascii_ci_search_new
+  42.9KiB  127x  elem=8B  bloodmail:bloodmail.flatten_thread_entries (ui_shell.blood:495)  <- bloodmail_bloodmail.flatten_thread_entries
+  8.0KiB  2x  elem=256B  bloodmail:bloodmail.mock_messages (mock_provider.blood:56)  <- bloodmail_bloodmail.mock_messages
+  3.0KiB  42x  elem=16B  bloodmail:bloodmail.append_flattened_group (ui_shell.blood:479)  <- bloodmail_bloodmail.append_flattened_group
+STATIC ALLOC RELOCS (15):
+  ui.engine.Routing.prepare_at (alloc=20 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  ui.engine.refresh_field_chrome_with (alloc=14 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  ui.engine.commit (alloc=13 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  ui.engine.ghost (alloc=13 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  ui.engine.build (alloc=12 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  ui.live_relayout_apply (alloc=11 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  ui.engine.FrameBuffers.ensure_for (alloc=10 copy=0, blood$std.rt.buf_regrow_u8_val$4ef43770e626996a578fa49f8855c20c)
+  ui.engine.encode_gpu_traced (alloc=8 copy=0, blood$std.rt.buf_grow_val_aligned$a17b9a2661b35ba2a7512bb800ae6f5b)
+  ui.engine.init_axes (alloc=8 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  ui.engine.emit_surface (alloc=7 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  std.rt.buf_grow_val_aligned (alloc=6 copy=0, blood$std.rt.buf_grow_val_slow$086fd21d49d68fe07a3439b208ed18df)
+  ui.flush_with_flags (alloc=5 copy=0, blood$std.rt.buf_grow_val_aligned$a17b9a2661b35ba2a7512bb800ae6f5b)
+  ui.engine.diff (alloc=4 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  ui.engine.emit_icon (alloc=4 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  ui.engine.layer (alloc=4 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)

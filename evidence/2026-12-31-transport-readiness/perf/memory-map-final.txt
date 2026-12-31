@@ -1,0 +1,17 @@
+binary=/tmp/bloodmail
+sha256=3d5efed7173d44ad6c86e219e807f034de409aedcd617061f9b186d4464f2c15
+fixture=50000 pid=389359 total_rss_kb=180592
+  anonymous/special: 69608
+  llvm-file-backed: 56672
+  other-file-backed: 39360
+  vulkan-file-backed: 13060
+  bloodmail-binary: 1736
+  stacks: 156
+fixture=100000 pid=389360 total_rss_kb=192048
+  anonymous/special: 81036
+  llvm-file-backed: 56672
+  other-file-backed: 39444
+  vulkan-file-backed: 12976
+  bloodmail-binary: 1764
+  stacks: 156
+note: llvm/vulkan/file-backed mappings are renderer/platform-library floor in this Linux VNC software-rendering host; anonymous/special include heap, thread/runtime state, and the resident synthetic thread corpus. Public Blood 0.0.26 diagnostics do not provide exact application-versus-renderer ownership counters.

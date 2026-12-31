@@ -1,0 +1,5 @@
+Linux perf CPU-sampling blocker, 2026-12-31
+
+`perf record`/`perf stat` could not sample this process in the session VM because the kernel is configured with `kernel.perf_event_paranoid=4` and the container does not have CAP_PERFMON. No sudo or host security setting was changed.
+
+The used alternative evidence is Blood's own allocation/static profile (`profile-search-alloc-*.txt`) plus wall-clock benchmarks, process RSS/PSS/thread counts, and CPU ticks from `/proc`. These measurements do not claim GPU frame-present attribution.

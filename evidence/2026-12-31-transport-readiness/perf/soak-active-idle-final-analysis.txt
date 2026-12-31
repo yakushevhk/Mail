@@ -1,0 +1,15 @@
+file: /tmp/bloodmail-active-soak-dec31-final.csv
+scale 50000:
+  samples=61 duration_seconds=1800
+  rss_first_warm_kb=180592 rss_last_kb=181104 rss_min_kb=180592 rss_max_kb=181104 rss_span_kb=512
+  threads_first=36 threads_last=36 threads_min=36 threads_max=36
+  active_post60s_cpu_percent mean=11.806 median=11.617 min=10.367 max=14.900 samples=28
+  idle_post60s_cpu_percent mean=0.451 median=0.000 min=0.000 max=12.333 samples=31
+  warm_rss_slope_kb_per_minute=18.062
+scale 100000:
+  samples=61 duration_seconds=1800
+  rss_first_warm_kb=192048 rss_last_kb=192724 rss_min_kb=192048 rss_max_kb=192724 rss_span_kb=676
+  threads_first=36 threads_last=36 threads_min=36 threads_max=36
+  active_post60s_cpu_percent mean=11.760 median=11.567 min=10.333 max=14.400 samples=28
+  idle_post60s_cpu_percent mean=0.540 median=0.000 min=0.000 max=13.167 samples=31
+  warm_rss_slope_kb_per_minute=30.098
