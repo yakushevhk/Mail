@@ -1926,6 +1926,7 @@ priv fn stamp_thread_snippet_identity(h: u64, thread: ThreadSummary, fixture_sca
 
 priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s: AppState, text_width: f32, p: Palette) -> u64 {
     let h = 1469598103934665603u64
+    h = stamp_text(h, thread.id)
     h = stamp_text(h, thread.participants)
     h = stamp_thread_subject_identity(h, thread, s.fixture_scale)
     h = stamp_thread_snippet_identity(h, thread, s.fixture_scale)
@@ -2069,7 +2070,8 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
                                     let selected = thread.id == s.selected_thread
                                     let checked = thread_checked(s, thread.id)
                                     let stamp = thread_row_stamp(thread, selected, checked, s, text_width, p)
-                                    if v.begin_memo("memo-vthread-${thread.id}", stamp) is .Some(memo) {
+                                    let memo_slot = row_ix % 128u64
+                                    if v.begin_memo("memo-vthread-${memo_slot}", stamp) is .Some(memo) {
                                         draw_thread_row(row_ix, thread, selected, checked, s, text_width, p, mut v)
                                         v.end_memo(move memo)
                                     }
