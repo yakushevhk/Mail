@@ -1,0 +1,8 @@
+sample,keydown_index,rss_kb,cpu_ticks
+0,0,VmRSS:,179224
+1,5,VmRSS:,179612
+2,10,VmRSS:,179612
+3,15,VmRSS:,179612
+4,20,VmRSS:,179612
+5,25,VmRSS:,179612
+final,30,VmRSS:,179612

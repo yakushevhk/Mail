@@ -1,0 +1,10 @@
+dark width-request=1280 0x03800000  0 307574 100  161  1280 800  devin-box BloodMail
+light width-request=1280 0x03600000  0 307575 100  161  1280 800  devin-box BloodMail
+dark width-request=320 0x03800000  0 307574 100  161  320  800  devin-box BloodMail
+light width-request=320 0x03600000  0 307575 100  161  320  800  devin-box BloodMail
+dark width-request=390 0x03800000  0 307574 100  161  390  800  devin-box BloodMail
+light width-request=390 0x03600000  0 307575 100  161  390  800  devin-box BloodMail
+dark width-request=768 0x03800000  0 307574 100  161  768  800  devin-box BloodMail
+light width-request=768 0x03600000  0 307575 100  161  768  800  devin-box BloodMail
+dark width-request=1440 0x03800000  0 307574 100  161  1440 800  devin-box BloodMail
+light width-request=1440 0x03600000  0 307575 100  161  1440 800  devin-box BloodMail

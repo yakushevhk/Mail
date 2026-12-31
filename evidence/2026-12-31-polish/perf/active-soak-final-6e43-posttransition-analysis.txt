@@ -1,0 +1,11 @@
+scale 50000:
+  boundary-inclusive idle: mean=0.469% median=0.200% min=0.167% max=8.367% samples=30
+  post-transition idle: mean=0.197% median=0.200% min=0.167% max=0.233% samples=29
+  rss_transition=180880KiB at 60s -> 180904KiB at 1770s; span=24KiB
+  exact_flat_suffix_samples=30 duration_seconds=870 final_rss=180904KiB threads=36
+scale 100000:
+  boundary-inclusive idle: mean=0.476% median=0.200% min=0.167% max=8.533% samples=30
+  post-transition idle: mean=0.198% median=0.200% min=0.167% max=0.267% samples=29
+  rss_transition=192732KiB at 60s -> 192748KiB at 1770s; span=16KiB
+  exact_flat_suffix_samples=30 duration_seconds=870 final_rss=192748KiB threads=36
+interpretation: the 900s idle-boundary interval includes final active-input rendering work and is reported separately; post-transition idle medians are the honest steady idle CPU signal. RSS has one small warm-up/boundary page-residency step and then an exactly flat suffix, not a sustained positive growth trend.

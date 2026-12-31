@@ -1,0 +1,7 @@
+001-narrow-conversation-card.png
+002-compact-toolbar.png
+003-forward-composer-open.png
+004-after-modal-click-positions.png
+005-composer-closed.png
+006-compact-star-read-smoke.png
+007-default-reply-smoke.png

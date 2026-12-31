@@ -1,0 +1,10 @@
+001-compact-before-modal-click-test.png
+002-forward-composer-open.png
+003-after-prior-modal-click-positions.png
+004-composer-typing-works.png
+005-composer-discard-confirm.png
+006-composer-closed.png
+007-compact-star-read-still-work.png
+008-narrow-sender-ellipsized.png
+009-default-toolbar.png
+010-default-reply-action.png

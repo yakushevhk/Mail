@@ -93,6 +93,20 @@ Corrected exact-final redesign before/after pairs are full native windows at exa
 
 The workflow captures in the last row were physically exercised at earlier redesign SHAs and are labeled in the matrix; the exact-final supplement refreshed the responsive geometry and visual-defect evidence affected by the last commits.
 
+## December 31 polish/performance before/after atlas
+
+Exact-final physical captures use application commit `6e43d0c39f164dc4bf4693e04a9fc9c91278d091` and binary SHA-256 `597b968d848aa89e62f3bfda3a2f62b121e8332c851affd2ee5cbbd5cd203fa3`. Before captures are exact baseline `3aedb9a`; after captures are exact final native windows at physical X11 widths. Raw before/after PNG pairs for every width/theme are in [`../evidence/2026-12-31-polish/native/pairs/`](../evidence/2026-12-31-polish/native/pairs/). These are real captures, not generated mockups.
+
+| Width/theme | Before | After |
+|---|---|---|
+| 320 dark | ![320 dark before](../evidence/2026-12-31-polish/native/pairs/before-320-dark.png) | ![320 dark after](../evidence/2026-12-31-polish/native/pairs/after-320-dark.png) |
+| 390 light | ![390 light before](../evidence/2026-12-31-polish/native/pairs/before-390-light.png) | ![390 light after](../evidence/2026-12-31-polish/native/pairs/after-390-light.png) |
+| 768 dark | ![768 dark before](../evidence/2026-12-31-polish/native/pairs/before-768-dark.png) | ![768 dark after](../evidence/2026-12-31-polish/native/pairs/after-768-dark.png) |
+| 1280 light | ![1280 light before](../evidence/2026-12-31-polish/native/pairs/before-1280-light.png) | ![1280 light after](../evidence/2026-12-31-polish/native/pairs/after-1280-light.png) |
+| 1440 dark | ![1440 dark before](../evidence/2026-12-31-polish/native/pairs/before-1440-dark.png) | ![1440 dark after](../evidence/2026-12-31-polish/native/pairs/after-1440-dark.png) |
+
+Comprehensive exact-final workflow evidence — narrow navigation/composer, desktop panes/resizing, search states, sync cancellation, settings/accessibility, offline/error states, attachments/import/export, virtual labels, undo, keyboard paging, and memo identity — is in [`../evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/`](../evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/) with row-level status in [`../evidence/2026-12-31-polish/native/physical/comprehensive-6e43/matrix.md`](../evidence/2026-12-31-polish/native/physical/comprehensive-6e43/matrix.md). Additional focused exact-final regression captures are in [`../evidence/2026-12-31-polish/native/physical/exact-final/shots/`](../evidence/2026-12-31-polish/native/physical/exact-final/shots/).
+
 ## Scope and limitations
 
 

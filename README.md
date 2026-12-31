@@ -6,7 +6,7 @@ BloodMail is being built as a cross-platform mail client targeting Linux, macOS,
 
 > **Pre-alpha safety notice:** Blood's upstream cryptography and TLS are explicitly unaudited. Real Gmail/IMAP access, OAuth, tokens, and live sending are therefore disabled. This build uses deterministic synthetic mail only and must not be connected to a personal mailbox.
 
-![BloodMail dark unified inbox on Linux](evidence/2026-12-30-milestone1940/native/shots/001-dark-inbox.png)
+![BloodMail dark unified inbox on Linux](evidence/2026-12-31-polish/native/pairs/after-1280-dark.png)
 
 ## Why BloodMail
 
@@ -45,45 +45,29 @@ The native shell already includes:
 
 ## Screenshots
 
-All images are real native Linux window captures using synthetic fixtures; they are not mockups. Most committed atlas captures are cropped only to remove the external desktop panel; the intentionally small-window capture is additionally tightly cropped to the application bounds to remove unrelated background browser chrome. Application pixels are not edited and files are losslessly recompressed. The current product evidence matrices are in [`evidence/2026-12-30-product/native/`](evidence/2026-12-30-product/native/).
+All images are real native Linux window captures using synthetic fixtures; they are not mockups. The current exact-final evidence matrices are in [`evidence/2026-12-31-polish/native/physical/comprehensive-6e43/`](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/) and the width/theme atlas is in [`docs/screenshot-atlas.md`](docs/screenshot-atlas.md).
 
-| Dense true-black inbox | Dense light inbox |
+| True-black desktop | Light desktop |
 |---|---|
-| ![Dense true-black inbox](evidence/2026-12-30-product/native/final-20d4ee8-shots/001-dense-dark.png) | ![Dense light inbox](evidence/2026-12-30-product/native/final-20d4ee8-shots/002-dense-light.png) |
+| ![True-black desktop inbox](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/static-dark-1280.png) | ![Light desktop inbox](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/static-light-1280.png) |
 
-| Narrow flattened Sent preview | Unified account scope |
-|---|---|
-| ![Narrow flattened Sent preview](evidence/2026-12-30-product/native/final-20d4ee8-shots/005-sent-320-flattened-zoom.png) | ![Unified account scope](evidence/2026-12-30-product/native/final-20d4ee8-shots/007-unified-card-zoom.png) |
-
-| Visible undo | Search results | No-results state |
+| Narrow inbox | Narrow composer | Search results |
 |---|---|---|
-| ![Undo restored star](evidence/2026-12-30-polish/native/shots/006_undo_restored_star.png) | ![Search results](evidence/2026-12-30-polish/native/shots/014_search_results.png) | ![No search results](evidence/2026-12-30-polish/native/shots/015_search_no_results.png) |
+| ![Narrow inbox](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-narrow-inbox.png) | ![Narrow composer](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/retest-narrow-cc-bcc-window-relative.png) | ![Exact search results](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-search-exact.png) |
 
-| Bulk selection | Explicit clear | MIME import |
+| Reply all | Attachment export | Settings |
 |---|---|---|
-| ![Bulk selection](evidence/2026-12-30-polish/native/shots/017_bulk_two_selected.png) | ![Clear selection](evidence/2026-12-30-polish/native/shots/018_clear_selection.png) | ![Boundary-safe MIME import](evidence/2026-12-30-polish/native/shots/019_mime_import_boundary.png) |
+| ![Reply-all composer](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-replyall-composer.png) | ![Attachment export confirmation](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-attachment-export-armed.png) | ![Settings](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-settings-open.png) |
 
-| Attachment preview | Explicit export | Composer |
+| Multi-select | Undo | Offline state |
 |---|---|---|
-| ![Attachment preview](evidence/2026-12-30-polish/native/shots/020_attachment_preview.png) | ![Explicit local export](evidence/2026-12-30-polish/native/shots/022_export_confirm_armed.png) | ![New composer](evidence/2026-12-30-polish/native/shots/023_compose_new.png) |
-
-| Reply all | Draft recovery | Offline retry |
-|---|---|---|
-| ![Reply-all composer](evidence/2026-12-30-polish/native/shots/033_reply_all_composer.png) | ![Recovered draft](evidence/2026-12-30-polish/native/shots/029_recovered_draft_body.png) | ![Offline retry without fake completion](evidence/2026-12-30-polish/native/shots/036_offline_retry_no_fake_complete.png) |
-
-| Accounts/settings | Light high contrast | Dark high contrast |
-|---|---|---|
-| ![Accounts and settings](evidence/2026-12-30-polish/native/shots/039_settings_accounts_rows.png) | ![Light high-contrast zoom compact](evidence/2026-12-30-polish/native/shots/041_light_highcontrast_zoom130_compact.png) | ![Dark high-contrast zoom compact](evidence/2026-12-30-polish/native/shots/042_dark_highcontrast_zoom130_compact.png) |
-
-| Small-window layout | 50k continuous scroll | 100k continuous scroll |
-|---|---|---|
-| ![Small-window compact layout](evidence/2026-12-30-polish/native/shots/044_small_window_compact_layout.png) | ![50k continuous scrolling](evidence/2026-12-30-polish/native/shots/049_fixture_50k_wheel_continuous.png) | ![100k continuous scrolling](evidence/2026-12-30-polish/native/shots/052_fixture_100k_wheel_continuous.png) |
+| ![Multi-select](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-multi-select.png) | ![Archive undo](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-archive-undo.png) | ![Offline banner](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-offline-banner.png) |
 
 ## Redesign evidence
 
 | Before (`d4ad08d`) | After |
 |---|---|
-| ![Before: raw three-pane skeleton](assets/before-linux-inbox.png) | ![After: offline-polished dark inbox](evidence/2026-12-30-polish/native/shots/001_unified_inbox_threaded_reader.png) |
+| ![Before: raw three-pane skeleton](assets/before-linux-inbox.png) | ![After: polished dark inbox](evidence/2026-12-31-polish/native/pairs/after-1280-dark.png) |
 
 ## Platform status
 
@@ -130,6 +114,8 @@ Detailed documentation lives in [`docs/`](docs/):
 - [December 30 responsive/offline validation](docs/validation-responsive-linux.md)
 - [December 30 product-polish validation](docs/validation-product-linux.md)
 - [December 30 product/security validation](docs/validation-milestone1940-linux.md)
+- [December 30 Outlook-inspired redesign validation](docs/validation-redesign-linux.md)
+- [December 31 polish/performance validation](docs/validation-polish-dec31-linux.md)
 - [Development guide](docs/development.md)
 - [Roadmap](docs/roadmap.md)
 
@@ -151,7 +137,7 @@ BLOOD_CC=/usr/bin/clang-19 blood build -o bloodmail
 ./bloodmail
 ```
 
-The current validation snapshot is `155/155` automated tests, zero lint findings, sixteen passing benchmark entry points, exact free Linux regression CI, paired baseline/current native-process runs, concurrent 30-minute 50k/100k passive soaks, a broad 43-row physical interaction matrix, and exact final-binary focused retests. See [`docs/validation-milestone1940-linux.md`](docs/validation-milestone1940-linux.md) and [`docs/performance.md`](docs/performance.md) for exact measurements, raw evidence paths, and limitations.
+The current validation snapshot is `168/168` automated tests, zero lint findings, seventeen passing benchmark entry points, exact free Linux regression CI, paired baseline/current native-process runs, active+idle concurrent 50k/100k soak evidence, a 103-row exact-final comprehensive physical interaction matrix, and exact final-binary regression retests. See [`docs/validation-polish-dec31-linux.md`](docs/validation-polish-dec31-linux.md) and [`docs/performance.md`](docs/performance.md) for exact measurements, raw evidence paths, and limitations.
 
 ## Security boundary
 

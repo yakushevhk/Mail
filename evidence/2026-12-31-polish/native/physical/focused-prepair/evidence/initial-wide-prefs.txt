@@ -1,0 +1,6 @@
+version=3
+theme=dark
+density=comfortable
+list_width=500
+high_contrast=0
+zoom=100

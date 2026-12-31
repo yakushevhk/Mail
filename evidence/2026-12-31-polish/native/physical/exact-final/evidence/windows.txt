@@ -1,0 +1,3 @@
+0x03800000  0 devin-box BloodMail
+0x03a00000  0 devin-box BloodMail
+0x03c00000  0 devin-box BloodMail

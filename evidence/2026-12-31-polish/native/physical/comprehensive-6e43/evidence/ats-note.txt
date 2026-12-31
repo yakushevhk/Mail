@@ -1,0 +1,1 @@
+External AT-SPI/accessibility-tree inspection was unavailable in the X11/VNC harness. Visible labels and keyboard behavior were physically inspected instead.

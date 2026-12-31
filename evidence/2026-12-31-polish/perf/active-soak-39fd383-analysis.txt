@@ -1,0 +1,15 @@
+file: evidence/2026-12-31-polish/perf/active-soak-39fd383.csv
+scale 50000:
+  samples=60 duration_seconds=1770
+  rss_first_warm_kb=183280 rss_last_kb=183308 rss_min_kb=183280 rss_max_kb=183308 rss_span_kb=28
+  threads_first=36 threads_last=36 threads_min=36 threads_max=36
+  active_post60s_cpu_percent mean=8.150 median=7.933 min=7.267 max=9.333 samples=28
+  idle_post60s_cpu_percent mean=0.711 median=0.233 min=0.167 max=8.833 samples=30
+  warm_rss_slope_kb_per_minute=1.446
+scale 100000:
+  samples=60 duration_seconds=1770
+  rss_first_warm_kb=196648 rss_last_kb=196660 rss_min_kb=196648 rss_max_kb=196660 rss_span_kb=12
+  threads_first=36 threads_last=36 threads_min=36 threads_max=36
+  active_post60s_cpu_percent mean=8.269 median=7.917 min=7.467 max=9.533 samples=28
+  idle_post60s_cpu_percent mean=0.850 median=0.233 min=0.167 max=9.067 samples=30
+  warm_rss_slope_kb_per_minute=0.620

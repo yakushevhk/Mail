@@ -1,0 +1,4 @@
+ok listed=0 picked=166 executed=166 passed=166 failed=0 skipped=0 refused=0
+[36;1msha256sum bloodmail-ci | tee bloodmail-ci.sha256[0m
++ sha256sum bloodmail-ci
+f5cc9b0b22a790c5727721fc903e960eec8fc0cbb864856274e308c4a1766dd5  bloodmail-ci

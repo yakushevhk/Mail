@@ -1,0 +1,12 @@
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2026-12-31T01:47:29.5161927Z ok listed=0 picked=168 executed=168 passed=168 failed=0 skipped=0 refused=0
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-31T01:47:35.8363887Z bloodmail.bench_typed_search_prefix_update_100000         4955710      5033770  32.4 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-31T01:47:35.8364507Z bloodmail.bench_typed_search_update_100000                2921056      2948891  26.6 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-31T01:47:35.8365119Z bloodmail.bench_typed_search_update_50000                 1406015      1415634  14.3 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2026-12-31T01:47:35.8367033Z bloodmail.bench_virtual_search_100000                     2901127      2911490  26.5 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-31T01:47:35.8524262Z sha256sum bloodmail-ci | tee bloodmail-ci.sha256
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-31T01:47:35.8601738Z + /home/runner/work/_temp/blood-toolchain/blood build --frozen --release --opt 3 --lto thin -o bloodmail-ci
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-31T01:47:47.4414794Z ok: built bloodmail.main -> bloodmail-ci
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-31T01:47:47.4486392Z + sha256sum bloodmail-ci
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-31T01:47:47.4510481Z 03dbb0e0db1fcb90492c13d7afd81575bc6a5d2b7930447ca164570e71f45ef6  bloodmail-ci
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-31T01:47:47.4511163Z + ls -l bloodmail-ci
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2026-12-31T01:47:47.4521326Z -rwxr-xr-x 1 runner runner 2062096 Dec 31 01:47 bloodmail-ci

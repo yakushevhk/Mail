@@ -1,0 +1,13 @@
+Independent coordinate retest after the broad-matrix run
+=========================================================
+
+Application commit: 6e43d0c39f164dc4bf4693e04a9fc9c91278d091
+Binary: /tmp/bloodmail
+Binary SHA256: 597b968d848aa89e62f3bfda3a2f62b121e8332c851affd2ee5cbbd5cd203fa3
+
+The broad-matrix automation used screenshot-derived coordinates for two small composer controls and reported rows 18 and 69 as failures. Independent manual reproduction used real X11 window-relative pointer events (`xdotool mousemove --window ... click 1`) on the same exact binary. Both controls responded:
+
+- 320x800 dark/comfortable/100%: clicking the visible Cc/Bcc pill expanded Cc and Bcc. Capture: shots/retest-narrow-cc-bcc-window-relative.png, SHA256 49a8ad2dd193f0a516a82727b7d801f0d90fb5270f16c949faf0d53961af8e20.
+- 1280x800 light/compact/high-contrast/115% zoom: clicking the visible + Synthetic attachment button added demo-attachment-1.txt. Capture: shots/retest-attachment-combined-window-relative.png, SHA256 d0ae884b6d5bcff6847bc2c59e56513e9f5e54506652147d643736edafddc820.
+
+The earlier miss screenshots remain in shots/ as evidence of the harness false negative. These captures are real native X11 windows; no pixels were edited or synthesized.

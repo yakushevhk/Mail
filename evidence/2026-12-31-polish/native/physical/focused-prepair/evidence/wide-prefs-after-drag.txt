@@ -1,0 +1,6 @@
+version=3
+theme=system
+density=compact
+list_width=416
+high_contrast=0
+zoom=100

@@ -1,0 +1,14 @@
+file: /tmp/bloodmail-perf-final-6e43.csv
+baseline
+  first_window_ms: median=27.000 mean=27.867 min=25.000 max=33.000
+  rss_kb: median=164668.000 mean=164712.000 min=164292.000 max=165016.000
+  pss_kb: median=106446.000 mean=106425.533 min=106097.000 max=106686.000
+  threads: median=36.000 mean=36.000 min=36.000 max=36.000
+  idle_cpu_percent: median=0.000 mean=0.155 min=0.000 max=0.667
+current
+  first_window_ms: median=27.000 mean=27.667 min=26.000 max=32.000
+  rss_kb: median=165676.000 mean=165670.667 min=165336.000 max=165980.000
+  pss_kb: median=106797.000 mean=106813.867 min=106643.000 max=107033.000
+  threads: median=36.000 mean=36.000 min=36.000 max=36.000
+  idle_cpu_percent: median=0.333 mean=0.244 min=0.000 max=0.667
+paired_first_window_delta_ms: median=1.000 mean=-0.200 min=-7.000 max=2.000 positive=8 negative=5

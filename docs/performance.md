@@ -16,9 +16,9 @@ This page records measured evidence for the deterministic native demo. It separa
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
 | Redesign paired baseline commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
 | Redesign paired baseline SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
-| Current application-code commit | `2e6aa3506085266aeeb42917cdec2bba08a31efb` |
-| Current release SHA256 | `7c4b5455e45c18f4d9b9048412f33e0a425754c9920096ea492adb8c05cfc590` |
-| Interactive validation binary SHA256 | `7c4b5455e45c18f4d9b9048412f33e0a425754c9920096ea492adb8c05cfc590` |
+| Current application-code commit | `6e43d0c39f164dc4bf4693e04a9fc9c91278d091` |
+| Current CI release SHA256 | `03dbb0e0db1fcb90492c13d7afd81575bc6a5d2b7930447ca164570e71f45ef6` |
+| Interactive validation binary SHA256 | `597b968d848aa89e62f3bfda3a2f62b121e8332c851affd2ee5cbbd5cd203fa3` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -29,12 +29,50 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 164/164 pass
-blood bench  — 16 benchmark entry points pass
+blood test   — 168/168 pass
+blood bench  — 17 benchmark entry points pass
 blood build  — pass
 ```
 
 Hosted Linux regression CI is executable on the free GitHub-hosted `ubuntu-24.04` runner and has repeatedly run `check`, `test`, benchmarks, and release build on same-branch commits. Exact final-run links are recorded in the pull request and responsive validation report; no paid runner is used.
+
+## December 31 polish/performance round
+
+Exact application commit `6e43d0c39f164dc4bf4693e04a9fc9c91278d091`; exact local interactive/performance binary SHA-256 `597b968d848aa89e62f3bfda3a2f62b121e8332c851affd2ee5cbbd5cd203fa3` (default `blood build`, matching the baseline harness); exact hosted CI [run 52881134011](https://github.com/yakushevhk/Mail/actions/runs/52881134011) passed. Full validation report: [`validation-polish-dec31-linux.md`](validation-polish-dec31-linux.md). The exact-final comprehensive physical control/state matrix is 101 PASS / 0 FAIL / 2 BLOCKED across 103 rows; the two BLOCKED rows are OS-theme/API harness limits rather than app failures.
+
+### Kept optimizations
+
+- redraw/list selection avoids a second full `visible_thread_indices` filter/search scan for heading counts;
+- visible rows and sidebar account rows are read-borrowed instead of cloned;
+- memo stamps encode deterministic subject/snippet identity without allocating generated text;
+- query-invariant fixed-text possibility checks run once per search rather than once per row;
+- deterministic scaled subjects/snippets are lazy while search uses virtual non-allocating matchers;
+- virtual row memo keys are bounded to 32 slots while stamps include thread identity and action-relevant inputs;
+- scaled custom-label membership is virtual until a row is locally edited, preserving removal/reapply/undo semantics without resident label vectors for unmodified rows.
+
+### Search results
+
+| Workload | Baseline local median/p95 | Final local median/p95 | Final exact CI median/p95 |
+|---|---:|---:|---:|
+| 100k exact typed search update | 18.161 / 18.834 ms | 3.135 / 3.169 ms | 2.921 / 2.949 ms |
+| 100k direct virtual search | 18.453 / 19.717 ms | 3.074 / 3.094 ms | 2.901 / 2.911 ms |
+| 100k broad prefix typed search | 3.732 / 13.808 ms | 4.579 / 4.747 ms | 4.956 / 5.034 ms |
+| 50k exact typed search update | not present in baseline benchmark | 1.515 / 1.531 ms | 1.406 / 1.416 ms |
+
+The exact CI p95 target `<=25 ms` is met. The local exact-search improvement is roughly 83% median/p95; against the exact redesign hosted baseline it is roughly 88%. Exact-search benchmark peak RSS falls from 36.6 MiB baseline to 26.5 MiB final. The broad-prefix local median is not claimed as an improvement and is reported in the validation report.
+
+### Paired n=15 process comparison
+
+| Build | Window-visible median | Window-visible mean | RSS median | PSS median | Threads | Idle CPU median |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline `3aedb9a` | 27 ms | 27.867 ms | 164668 KiB | 106446 KiB | 36 | 0.000% |
+| Final `6e43d0c` | 27 ms | 27.667 ms | 165676 KiB | 106797 KiB | 36 | 0.333% |
+
+The startup target `<=29 ms` median is met. Paired deltas have median `+1.0 ms` but mean `−0.200 ms` within the polling quantum, so no startup regression is claimed. True cold-cache visibility medians are baseline `46.589 ms` and final `45.520 ms` after successful cache drops. The 1k RSS cost is `+1008 KiB`, reported as a miss rather than hidden. Controlled large-fixture probes after 220 keydowns measure final RSS `180680 KiB` at 50k and `192380 KiB` at 100k. In the authoritative concurrent active+idle 30-minute soak, final RSS is `180904 KiB` at 50k and `192748 KiB` at 100k, both below the required `181128/198060 KiB` ceilings. Threads remain exactly 36, post-transition idle CPU mean/median is 0.197/0.200% at 50k and 0.198/0.200% at 100k, and both RSS series are exactly flat for the final 870 sampled seconds after one small boundary page-residency step.
+
+### Input proxy caveat
+
+Input-to-ImageMagick-capture combined medians are baseline `125.868 ms` (n=15) and final `127.852 ms` (n=30). This proxy includes capture/encode time and is not frame-present latency; it is not interpreted as exact user-visible latency. One final run had a 190.884 ms capture outlier and is retained in the raw evidence. True input-to-present remains blocked without correlated frame timestamps.
 
 ## December 30 Outlook-inspired redesign performance
 

@@ -1,0 +1,20 @@
+Large-fixture native-process keydown probes (context evidence, not the authoritative soak)
+
+Method: launch one process with isolated config/state and BLOODMAIL_FIXTURE, position a 1000x900 X11 window, wait three seconds, send 220 real X11 Down key events with xdotool, wait two seconds, then compare /proc VmRSS. These runs were sequential on the same host/display.
+
+50k exact final 6e43d0c / binary 597b968d848aa89e62f3bfda3a2f62b121e8332c851affd2ee5cbbd5cd203fa3:
+  initial_rss_kb=180204 final_rss_kb=180680 delta_kb=476
+
+100k exact final 6e43d0c / binary 597b968d848aa89e62f3bfda3a2f62b121e8332c851affd2ee5cbbd5cd203fa3:
+  initial_rss_kb=191644 final_rss_kb=192380 delta_kb=736
+
+Optimization comparison at 50k before virtual labels / with 32 memo slots:
+  pre-label binary 2cbea1d8d879ac18ddbd24c8c9087e2e417c4df21f8f09f6274d58e7c95dae23: initial_rss_kb=182664 final_rss_kb=183184 delta_kb=520
+
+Optimization comparison at 50k before virtual labels / with 128 memo slots:
+  pre-label binary 4deea5ed6369f9d78edc3284d35aedb8daeb4623de4894484a999454cb3a4218: initial_rss_kb=183016 final_rss_kb=183536 delta_kb=520
+
+Exact December 30 redesign baseline binary f1757315a6568cb64a7d534c6bc4afc468fd1f5dded02c9b8467c66df82be191:
+  initial_rss_kb=184160 final_rss_kb=184728 delta_kb=568
+
+Interpretation: the probes demonstrate direction and bounded growth under a rapid keydown workload. They are not paired n>=15 measurements and are not used to hide the small 1k RSS cost or the input-capture variance. The concurrent active+idle 50k/100k soak is the authoritative ceiling/flatness evidence.

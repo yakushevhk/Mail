@@ -1,0 +1,7 @@
+final binary network syscall audit (8s launch, synthetic local fixture)
+application_commit=6e43d0c39f164dc4bf4693e04a9fc9c91278d091
+binary_sha256=597b968d848aa89e62f3bfda3a2f62b121e8332c851affd2ee5cbbd5cd203fa3
+AF_INET/AF_INET6 connect lines: none
+all connect address families summary:
+  11 AF_UNIX
+note: AF_UNIX entries are local X11/desktop/name-service IPC, not network endpoints; no IPv4/IPv6 endpoint connection attempt was observed

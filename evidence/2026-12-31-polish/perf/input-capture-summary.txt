@@ -1,0 +1,6 @@
+baseline: median=125.868 ms mean=130.515 ms min=113.369 ms max=180.978 ms n=15
+final run A: median=132.603 ms mean=141.084 ms min=111.079 ms max=190.884 ms n=15
+final run B: median=127.530 ms mean=126.228 ms min=116.686 ms max=138.002 ms n=15
+final combined: median=127.852 ms mean=133.656 ms min=111.079 ms max=190.884 ms n=30
+method: input event to ImageMagick window-capture completion; includes capture/encode time and is not frame-present latency
+interpretation: run A had a 190.884 ms capture outlier; run B and the combined distribution are reported rather than hidden

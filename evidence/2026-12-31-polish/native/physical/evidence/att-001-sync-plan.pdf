@@ -1,0 +1,6 @@
+BloodMail synthetic attachment export
+filename=sync-plan.pdf
+mime_type=application/pdf
+declared_size=481234
+
+This deterministic demo attachment has no source bytes. Imported MIME attachments retain and export their exact decoded bytes instead.
