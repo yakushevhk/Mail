@@ -592,6 +592,21 @@ test "mail rows keep the fixed-height compact-list invariant" {
     }
 }
 
+test "fixed-row virtual list keeps leading overscan without a trailing extra row" {
+    let list = ThreadVirtualList.empty()
+    list.count = 100u64
+    list.row_height = ui.engine.units(68.0)
+    list.header_height = ui.engine.units(29.0)
+    let initial = list.shown_with_view(700.0)
+    assert initial.first == 0u64
+    assert initial.end <= 11u64
+    assert list.scroll_to(ui.engine.units(680.0))
+    let scrolled = list.shown_with_view(700.0)
+    assert scrolled.anchor == 10u64
+    assert scrolled.first < scrolled.anchor
+    assert scrolled.end > scrolled.anchor
+}
+
 test "viewport-aware realization grows with taller frames without a worst-case minimum" {
     let s = fixture_state(1000u64)
     let small = s.thread_vlist.shown_with_view(640.0)

@@ -119,6 +119,7 @@ pub struct ThreadVirtualList {
     anchor_within: i64
     view: i64
     over: i64
+    over_after: i64
 }
 
 pub fn ThreadVirtualList.empty() -> ThreadVirtualList {
@@ -133,6 +134,7 @@ pub fn ThreadVirtualList.empty() -> ThreadVirtualList {
         anchor_within: 0,
         view: ui.engine.height_units(2000.0),
         over: ui.engine.height_units(80.0),
+        over_after: ui.engine.height_units(16.0),
     }
 }
 
@@ -207,7 +209,7 @@ pub fn ThreadVirtualList.shown_with_view(l: ThreadVirtualList, view_pt: f32) -> 
     let view = ui.engine.height_units(view_pt)
     let off = l.offset()
     let (first, _) = thread_vlist_seek(l, off.saturating_sub(l.over))
-    let (end_row, _) = thread_vlist_seek(l, off.saturating_add(view).saturating_add(l.over))
+    let (end_row, _) = thread_vlist_seek(l, off.saturating_add(view).saturating_add(l.over_after))
     let end = if end_row + 1u64 > l.count { l.count } else { end_row + 1u64 }
     ui.ListAt {
         first,
@@ -2196,6 +2198,24 @@ priv fn unread_visible_index_count(s: AppState, visible: Vec<u64>) -> u64 {
     count
 }
 
+priv fn thread_list_viewport_estimate(compact: bool, frame_h: f32) -> f32 {
+    // `v.list` must know which rows to declare before layout has assigned the
+    // list's own height. Use a conservative chrome estimate rather than the
+    // whole window: desktop always has the command bar plus list heading and
+    // controls, and narrow single-pane mode additionally has the bottom toolbar.
+    // Overestimating the viewport only realizes extra rows; underestimating it
+    // would risk blank space, so both constants stay below the observed minimum
+    // chrome in their respective layouts. Leading overscan stays close to one
+    // row so upward wheel motion and viewport-anchor search semantics retain a
+    // cushion. Trailing overscan is much smaller because scrolling is
+    // synchronous with drawing in this shell; it preserves a nonzero boundary
+    // cushion without paying for an extra realized row on ordinary desktop
+    // windows.
+    let chrome = if compact { 180.0 } else { 120.0 }
+    let estimate = frame_h - chrome
+    if estimate < 240.0 { 240.0 } else { estimate }
+}
+
 priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
     let panel = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 8.0) })
     let visible_count = 0u64
@@ -2293,12 +2313,12 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
                 }
             }
         } else {
-            // Realize rows for the actual frame viewport rather than a fixed
-            // 2000 pt worst case. The panel height is conservative because it
-            // includes the controls above the list, so resizing taller never
-            // leaves the bottom unrealized, while ordinary 800 px windows do
-            // not pay for more than twice as much row layout and memo capture.
-            let at = s.thread_vlist.shown_with_view(v.vp().h)
+            // Realize rows for a conservative viewport estimate rather than a
+            // fixed 2000 pt worst case. The estimate stays above the actual
+            // list height, so resizing taller never leaves the bottom
+            // unrealized, while ordinary windows do not pay for substantially
+            // more row layout and memo capture than can become visible.
+            let at = s.thread_vlist.shown_with_view(thread_list_viewport_estimate(compact, v.vp().h))
             let head = v.style(ui.Style {
                 color: .Some(p.subtle),
                 font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD),
