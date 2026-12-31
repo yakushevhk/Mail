@@ -56,7 +56,7 @@ The offline `.eml` importer is pure Blood and local-only. It enforces bounded in
 
 HTML is never rendered as HTML in the demo. It is deterministically converted to plain text by removing markup. Scripts, forms, style content, links, remote images, trackers, and event handlers therefore have no execution or network-fetch path. Unsupported attachment preview types are blocked with warnings. Attachment filenames are normalized to remove path traversal, separators, empty/control names, and excessive length. Decoded attachment bytes above the 256 KiB deterministic retention limit are kept as metadata only: no preview payload or export byte buffer is retained. No attachment bytes are exported implicitly; export requires explicit user confirmation and writes only to a deterministic local destination through the same atomic file operation. Export destinations are lexically validated against empty/control/parent-traversal/non-file paths and retained-byte oversize. Blood 0.0.26 exposes no symlink or file-type metadata API, so symlink detection is not claimed; the current defense is controlled naming plus traversal rejection plus atomic verified write, and production export requires a platform file-picker/safe-file-handle API. `BLOODMAIL_EXPORT` selects an exact validation path, `BLOODMAIL_EXPORT_DIR` selects a validation directory, and the default fallback is the per-user `.bloodmail-exports` directory; there is no native file-picker integration claim in Blood 0.0.26. Imported MIME attachment bytes are preserved exactly for that explicit export, while generated demo attachments use a clearly labeled deterministic stand-in.
 
-`fixtures/mime/multipart-safe.eml` and `fixtures/mime/malformed.eml` are synthetic generated fixtures. `BLOODMAIL_MIME_FIXTURE` may point at another local generated fixture for validation; it must not be used for personal mail data in this pre-alpha demo.
+`fixtures/mime/multipart-safe.eml` and `fixtures/mime/malformed.eml` are synthetic generated fixtures. The safe multipart fixture is also embedded in the application binary so offline demo import does not depend on process working directory. `BLOODMAIL_MIME_FIXTURE` may point at another explicit local generated fixture for validation; it must not be used for personal mail data in this pre-alpha demo.
 
 ## Source-level no-network audit
 
@@ -71,7 +71,7 @@ grep -RInE 'std\.net|std\.sys\.Process|Tcp|Udp|Socket' -- *.blood
 At the documented revision this command produces no matches. The audit covers application source, not upstream Blood/wgpu/platform libraries; those native dependencies may use network-capable OS facilities even though BloodMail does not call them for mail access.
 
 
-The detailed read-only API audit is recorded in [TLS and cryptography boundary audit](tls-boundary-audit.md).
+The detailed read-only API audit is recorded in [TLS and cryptography boundary audit](tls-boundary-audit.md); the exact upstream API/test-vector/CI evidence request and OAuth/token-store threat model are in [transport readiness requirements](transport-readiness-dec31.md).
 
 ## Production-enablement checklist for real mail transport
 

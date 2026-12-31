@@ -1,6 +1,6 @@
 # TLS and cryptography boundary audit
 
-**Status:** read-only audit for Blood `0.0.26` and this repository's synthetic transport boundary. Real Gmail, IMAP, SMTP, OAuth, public endpoints, personal credentials, and account data remain disabled.
+**Status:** read-only audit for Blood `0.0.26` (`#9278c48e`, store vintage `#33f2e756`) and this repository's synthetic transport boundary. Real Gmail, IMAP, SMTP, OAuth, public endpoints, personal credentials, and account data remain disabled.
 
 ## Scope reviewed
 
@@ -8,48 +8,49 @@ This audit distinguishes four layers that are often incorrectly collapsed into �
 
 1. cryptographic primitives exposed by the Blood standard library;
 2. operating-system/network primitives exposed by Blood;
-3. the missing protocol layer needed for certificate verification and TLS sessions;
-4. application-level credential, cache, replay, and remote-content boundaries in BloodMail.
+3. first-party TLS/HTTPS packages advertised by the offline Blood package catalog;
+4. application-level credential, cache, replay, malformed-protocol, and remote-content boundaries in BloodMail.
 
-The audit used the public signatures reported by `blood map --sig std` in the installed Blood 0.0.26 toolchain and the application source in this repository. It did not enable network access and did not inspect private implementation internals beyond public API evidence.
+The audit used `blood map --sig std`, `blood pkg search --json`, `blood guide packages`, and the application source in this repository. It did not fetch or install new packages, open network connections, inspect private upstream implementation internals, or enable any real transport.
 
 ## Observed primitive boundary
 
-Blood 0.0.26 exposes a substantial low-level `std.crypto` surface, including:
+Blood 0.0.26 exposes a substantial low-level `std.crypto` surface, including SHA-2/HMAC/HKDF, ChaCha20-Poly1305, AES-GCM, X25519, Ed25519, constant-time helpers, key wiping, randomness-backed key generation, and Argon2. Blood also exposes low-level networking and platform root-certificate services, including socket address types, UDP/socket primitives, Linux io-uring-oriented socket operations, kernel TLS record helpers for already negotiated key material, and `std.sys.TlsRoots` root-source layers.
 
-- SHA-2 and HMAC functions;
-- HKDF over SHA-256/SHA-384/SHA-512;
-- ChaCha20-Poly1305 and AES-GCM authenticated encryption;
-- X25519 key agreement and Ed25519 signatures;
-- constant-time comparison/selection helpers;
-- key wiping traits and randomness-backed key generation;
-- password-hashing primitives such as Argon2.
+These are primitives, not by themselves a complete safe mail transport.
 
-Blood also exposes low-level networking and platform root-certificate services:
+## First-party package catalog finding
 
-- UDP binding/dialing and socket address parsing through `std.sys.Net`/`SocketAddr`;
-- Linux io-uring-oriented socket operations;
-- kernel TLS record helpers (`std.os.ktls_*`) for already negotiated key material;
-- platform TLS root loading through `std.sys.TlsRoots` with `Live`, `Empty`, and deterministic `Test` layers.
+The offline first-party catalog in this toolchain is more specific than an earlier source-only audit suggested. `blood pkg search tls --json` reports:
 
-These are primitives, not a complete safe mail transport.
+| package | catalog summary | capabilities | FFI | catalog maturity field |
+| --- | --- | --- | --- | --- |
+| `tls` | TLS 1.3 and certificate checks; only `tls.io` uses sockets | `Fs` | none | not marked `early` |
+| `tls.io` | TLS 1.3 and certificate checks; only `tls.io` uses sockets | `Fs`, `Net` | none | not marked `early` |
+| `http.tls` | HTTPS for `http` clients | `Clock`, `Fs`, `Net`, `Process`, `Random`, `Scheduler` | none | not marked `early` |
+| `tls.openssl` | Linux OpenSSL 3 `tls.Tls` | `Fs`, `Random` | package-owned FFI | **early** |
+
+`blood pkg search crypto --json` separately reports `crypto` and `crypto.openssl` as **early**. `blood guide packages` retains the upstream warning that Blood cryptography and TLS are early pre-alpha and unaudited. The catalog maturity fields therefore do **not** constitute production assurance.
+
+The exact `tls`/`tls.io` package source, public signatures, certificate-validation semantics, hostname-verification rules, and test corpus are not fully cached in this offline workspace. The milestone constraints prohibited dependency installation or external retrieval, so this audit does not claim either compatibility or incompatibility with those packages.
 
 ## Missing or unproven production layer
 
-No public high-level TLS client/session API, complete TLS handshake implementation, certificate-chain validator, hostname verifier, revocation/OCSP policy API, or HTTP client API was found in the public Blood 0.0.26 signatures reviewed here. In particular, the presence of root certificates and kTLS helpers does **not** prove:
+The presence of documented `tls`, `tls.io`, `http.tls`, root certificates, OpenSSL adapters, or kTLS helpers does **not** prove the production properties BloodMail requires:
 
-- TLS 1.2/1.3 handshake correctness;
-- certificate chain building and validation;
-- hostname verification;
-- certificate expiry, key usage, EKU, SAN, or name-constraint handling;
-- revocation policy;
-- safe renegotiation/close_notify behavior;
-- timing/error oracle resistance in protocol state transitions;
-- correct integration of negotiated keys with kTLS;
+- TLS 1.3 handshake correctness across the intended platforms;
+- certificate chain building and validation against platform roots;
+- exact hostname verification, including SAN, wildcard, expiry, key usage, EKU, and name-constraint behavior;
+- an explicit revocation/OCSP/CRL policy or a documented conscious decision not to enforce one;
+- safe close_notify/truncation behavior;
+- typed, non-oracle-leaking protocol errors;
+- read/write deadlines and cancellation integrated with the UI lifecycle;
+- correct integration of negotiated keys with optional kTLS offload;
+- cross-platform behavior on macOS, Windows, and Linux root stores;
 - OAuth browser/native-app flow safety;
-- secure storage of refresh tokens.
+- secure platform storage of refresh tokens.
 
-Consequently BloodMail must not “compose” production TLS by hand from primitives as an unaudited workaround. Doing so would be exactly the unsafe crypto bypass this project prohibits.
+Consequently BloodMail must not compose production TLS by hand from primitives, disable verification, shell out to another runtime, or treat the unaudited upstream package warning as a mere formality.
 
 ## Application boundary verification
 
@@ -58,16 +59,17 @@ The application currently keeps transport deterministic and local:
 - all fake endpoint hostnames use `.invalid` loopback identifiers;
 - fake IMAP, SMTP, and Gmail-HTTP-shaped behavior is implemented as in-memory state machines;
 - no socket, public endpoint, real certificate, account credential, OAuth token, external HTML asset, or external transfer is used;
-- the synthetic auth model stores only credential references and token-placeholder metadata, never token material;
+- the synthetic credential boundary stores only explicitly fake fixture token material in memory, exposes redacted metadata, and never represents real credentials;
 - uncertain delivery after a timeout following fixture write is distinct from retryable pre-write failure and exactly-once accepted state;
-- durable fixture sync uses checkpoints, UIDVALIDITY/history generation, operation/message-id ledgers, conflict accounting, and deterministic replay/reorder tests;
+- durable fixture sync uses checkpoints, UIDVALIDITY/history generation, operation/message-id ledgers, conflict accounting, cancellation, deadlines, backoff, and deterministic replay/reorder tests;
+- loopback IMAP/SMTP/HTTP-shaped responses pass through deterministic framing parsers that reject malformed or control-character data;
 - HTML is not rendered as HTML and remote content cannot load;
 - attachment export is explicit, bounded, path-validated, and atomically verified within the API available in Blood 0.0.26.
 
 ## Minimum production-enablement conditions
 
-Before any real Gmail/IMAP/SMTP/OAuth path can be enabled, all items in the [security production-enablement checklist](security.md#production-enablement-checklist-for-real-mail-transport) must be satisfied. The most important upstream minimum is a reviewed TLS client boundary that demonstrably handles certificate validation and hostname verification without cleartext fallback or disabled verification. The application also needs a platform credential-store adapter, transactionally consistent durable ledgers, remote-content policy review, and account-isolation proof.
+Before any real Gmail/IMAP/SMTP/OAuth path can be enabled, all items in the [security production-enablement checklist](security.md#production-enablement-checklist-for-real-mail-transport) must be satisfied. The exact upstream evidence request is recorded in [transport readiness requirements](transport-readiness-dec31.md).
 
 ## Current verdict
 
-**Blocked for production transport.** This is not a missing configuration or absent credentials; it is a protocol/API assurance boundary. The correct next upstream step is a minimal, independently reviewable TLS client API with deterministic certificate-validation tests and explicit platform root integration. Until then, the isolated loopback fixtures in this repository are the only permitted transport implementation.
+**Blocked for production transport.** The blocker is no longer correctly described as “no documented TLS package exists”: Blood 0.0.26's offline catalog does document `tls`, `tls.io`, and `http.tls` packages. The precise blocker is insufficient verified assurance: upstream documentation still warns that TLS/cryptography are pre-alpha and unaudited, the relevant package source/signatures/test vectors are not available in the offline workspace, cross-platform certificate/hostname validation semantics are unproven, and the OpenSSL adapter is explicitly early and Linux-specific. Until the exact upstream API/test-vector/CI evidence in the readiness document exists and is reviewed, the isolated loopback fixtures in this repository are the only permitted transport implementation.

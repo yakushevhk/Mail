@@ -42,7 +42,7 @@ The two comprehensive-matrix BLOCKED rows are platform/harness limits, not obser
 - true OS-theme following, because Blood 0.0.26 exposes no OS theme query;
 - external AT-SPI/accessibility-tree inspection, unavailable in this X11/VNC harness; visible labels and keyboard operation were physically inspected instead.
 
-One fixture-packaging caveat is documented honestly: offline MIME import depends on process working directory unless `BLOODMAIL_MIME_FIXTURE` points at the bundled synthetic `.eml`. The app reports the missing path truthfully, and import succeeds when configured. This is fixture/demo import behavior, not a real mail import claim.
+One fixture-packaging caveat was documented honestly in this report: offline MIME import depended on process working directory unless `BLOODMAIL_MIME_FIXTURE` pointed at the bundled synthetic `.eml`. The follow-up transport-readiness commit embeds the deterministic fixture in the binary, so the default import is no longer cwd-dependent; the environment variable remains an explicit local validation override. This remains fixture/demo import behavior, not a real mail import claim.
 
 ## Before/after exact-binary PNG pairs
 
@@ -134,7 +134,7 @@ Final-binary network syscall audit: [`no-network-final.txt`](../evidence/2026-12
 
 ## Network/TLS/API readiness boundary
 
-Real Gmail/IMAP/OAuth/network sending remains disabled. The December 30 TLS boundary audit remains accurate: Blood 0.0.26 does not expose a complete audited high-level TLS client/session boundary with certificate-chain and hostname validation sufficient for production mail transport. The synthetic loopback contracts are useful for state-machine and UI validation only; they are not proof of real service readiness.
+Real Gmail/IMAP/OAuth/network sending remains disabled. The December 31 transport-readiness re-audit corrected the precise blocker: Blood 0.0.26 documents first-party `tls`/`tls.io`/`http.tls` packages, but upstream TLS/cryptography remains pre-alpha/unaudited, the package source/test corpus is not fully cached offline, and cross-platform certificate/hostname validation evidence is absent. The synthetic loopback contracts are useful for state-machine and UI validation only; they are not proof of real service readiness.
 
 Minimum production-enablement conditions remain: audited TLS/crypto implementation and test vectors, certificate-chain/hostname validation, explicit proxy/timeout/cancellation semantics, platform secret-store integration, OAuth threat model, sanitized remote-content policy, authorized test accounts, and real network failure matrix. None of those production paths are enabled here.
 

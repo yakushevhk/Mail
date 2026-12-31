@@ -1,0 +1,180 @@
+  pub const std.hot.TLS_HELD_HOT_LEASE: u64
+  pub const std.hot.TLS_HOT_LEASE_UNWIND_ABI: u64
+std/os/ktls.blood:
+  impl Eq for std.os.KtlsCipher
+  impl Eq for std.os.KtlsDir
+  impl Eq for std.os.KtlsOutcome
+  impl Eq for std.os.KtlsRecv
+  pub const std.os.KTLS_EKEYEXPIRED_LINUX: i32
+  pub const std.os.KTLS_GET_RECORD_TYPE: i32
+  pub const std.os.KTLS_IV_LEN: u64
+  pub const std.os.KTLS_MAX_INFO_BYTES: u64
+  pub const std.os.KTLS_SET_RECORD_TYPE: i32
+  pub enum std.os.KtlsCipher
+  pub fn std.os.KtlsCipher.key_len(c: std.os.KtlsCipher) -> u64
+  pub enum std.os.KtlsDir
+  pub enum std.os.KtlsOutcome
+  pub struct std.os.KtlsRecv
+  impl Show for std.os.KtlsCipher
+  impl Show for std.os.KtlsDir
+  impl Show for std.os.KtlsOutcome
+  pub const std.os.TLS_RECORD_ALERT: u8
+  pub const std.os.TLS_RECORD_APPLICATION_DATA: u8
+  pub const std.os.TLS_RECORD_CHANGE_CIPHER_SPEC: u8
+  pub const std.os.TLS_RECORD_HANDSHAKE: u8
+  pub fn std.os.ktls_attach_ulp(fd: std.os.BorrowedFd) -> std.os.KtlsOutcome needs { std.os.Libc }
+  pub fn std.os.ktls_configure( fd: std.os.BorrowedFd, dir: std.os.KtlsDir, cipher: std.os.KtlsCipher, key: [u8], iv: [u8], seq: u64, ) -> std.os.KtlsOutcome needs { std.os.Libc }
+  pub fn std.os.ktls_enable( fd: std.os.BorrowedFd, dir: std.os.KtlsDir, cipher: std.os.KtlsCipher, key: [u8], iv: [u8], seq: u64, ) -> std.os.KtlsOutcome needs { std.os.Libc }
+  pub fn std.os.ktls_pack_tls13( cipher: std.os.KtlsCipher, key: [u8], iv: [u8], seq: u64, mut out: [u8], ) -> Option<u32>
+  pub fn std.os.ktls_parse_record_type_cmsg(buf: [u8], controllen: u64) -> Option<u8>
+  pub fn std.os.ktls_recv( fd: std.os.BorrowedFd, mut buf: [u8], flags: i32, ) -> std.os.KtlsRecv needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.ktls_send_record( fd: std.os.BorrowedFd, record_type: u8, bytes: [u8], flags: i32, ) -> u64 needs { std.os.Libc } fails { std.os.Errno }
+  pub const std.os.IPPROTO_TCP: i32
+  pub const std.os.SOL_SOCKET: i32
+  pub const std.os.TCP_CONNECTION_INFO: i32
+  pub const std.os.TCP_CORK: i32
+  pub const std.os.TCP_DEFER_ACCEPT: i32
+  pub const std.os.TCP_FASTOPEN: i32
+  pub const std.os.TCP_INFO: i32
+  pub const std.os.TCP_NODELAY: i32
+  pub const std.os.TCP_NOPUSH: i32
+  pub const std.os.TCP_NOTSENT_LOWAT: i32
+  pub const std.os.TCP_QUICKACK: i32
+  pub enum std.os.TcpConnectStart
+  pub fn std.os.bind(fd: std.os.Fd, addr: std.sys.SocketAddr) needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.connect_fd( fd: std.os.Fd, addr: std.sys.SocketAddr, ) -> () needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.send_to(fd: std.os.Fd, addr: std.sys.SocketAddr, bytes: [u8]) -> u64 needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.sockaddr_decode( peer: std.os.SockAddrIn, peer_len: u32, ) -> std.sys.SocketAddr fails { std.os.Errno }
+  pub fn std.os.sockaddr_decode_for( os: u8, peer: std.os.SockAddrIn, peer_len: u32, ) -> std.sys.SocketAddr fails { std.os.Errno }
+  pub fn std.os.sockaddr_encode(addr: std.sys.SocketAddr) -> (std.os.SockAddrIn, u32)
+  pub fn std.os.sockaddr_in6_decode_for( os: u8, peer: std.os.SockAddrIn, peer_len: u32, ) -> std.sys.SocketAddr fails { std.os.Errno }
+  pub fn std.os.socket_of(ty: i32) -> i32 needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.socket_of_v6(ty: i32) -> i32 needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.socket_stream() -> i32 needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.tcp_connect(addr: u32, port: u16, timeout: Option<std.os.Timespec>) -> std.os.Fd needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.tcp_connect_addr( addr: std.sys.SocketAddr, timeout: Option<std.os.Timespec>, ) -> std.os.Fd needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.tcp_connect_finish(fd: std.os.Fd) -> () needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.tcp_connect_start(addr: std.sys.SocketAddr) -> std.os.TcpConnectStart needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.tcp_listen(addr: u32, port: u16, backlog: i32) -> std.os.Fd needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.tcp_listen_reuseport(addr: u32, port: u16, backlog: i32) -> std.os.Fd needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.tcp_listen_with( addr: std.sys.SocketAddr, options: std.sys.ListenOptions, ) -> std.os.Fd needs { std.os.Libc } fails { std.os.Errno }
+  pub fn std.os.with_win32_socket<R>(fd: std.os.BorrowedFd, body: |u64| -> R fails E) -> Option<R> fails E
+  pub fn std.rt.wfd_slot_matches_socket_gen(raw: i32, expected_gen: u32) -> bool
+  pub const std.rt.PROF_TLS_ACTIVE: u64
+  pub const std.rt.LOCKDEP_TLS_OFF: u64
+  pub fn std.rt.lockdep_active_tls() -> bool
+  pub const std.rt.DET_TLS_HOOK_FP: u64
+  pub const std.rt.DET_TLS_RT_PTR: u64
+  pub const std.rt.DET_TLS_TASK_GEN: u64
+  pub const std.rt.DET_TLS_TASK_SLOT: u64
+  pub const std.rt.DET_TLS_TURN_ADDR: u64
+  pub struct std.rt.DetTlsSlot
+  pub const std.rt.ROOT_DARWIN_TLS_LOCK: u64
+  pub const std.rt.ROOT_DARWIN_TLS_OWNER: u64
+  pub struct std.rt.RtTls
+  pub const std.rt.TLS_BOX_DEPTH_16: u64
+  pub const std.rt.TLS_BOX_HEAD_16: u64
+  pub const std.rt.TLS_BUF_EXT: u64
+  pub const std.rt.TLS_BUF_HEAD_0: u64
+  pub const std.rt.TLS_BUF_HEAD_1: u64
+  pub const std.rt.TLS_BYTES: u64
+  pub const std.rt.TLS_CANCEL_CELL: u64
+  pub const std.rt.TLS_CANCEL_HUB: u64
+  pub const std.rt.TLS_CANCEL_WAIT: u64
+  pub const std.rt.TLS_CONTRACT_STEPS: u64
+  pub const std.rt.TLS_CONT_END: u64
+  pub const std.rt.TLS_CONT_STATE: u64
+  pub const std.rt.TLS_DET_SCHED: u64
+  pub const std.rt.TLS_FLAGS: u64
+  pub const std.rt.TLS_FLAG_PREEMPT_ACTIVE: u64
+  pub const std.rt.TLS_HOST_CPU: u64
+  pub const std.rt.TLS_JOB_ID: u64
+  pub const std.rt.TLS_JOB_ID_CUR: u64
+  pub const std.rt.TLS_JOB_ID_END: u64
+  pub const std.rt.TLS_LOCKDEP: u64
+  pub const std.rt.TLS_MASK_DEPTH: u64
+  pub const std.rt.TLS_MASK_DEPTH_MASK: u64
+  pub const std.rt.TLS_MASK_PENDING_BIT: u64
+  pub const std.rt.TLS_PREEMPT_PTR: u64
+  pub const std.rt.TLS_PROF_FLUSHED_ALLOCS: u64
+  pub const std.rt.TLS_PROF_FLUSHED_BYTES: u64
+  pub const std.rt.TLS_PROF_FLUSHED_COPIES: u64
+  pub const std.rt.TLS_PROF_SITES: u64
+  pub const std.rt.TLS_PROF_STATE: u64
+  pub const std.rt.TLS_SHIELD_MASK: u64
+  pub const std.rt.TLS_STEPS_RESERVE: u64
+  pub fn std.rt.task_tls_read(off: u64) -> u64
+  pub fn std.rt.task_tls_write(off: u64, value: u64)
+  pub fn std.rt.tls_get(off: u64) -> u64
+  pub fn std.rt.tls_set(off: u64, val: u64)
+  pub fn std.rt.tls_set_box16_head_attach(val: u64)
+  pub fn std.rt.tls_set_buf_ext(val: u64)
+  pub fn std.rt.tls_set_buf_head_attach(k: u64, val: u64)
+  pub fn std.rt.tls_set_flags_attach(val: u64)
+  pub const std.rt.TLS_JOB_TRAP_CODE: u64
+  pub const std.rt.TLS_NATIVE_JOIN_CELL: u64
+  pub const std.rt.TLS_NATIVE_JOIN_LIVE: u64
+  pub const std.rt.TLS_PENDING_BOX: u64
+  pub const std.rt.TLS_PENDING_DROP: u64
+  pub const std.rt.TLS_POLL_CANCEL_WAKE: u64
+  pub const std.rt.TLS_POOL_ROOT_TAG: u64
+  pub const std.rt.TLS_POOL_RUN_HEAD: u64
+  pub const std.rt.TLS_POOL_SLOT_HINT: u64
+  pub const std.rt.TLS_POOL_SLOT_PAGE: u64
+  pub const std.rt.TLS_UNWIND_BOX_HEAD: u64
+  pub const std.rt.TLS_UNWIND_CLEANUP_HEAD: u64
+  pub const std.rt.TLS_UNWIND_TRAP_CODE: u64
+  pub fn std.rt.task_box_reap_tls()
+  pub fn std.rt.task_box_unlink_tls(cell: u64)
+  pub fn std.sim.Env.set_hostname(h: str) needs { EnvCtrl }
+  pub const std.sync.TLS_EXPORT_DEPTH: u64
+  pub const std.sync.TLS_HELD_MUTEX: u64
+std/sys/darwin_tls_roots.blood:
+  pub struct std.sys.NativeSocketFd
+  pub fn std.sys.bind_udp(addr: std.sys.SocketAddr) -> std.os.Fd from {} needs { std.sys.Net } fails { std.sys.IoError }
+  pub fn std.sys.dial_udp(addr: std.sys.SocketAddr) -> std.os.Fd from {} needs { std.sys.Net } fails { std.sys.IoError }
+  pub fn std.rt.win_net_bind_listen( raw: i32, addr: std.sys.SocketAddr, options: std.sys.ListenOptions, ) fails { std.os.Errno }
+  pub fn std.rt.win_net_socket_of(ty: i32) -> i32 fails { std.os.Errno }
+  pub fn std.rt.win_net_socket_of_v6(ty: i32) -> i32 fails { std.os.Errno }
+  pub const std.sys.WIN_INVALID_SOCKET: u64
+  pub const std.sys.WIN_SOCKET_ERROR: i32
+  pub const std.sys.WIN_WSA_SOCKET_FLAGS: u32
+  pub fn std.rt.win_net_connect_start(addr: std.sys.SocketAddr) -> std.os.TcpConnectStart fails { std.os.Errno }
+  pub fn std.rt.win_net_bind(raw: i32, addr: std.sys.SocketAddr) fails { std.os.Errno }
+  pub fn std.rt.win_net_send_to(raw: i32, addr: std.sys.SocketAddr, bytes: [u8]) -> u64 fails { std.os.Errno }
+  pub fn std.rt.win_closesocket(sock: u64) -> i32
+  pub fn std.rt.win_fd_resolve_socket(raw: i32) -> (u64, u32) fails { std.os.Errno }
+  pub fn std.rt.win_wsa_close_socket(sock: u64)
+std/sys/pal/win/tls_roots.blood:
+std/sys/socket_addr.blood:
+  impl std.Show for std.sys.SocketAddr
+  impl std.Eq for std.sys.SocketAddr
+  impl std.Hash for std.sys.SocketAddr
+  impl std.Ord for std.sys.SocketAddr
+  pub enum std.sys.SocketAddr
+  pub fn std.sys.SocketAddr.family(a: std.sys.SocketAddr) -> std.sys.IpFamily
+  pub fn std.sys.SocketAddr.from_dns(hosts: Vec<str>, port: u16) -> Vec<std.sys.SocketAddr> fails { std.Malformed }
+  pub fn std.sys.SocketAddr.from_ip(ip: std.sys.IpAddr, port: u16) -> std.sys.SocketAddr
+  pub fn std.sys.SocketAddr.ip(a: std.sys.SocketAddr) -> std.sys.IpAddr
+  pub fn std.sys.SocketAddr.is_v4(a: std.sys.SocketAddr) -> bool
+  pub fn std.sys.SocketAddr.is_v6(a: std.sys.SocketAddr) -> bool
+  pub fn std.sys.SocketAddr.localhost(port: u16) -> std.sys.SocketAddr
+  pub fn std.sys.SocketAddr.localhost_v6(port: u16) -> std.sys.SocketAddr
+  pub fn std.sys.SocketAddr.parse(s: str) -> std.sys.SocketAddr fails { std.Malformed }
+  pub fn std.sys.SocketAddr.parse_bytes(bs: [u8]) -> std.sys.SocketAddr fails { std.Malformed }
+  pub fn std.sys.SocketAddr.parse_ip(ip: str, port: u16) -> std.sys.SocketAddr fails { std.Malformed }
+  pub fn std.sys.SocketAddr.port(a: std.sys.SocketAddr) -> u16
+  pub fn std.sys.SocketAddr.scope_id(a: std.sys.SocketAddr) -> u32
+  pub fn std.sys.SocketAddr.text(a: std.sys.SocketAddr) -> str
+  pub fn std.sys.SocketAddr.unspecified(port: u16) -> std.sys.SocketAddr
+  pub fn std.sys.SocketAddr.unspecified_v6(port: u16) -> std.sys.SocketAddr
+  pub fn std.sys.SocketAddr.v4(ip: std.sys.Ipv4Addr, port: u16) -> std.sys.SocketAddr
+  pub fn std.sys.SocketAddr.v6(ip: std.sys.Ipv6Addr, port: u16) -> std.sys.SocketAddr
+  pub fn std.sys.SocketAddr.v6_scoped(ip: std.sys.Ipv6Addr, port: u16, scope_id: u32) -> std.sys.SocketAddr
+  pub fn std.sys.SocketAddr.with_port(a: std.sys.SocketAddr, port: u16) -> std.sys.SocketAddr
+std/sys/tls_roots.blood:
+  pub shareable service std.sys.TlsRoots default std.sys.TlsRoots.Live
+  pub layer std.sys.TlsRoots.Live: std.sys.TlsRoots
+  pub fn std.sys.Uring.open(listener: std.sys.NativeSocketFd) -> std.Option<std.sys.Uring> needs { std.sys.Net }
+  pub fn std.sys.Uring.push_accept(mut u: std.sys.Uring, listen_fd: std.sys.NativeSocketFd, user_data: u64) -> bool needs { std.sys.Net }
+  pub fn std.sys.Uring.push_poll_mshot(mut u: std.sys.Uring, fd: std.sys.NativeSocketFd, user_data: u64) -> bool needs { std.sys.Net }

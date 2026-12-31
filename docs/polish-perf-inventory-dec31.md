@@ -31,7 +31,7 @@ The exact final application commit `6e43d0c39f164dc4bf4693e04a9fc9c91278d091`, b
 
 Historical matrices are retained only as defect history: broad 90-row pre-fix binary `327ba0ca…` had **88 PASS / 0 FAIL / 2 BLOCKED**, and intermediate 44-row binary `55de08cb…` had **42 PASS / 2 FAIL / 0 BLOCKED**. Those two intermediate failures were real defects — composer click-through and narrow sender token splitting — and were fixed rather than waived. They are not counted as current final passes.
 
-One fixture-packaging caveat is recorded honestly: offline MIME import depends on process working directory unless `BLOODMAIL_MIME_FIXTURE` points at the bundled synthetic `.eml`; the app reports the missing path truthfully and import succeeds when configured. This is fixture/demo import behavior, not a real mail import claim.
+Fixture-packaging caveat recorded during this inventory: offline MIME import previously depended on process working directory unless `BLOODMAIL_MIME_FIXTURE` pointed at the bundled synthetic `.eml`. The follow-up transport-readiness commit embeds the deterministic fixture in the binary, so the default import is no longer cwd-dependent; the environment variable remains an explicit local validation override. This remains fixture/demo import behavior, not a real mail import claim.
 
 ## Confirmed performance defects and implemented optimizations
 
