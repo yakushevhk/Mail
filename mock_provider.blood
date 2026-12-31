@@ -405,6 +405,29 @@ pub fn scaled_thread_subject_fixed_text_matches_all(search: AsciiCiSearch) -> bo
     ascii_contains_case_insensitive("scaled conversation ", q)
 }
 
+
+/// Parse the exact generated-subject form `scaled conversation <decimal>` after
+/// ASCII-lowercasing. Leading zeros are rejected because they are not present in
+/// generated subjects; this preserves exact string-search semantics while letting
+/// large fixtures compare one integer instead of simulating every subject byte.
+pub fn scaled_thread_subject_exact_index(search: AsciiCiSearch, count: u64) -> Option<u64> {
+    let q = search.needle
+    let prefix = "scaled conversation "
+    if !q.starts_with(prefix) || q.len() <= prefix.len() { return .None }
+    let digits = q.len() - prefix.len()
+    if digits > 20u64 { return .None }
+    if digits > 1u64 && q.byte(prefix.len()) == 48u8 { return .None }
+    let value = 0u64
+    for i in prefix.len()..q.len() {
+        let b = q.byte(i)
+        if b < 48u8 || b > 57u8 { return .None }
+        let digit = (b - 48u8).to_u64()
+        if value > (std.u64.MAX - digit) / 10u64 { return .None }
+        value = value * 10u64 + digit
+    }
+    if value < count { .Some(value) } else { .None }
+}
+
 priv fn decimal_digit_count(value: u64) -> u64 {
     let digits = 1u64
     let rest = value

@@ -451,6 +451,7 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
     let search = ascii_ci_search_new(q)
     let scaled_subject_possible = scaled_thread_subject_fixed_text_can_match(search)
     let scaled_subject_matches_all = scaled_thread_subject_fixed_text_matches_all(search)
+    let scaled_exact_subject = scaled_thread_subject_exact_index(search, s.fixture_scale)
     let scaled_snippet_possible = scaled_thread_snippet_fixed_text_can_match(search)
     let scaled_body_possible = scaled_body_fixed_text_can_match(search)
     let filtered: Vec<u64> = []
@@ -458,10 +459,13 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
         let thread = s.threads[i]
         let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
         if !(in_projection && thread_matches_account(s, thread) && (!s.unread_only || thread.unread_count > 0u64)) { continue }
-        let scaled_all = scaled_subject_matches_all && scaled_thread_index(thread.id, s.fixture_scale).is_some()
-        if scaled_all
+        let scaled_ix = scaled_thread_index(thread.id, s.fixture_scale)
+        let scaled_exact_match = scaled_exact_subject is .Some(target) && scaled_ix is .Some(i) && i == target
+        let scaled_all = scaled_subject_matches_all && scaled_ix.is_some()
+        if scaled_exact_match
+            || scaled_all
             || thread_matches_ci_search(thread, search)
-            || scaled_thread_subject_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_subject_possible)
+            || (scaled_exact_subject.is_none() && scaled_thread_subject_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_subject_possible))
             || scaled_thread_snippet_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_snippet_possible)
             || thread_body_matches_ci_search(s, thread, search, scaled_body_possible) {
             filtered.push(i)
