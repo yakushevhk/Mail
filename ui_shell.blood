@@ -574,6 +574,50 @@ priv fn sort_visible_thread_indices(move indices: Vec<u64>, threads: Vec<ThreadS
     indices
 }
 
+/// Generated-subject numeric lookups can use the deterministic scaled fixture
+/// as a tiny inverse index. A parsed query `scaled conversation <decimal>` is
+/// a substring only of generated subjects whose decimal index starts with those
+/// digits (for example `42` also matches `420`). The query cannot occur in the
+/// generated snippet/body fixed text, participant names, attachment names, or
+/// MIME types. This is deliberately limited to an unmodified generated corpus
+/// (`threads.len() == fixture_scale`); once a draft, sent item, or other
+/// non-generated thread is appended, the caller uses the full scan. Large real
+/// providers would make the same architectural trade with a persistent
+/// searchable index rather than scanning every resident row.
+priv fn push_scaled_visible_index(mut filtered: Vec<u64>, s: AppState, ix: u64, kind: LabelKind, custom_name: str) {
+    let thread = s.threads[ix]
+    let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
+    if in_projection && thread_matches_account(s, thread) && (!s.unread_only || thread.unread_count > 0u64) {
+        filtered.push(ix)
+    }
+}
+
+priv fn scaled_subject_visible_index_fast(s: AppState, target: u64) -> Option<Vec<u64>> {
+    if s.fixture_scale == 7u64 || s.threads.len() != s.fixture_scale || target >= s.threads.len() { return .None }
+    let kind = selected_label_kind(s)
+    let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
+    let filtered: Vec<u64> = []
+    if target == 0u64 {
+        push_scaled_visible_index(mut filtered, s, 0u64, kind, custom_name)
+    } else {
+        // Decimal-prefix matches form ascending numeric blocks:
+        // value, value0..value9, value00..value99, and so on. Stop before any
+        // block whose first index is outside the fixture.
+        let count = s.threads.len()
+        let multiplier = 1u64
+        while multiplier <= count {
+            if target > (count - 1u64) / multiplier { break }
+            let first = target * multiplier
+            let after_block = first.saturating_add(multiplier)
+            let end = if after_block < count { after_block } else { count }
+            for ix in first..end { push_scaled_visible_index(mut filtered, s, ix, kind, custom_name) }
+            if after_block >= count || multiplier > std.u64.MAX / 10u64 { break }
+            multiplier *= 10u64
+        }
+    }
+    .Some(sort_visible_thread_indices(move filtered, s.threads, s.sort_mode))
+}
+
 /// Source-index projection used by the hot virtual-list path. Keeping only
 /// indices avoids cloning 50k-100k thread summaries on every redraw/search.
 priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
@@ -586,6 +630,9 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
     let scaled_exact_subject = scaled_thread_subject_exact_index(search, s.fixture_scale)
     let scaled_snippet_possible = scaled_thread_snippet_fixed_text_can_match(search)
     let scaled_body_possible = scaled_body_fixed_text_can_match(search)
+    if scaled_exact_subject is .Some(target) {
+        if scaled_subject_visible_index_fast(s, target) is .Some(rows) { return rows }
+    }
     let filtered: Vec<u64> = if q.is_empty() || scaled_subject_matches_all { Vec.with_capacity(s.threads.len()) } else { [] }
     for i in 0..s.threads.len() {
         let thread = s.threads[i]

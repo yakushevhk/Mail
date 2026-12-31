@@ -1452,11 +1452,18 @@ test "scaled snippets are lazy yet preserve display and search semantics" {
     assert visible_thread_indices(s).len() > 50u64
     s.search = "Scaled conversation 42"
     let exact = visible_thread_indices(s)
+    assert exact.len() == 1u64
     let found = false
     for ix in exact {
         if ix == 42u64 { found = true }
     }
     assert found
+    let restored = s.threads[0].clone()
+    restored.id = "restored-draft-thread"
+    restored.subject = "Scaled conversation 42"
+    s.threads.push(restored)
+    assert visible_thread_indices(s).len() == 2u64
+    s.threads.pop()?
     s.search = "scaled conversation"
     assert visible_thread_indices(s).len() > 50u64
     s.search = "conversation 42"
@@ -1467,6 +1474,17 @@ test "scaled snippets are lazy yet preserve display and search semantics" {
     assert visible_thread_indices(s).len() == 1u64
     s.search = "mina@anomaly.example"
     assert visible_thread_indices(s).len() == 45u64
+
+    let prefix_state = fixture_state(1000u64)
+    prefix_state.search = "Scaled conversation 42"
+    let prefix_rows = visible_thread_indices(prefix_state)
+    assert prefix_rows.len() == 10u64
+    assert prefix_rows[0] == 42u64
+    let has_archive_prefix_neighbor = false
+    for ix in prefix_rows {
+        if ix == 424u64 { has_archive_prefix_neighbor = true }
+    }
+    assert !has_archive_prefix_neighbor
 }
 
 test "scaled custom labels are virtual until locally edited" {
