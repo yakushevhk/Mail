@@ -421,6 +421,9 @@ test "thread row memo stamps cover visual state changes" {
     let edited = thread.clone()
     edited.snippet = "changed snippet"
     assert base != thread_row_stamp(edited, false, false, s, s.list_width, palette_for(.Dark))
+    let same_visible_fields = thread.clone()
+    same_visible_fields.id = "different-thread-identity"
+    assert base != thread_row_stamp(same_visible_fields, false, false, s, s.list_width, palette_for(.Dark))
 }
 
 test "stored preferences encode and decode theme density and clamped split width" {
