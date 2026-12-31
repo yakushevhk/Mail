@@ -407,7 +407,27 @@ priv fn thread_header_height(s: AppState) -> f32 {
     base * zoom_scale(s)
 }
 
+priv fn visible_pair_is_sorted(a: u64, b: u64, threads: Vec<ThreadSummary>, mode: SortMode) -> bool {
+    let ta = threads[a]
+    let tb = threads[b]
+    match mode {
+        .Newest => ta.updated_at >= tb.updated_at
+        .Oldest => ta.updated_at <= tb.updated_at
+        .Priority => {
+            let ap = (if ta.starred { 2u64 } else { 0u64 }) + (if ta.unread_count > 0u64 { 1u64 } else { 0u64 })
+            let bp = (if tb.starred { 2u64 } else { 0u64 }) + (if tb.unread_count > 0u64 { 1u64 } else { 0u64 })
+            if ap == bp { ta.updated_at >= tb.updated_at } else { ap >= bp }
+        }
+    }
+}
+
 priv fn sort_visible_thread_indices(move indices: Vec<u64>, threads: Vec<ThreadSummary>, mode: SortMode) -> Vec<u64> {
+    if indices.len() > 1u64 {
+        let ordered = for i in 1..indices.len() {
+            if !visible_pair_is_sorted(indices[i - 1u64], indices[i], threads, mode) { break false }
+        } else { true }
+        if ordered { return indices }
+    }
     match mode {
         .Newest => indices.sort_by { a, b => threads[b].updated_at.cmp(threads[a].updated_at) }
         .Oldest => indices.sort_by { a, b => threads[a].updated_at.cmp(threads[b].updated_at) }
@@ -430,35 +450,52 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
     let q = std.text.ascii_lower_str(s.search.trim())
     let search = ascii_ci_search_new(q)
     let scaled_subject_possible = scaled_thread_subject_fixed_text_can_match(search)
+    let scaled_subject_matches_all = scaled_thread_subject_fixed_text_matches_all(search)
     let scaled_snippet_possible = scaled_thread_snippet_fixed_text_can_match(search)
     let scaled_body_possible = scaled_body_fixed_text_can_match(search)
     let filtered: Vec<u64> = []
     for i in 0..s.threads.len() {
         let thread = s.threads[i]
         let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
-        if in_projection && thread_matches_account(s, thread)
-            && (thread_matches_ci_search(thread, search) || scaled_thread_subject_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_subject_possible) || scaled_thread_snippet_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_snippet_possible) || thread_body_matches_ci_search(s, thread, search, scaled_body_possible))
-            && (!s.unread_only || thread.unread_count > 0u64) {
+        if !(in_projection && thread_matches_account(s, thread) && (!s.unread_only || thread.unread_count > 0u64)) { continue }
+        let scaled_all = scaled_subject_matches_all && scaled_thread_index(thread.id, s.fixture_scale).is_some()
+        if scaled_all
+            || thread_matches_ci_search(thread, search)
+            || scaled_thread_subject_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_subject_possible)
+            || scaled_thread_snippet_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_snippet_possible)
+            || thread_body_matches_ci_search(s, thread, search, scaled_body_possible) {
             filtered.push(i)
         }
     }
     sort_visible_thread_indices(move filtered, s.threads, s.sort_mode)
 }
 
+priv fn append_flattened_group(mut entries: Vec<ThreadListEntry>, move group_indices: Vec<u64>, group: u64) {
+    if group_indices.len() == 0u64 { return }
+    entries.push(.Header(group))
+    for source_ix in move group_indices {
+        entries.push(.Thread(source_ix))
+    }
+}
+
 priv fn flatten_thread_entries(visible: Vec<u64>, threads: Vec<ThreadSummary>) -> Vec<ThreadListEntry> {
-    let entries: Vec<ThreadListEntry> = []
-    for group in 0..3u64 {
-        let used = false
-        for source_ix in visible {
-            if date_group(threads[source_ix].updated_at) == group {
-                if !used {
-                    entries.push(.Header(group))
-                    used = true
-                }
-                entries.push(.Thread(source_ix))
-            }
+    // Preserve the legacy exact output order (all Today rows, then Yesterday,
+    // then Older) with one classification pass instead of scanning the full
+    // visible corpus once per section. Large broad searches often match every row.
+    let groups0: Vec<u64> = []
+    let groups1: Vec<u64> = []
+    let groups2: Vec<u64> = []
+    for source_ix in visible {
+        match date_group(threads[source_ix].updated_at) {
+            0u64 => groups0.push(source_ix)
+            1u64 => groups1.push(source_ix)
+            _ => groups2.push(source_ix)
         }
     }
+    let entries: Vec<ThreadListEntry> = []
+    append_flattened_group(mut entries, move groups0, 0u64)
+    append_flattened_group(mut entries, move groups1, 1u64)
+    append_flattened_group(mut entries, move groups2, 2u64)
     entries
 }
 
@@ -755,9 +792,15 @@ priv fn provider_diagnostic() -> str {
     let gmail_list = gmail_loopback_list_messages(mut gmail_contract, GmailLoopbackOptions {})
     let gmail_history = gmail_loopback_incremental_history(mut gmail_contract, "512", GmailLoopbackOptions {})
     let gmail_draft_generation = gmail_loopback_save_draft(mut gmail_contract, true)
+    let credential_store = FixtureCredentialStore {}
+    let credential_seeded = fixture_credential_store_put(mut credential_store, "fixture-credential-ref", "fixture-access-diagnostic", "fixture-refresh-diagnostic", 1767225600u64, scopes.len())
+    let credential_refreshed = fixture_credential_refresh(mut credential_store, "fixture-credential-ref", 1767096000u64, 1767229200u64)
+    let credential_diagnostic = fixture_credential_diagnostic(credential_store, "fixture-credential-ref")
+    let credential_revoked = fixture_credential_revoke(mut credential_store, "fixture-credential-ref")
+    let credential_redacted = credential_seeded && credential_refreshed && credential_revoked && !credential_diagnostic.contains("fixture-access") && !credential_diagnostic.contains("fixture-refresh")
     let gmail_contract_valid = gmail_endpoint.host.ends_with(".invalid") && gmail_authed && gmail_list.status_code == 200u64 && gmail_history.status_code == 200u64 && gmail_draft_generation == 1u64
-    if valid && checkpoint_supports_incremental(checkpoint) && auth_state.is_some() && token_valid && draft_resolution is .ResumeLocal && gmail_contract_valid {
-        "Demo provider boundary\nGmail target: ${endpoint.host} · ${scopes.len()} scopes\nLoopback fixture protocol: ${local_imap.host}/${local_smtp.host} · .invalid identifiers · no sockets\nSynthetic auth/draft state machines active; real OAuth and sync are disabled until Blood TLS/crypto is audited."
+    if valid && checkpoint_supports_incremental(checkpoint) && auth_state.is_some() && token_valid && draft_resolution is .ResumeLocal && gmail_contract_valid && credential_redacted {
+        "Demo provider boundary\nGmail target: ${endpoint.host} · ${scopes.len()} scopes\nLoopback fixture protocol: ${local_imap.host}/${local_smtp.host} · .invalid identifiers · no sockets\n${credential_diagnostic}\nSynthetic auth/draft state machines active; real OAuth and sync are disabled until Blood TLS/crypto is audited."
     } else {
         "Provider configuration invalid"
     }
@@ -3273,9 +3316,45 @@ priv fn read_text_or_none(path: str) -> Option<str> needs { std.sys.Fs } {
     }
 }
 
-priv fn mime_fixture_path() -> str needs { std.sys.Env } {
-    if std.sys.Env.var("BLOODMAIL_MIME_FIXTURE") is .Some(path) { return path }
-    "fixtures/mime/multipart-safe.eml"
+/// Embedded deterministic MIME fixture used when no explicit override is configured.
+/// Keeping the synthetic sample in the binary removes the former working-directory
+/// dependency while preserving `BLOODMAIL_MIME_FIXTURE` as an explicit local override.
+priv fn embedded_mime_fixture() -> str {
+    r#"From: =?UTF-8?Q?Mina_H?= <mina@example.com>
+To: ada@bloodmail.dev
+Subject: =?UTF-8?B?T2ZmbGluZSBNSU1FIXRlc3Q=?= import fixture
+Date: Tue, 29 Dec 2026 12:00:00 +0000
+Content-Type: multipart/mixed; boundary=outer-fixture
+
+--outer-fixture
+Content-Type: multipart/alternative; boundary=inner-fixture
+
+--inner-fixture
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+This is a deterministic local MIME fixture.=0AIt is generated, synthetic, and safe for offline import testing.
+--inner-fixture
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>This is a deterministic local MIME fixture.</p><script>alert('never rendered')</script><img src="https://tracker.invalid/pixel"></body></html>
+--inner-fixture--
+--outer-fixture
+Content-Type: text/plain
+Content-Disposition: attachment; filename="mime-notes.txt"
+Content-Transfer-Encoding: base64
+
+U3ludGhldGljIGF0dGFjaG1lbnQgZGF0YSBmb3IgbG9jYWwgZml4dHVyZSB2YWxpZGF0aW9uLg==
+--outer-fixture--"#
+}
+
+/// Read the explicit MIME fixture override when configured, otherwise use the
+/// embedded deterministic fixture. Returns `(source_label, optional_contents)`.
+priv fn read_mime_fixture_input() -> (str, Option<str>) needs { std.sys.Fs, std.sys.Env } {
+    if std.sys.Env.var("BLOODMAIL_MIME_FIXTURE") is .Some(path) {
+        return (path.clone(), read_text_or_none(path))
+    }
+    ("embedded deterministic MIME fixture", .Some(embedded_mime_fixture()))
 }
 
 priv fn email_address_from_header(value: str) -> str {
@@ -3306,9 +3385,9 @@ priv fn stable_text_hash(text: str) -> u64 {
 }
 
 priv fn import_mime_fixture(mut s: AppState) needs { std.sys.Fs, std.sys.Env } {
-    let path = mime_fixture_path()
-    let .Some(raw) = read_text_or_none(path) else {
-        s.notice = "MIME fixture unavailable at ${path}"
+    let (fixture_source, fixture_input) = read_mime_fixture_input()
+    let .Some(raw) = fixture_input else {
+        s.notice = "MIME fixture unavailable at ${fixture_source}"
         s.undo_available = false
         return
     }

@@ -438,6 +438,7 @@ pub enum MockTransportPhase {
 pub struct MockTransportStatus {
     pub phase: MockTransportPhase = .Disconnected
     pub attempts: u64 = 0u64
+    pub backoff_elapsed_seconds: u64 = 0u64
     pub last_error: str = ""
 }
 
@@ -469,10 +470,16 @@ pub fn mock_smtp_transport(account_id: str) -> MockSmtpTransport {
 }
 
 priv fn mock_transport_backoff(mut status: MockTransportStatus, error: str) -> u64 {
-    status.attempts += 1u64
-    status.phase = .Backoff
+    let decision = transport_retry_decision(status.attempts, status.backoff_elapsed_seconds, false, TransportRetryPolicy {})
     status.last_error = error.clone()
-    outgoing_retry_delay_seconds(status.attempts)
+    if decision.kind is .RetryScheduled {
+        status.attempts = decision.next_attempt
+        status.backoff_elapsed_seconds += decision.retry_delay_seconds
+        status.phase = .Backoff
+        return decision.retry_delay_seconds
+    }
+    status.phase = .Failed
+    0u64
 }
 
 @derive(Copy)
@@ -502,6 +509,7 @@ priv fn mock_imap_fetch_page(mut transport: MockImapTransport, total_events: u64
     transport.cursor = page.next_cursor
     transport.status.phase = .Connected
     transport.status.attempts = 0u64
+    transport.status.backoff_elapsed_seconds = 0u64
     transport.status.last_error = ""
     page
 }
@@ -575,17 +583,20 @@ pub fn mock_smtp_submit(mut transport: MockSmtpTransport, operation_id: str, opt
         transport.status.last_error = "timeout after fixture write; delivery outcome uncertain"
         return MockSmtpResult { kind: .Uncertain, operation_id: operation_id.clone(), error: "timeout after fixture write; delivery outcome uncertain" }
     }
-    if str_list_contains(transport.written_operation_ids, operation_id) {
-        // The loopback protocol has an operation-id ledger, so retrying the same
-        // operation reconciles the earlier write instead of creating a second one.
-        // Real SMTP without such a provider-level idempotency key cannot make the
-        // stronger exactly-once claim; callers must preserve the uncertain state.
-        transport.completed_operation_ids.push(operation_id.clone())
-    } else {
-        transport.completed_operation_ids.push(operation_id.clone())
+    let reply = parse_smtp_reply_line("250 2.0.0 loopback accepted")
+    if !(reply.kind is .SmtpReply) || reply.code != 250u64 || reply.continuation {
+        transport.status.phase = .Failed
+        transport.status.last_error = "malformed fixture smtp acceptance reply"
+        return MockSmtpResult { kind: .RetryScheduled, operation_id: operation_id.clone(), retry_delay_seconds: 30u64, error: "malformed fixture smtp acceptance reply" }
     }
+    // The loopback protocol has an operation-id ledger, so retrying the same
+    // operation reconciles the earlier write instead of creating a second one.
+    // Real SMTP without such a provider-level idempotency key cannot make the
+    // stronger exactly-once claim; callers must preserve the uncertain state.
+    transport.completed_operation_ids.push(operation_id.clone())
     transport.status.phase = .Connected
     transport.status.attempts = 0u64
+    transport.status.backoff_elapsed_seconds = 0u64
     transport.status.last_error = ""
     MockSmtpResult { kind: .Accepted, operation_id: operation_id.clone() }
 }
@@ -785,6 +796,8 @@ pub fn loopback_imap_session(account_id: str) -> LoopbackImapSession {
 
 pub fn loopback_imap_connect(mut session: LoopbackImapSession) -> bool {
     if session.account_id.trim().is_empty() { return false }
+    let greeting = parse_imap_protocol_line("* OK [UIDVALIDITY 1] loopback imap ready")
+    if !(greeting.kind is .ImapUntagged) { return false }
     loopback_session_transition(mut session.lifecycle, .Connect)
     session.lifecycle.phase is .Connected
 }
@@ -873,17 +886,30 @@ pub struct GmailLoopbackSession {
     pub sent_operation_ids: Vec<str> = []
     pub written_operation_ids: Vec<str> = []
     pub draft_generation: u64 = 0u64
+    pub credential_store: FixtureCredentialStore = FixtureCredentialStore {}
 }
 
 pub fn gmail_loopback_session(account_id: str) -> GmailLoopbackSession {
     GmailLoopbackSession { account_id: account_id.clone() }
 }
 
+/// Complete the synthetic interactive credential ceremony. First use provisions
+/// an explicitly fake token behind a credential key; later authentication reads
+/// it through the redaction boundary rather than accepting arbitrary secret text.
 pub fn gmail_loopback_authenticate(mut session: GmailLoopbackSession, credential_key: str) -> bool {
     if credential_key.trim().is_empty() || session.account_id.trim().is_empty() { return false }
+    if fixture_credential_access_token(session.credential_store, credential_key, 0u64).is_none() {
+        if !fixture_credential_store_put(mut session.credential_store, credential_key, "fixture-access-${credential_key}", "fixture-refresh-${credential_key}", 3600u64, 3u64) { return false }
+    }
+    if fixture_credential_access_token(session.credential_store, credential_key, 0u64).is_none() { return false }
     session.credential_key = credential_key.clone()
     session.authenticated = true
     true
+}
+
+priv fn gmail_loopback_status_code(code: u64, reason: str) -> u64 {
+    let parsed = parse_http_status_line("HTTP/1.1 ${code} ${reason}")
+    if parsed.kind is .HttpStatus { parsed.code } else { 0u64 }
 }
 
 priv fn gmail_loopback_failure(mut session: GmailLoopbackSession, error: str) -> GmailLoopbackResponse {
@@ -895,7 +921,7 @@ priv fn gmail_loopback_failure(mut session: GmailLoopbackSession, error: str) ->
 /// fixture state. Pagination is monotonic and duplicate prevention remains the
 /// caller's message-id ledger responsibility, as it is for real provider APIs.
 pub fn gmail_loopback_list_messages(mut session: GmailLoopbackSession, options: GmailLoopbackOptions) -> GmailLoopbackResponse {
-    if !session.authenticated { return GmailLoopbackResponse { status_code: 401u64, body: "authentication placeholder required" } }
+    if !session.authenticated { return GmailLoopbackResponse { status_code: gmail_loopback_status_code(401u64, "Unauthorized"), body: "authentication placeholder required" } }
     if options.offline { return gmail_loopback_failure(mut session, "offline") }
     if options.inject_timeout { return gmail_loopback_failure(mut session, "timeout before fixture response") }
     session.attempts = 0u64
@@ -903,7 +929,7 @@ pub fn gmail_loopback_list_messages(mut session: GmailLoopbackSession, options: 
     session.page_token += 50u64
     let done = session.page_token >= session.history_id
     GmailLoopbackResponse {
-        status_code: 200u64,
+        status_code: gmail_loopback_status_code(200u64, "OK"),
         body: "loopback messages ${current}..${session.page_token}",
         next_page_token: if done { "" } else { "page-${session.page_token}" },
         history_id: "${session.history_id}",
@@ -914,15 +940,15 @@ pub fn gmail_loopback_list_messages(mut session: GmailLoopbackSession, options: 
 /// are explicit resync errors; stale checkpoints produce deterministic incremental
 /// fixture history without contacting a public endpoint.
 pub fn gmail_loopback_incremental_history(mut session: GmailLoopbackSession, checkpoint_history_id: str, options: GmailLoopbackOptions) -> GmailLoopbackResponse {
-    if !session.authenticated { return GmailLoopbackResponse { status_code: 401u64, body: "authentication placeholder required" } }
+    if !session.authenticated { return GmailLoopbackResponse { status_code: gmail_loopback_status_code(401u64, "Unauthorized"), body: "authentication placeholder required" } }
     if options.offline { return gmail_loopback_failure(mut session, "offline") }
     if options.inject_timeout { return gmail_loopback_failure(mut session, "timeout before fixture history response") }
     if checkpoint_history_id.trim().is_empty() {
-        return GmailLoopbackResponse { status_code: 409u64, body: "history checkpoint missing; metadata resync required" }
+        return GmailLoopbackResponse { status_code: gmail_loopback_status_code(409u64, "Conflict"), body: "history checkpoint missing; metadata resync required" }
     }
     session.attempts = 0u64
     GmailLoopbackResponse {
-        status_code: 200u64,
+        status_code: gmail_loopback_status_code(200u64, "OK"),
         body: if checkpoint_history_id == "${session.history_id}" { "loopback history unchanged" } else { "loopback incremental history from checkpoint" },
         history_id: "${session.history_id}",
     }
@@ -932,10 +958,10 @@ pub fn gmail_loopback_incremental_history(mut session: GmailLoopbackSession, che
 /// write is uncertain, not failed-before-write. Replaying the same operation id
 /// reconciles through the loopback ledger and is acknowledged exactly once.
 pub fn gmail_loopback_send(mut session: GmailLoopbackSession, operation_id: str, options: GmailLoopbackOptions) -> GmailLoopbackResponse {
-    if !session.authenticated { return GmailLoopbackResponse { status_code: 401u64, body: "authentication placeholder required" } }
-    if operation_id.trim().is_empty() { return GmailLoopbackResponse { status_code: 400u64, body: "operation id required" } }
+    if !session.authenticated { return GmailLoopbackResponse { status_code: gmail_loopback_status_code(401u64, "Unauthorized"), body: "authentication placeholder required" } }
+    if operation_id.trim().is_empty() { return GmailLoopbackResponse { status_code: gmail_loopback_status_code(400u64, "Bad Request"), body: "operation id required" } }
     if str_list_contains(session.sent_operation_ids, operation_id) {
-        return GmailLoopbackResponse { status_code: 200u64, body: "duplicate operation reconciled", uncertain: false }
+        return GmailLoopbackResponse { status_code: gmail_loopback_status_code(200u64, "OK"), body: "duplicate operation reconciled", uncertain: false }
     }
     if options.offline { return gmail_loopback_failure(mut session, "offline before fixture write") }
     if options.inject_timeout_after_write {
@@ -946,7 +972,7 @@ pub fn gmail_loopback_send(mut session: GmailLoopbackSession, operation_id: str,
     }
     session.sent_operation_ids.push(operation_id.clone())
     session.attempts = 0u64
-    GmailLoopbackResponse { status_code: 200u64, body: "loopback message accepted once", uncertain: false }
+    GmailLoopbackResponse { status_code: gmail_loopback_status_code(200u64, "OK"), body: "loopback message accepted once", uncertain: false }
 }
 
 /// Deterministic draft checkpoint update. The generation is monotonic so restart
@@ -955,4 +981,255 @@ pub fn gmail_loopback_save_draft(mut session: GmailLoopbackSession, dirty: bool)
     if !session.authenticated { return 0u64 }
     if dirty { session.draft_generation += 1u64 }
     session.draft_generation
+}
+
+/// Deterministic retry/deadline policy used by local transport state machines.
+/// Wall-clock scheduling remains host integration; this pure decision contract
+/// makes cancellation, retry exhaustion, and absolute deadlines testable offline.
+@derive(Copy, Eq, Show)
+pub struct TransportRetryPolicy {
+    pub max_elapsed_seconds: u64 = 900u64
+    pub max_attempts: u64 = 5u64
+}
+
+@derive(Copy, Eq, Show)
+pub enum TransportRetryDecisionKind {
+    RetryScheduled
+    DeadlineExceeded
+    AttemptsExhausted
+    Cancelled
+}
+
+@derive(Copy, Eq, Show)
+pub struct TransportRetryDecision {
+    pub kind: TransportRetryDecisionKind
+    pub retry_delay_seconds: u64 = 0u64
+    pub next_attempt: u64 = 0u64
+}
+
+/// Decide the next retry without accessing time, networking, or randomness.
+/// `failed_attempts` is the number of complete failures already observed.
+pub fn transport_retry_decision(failed_attempts: u64, elapsed_seconds: u64, cancelled: bool, policy: TransportRetryPolicy) -> TransportRetryDecision {
+    if cancelled { return TransportRetryDecision { kind: .Cancelled } }
+    if elapsed_seconds >= policy.max_elapsed_seconds { return TransportRetryDecision { kind: .DeadlineExceeded } }
+    if failed_attempts >= policy.max_attempts { return TransportRetryDecision { kind: .AttemptsExhausted } }
+    let next = failed_attempts + 1u64
+    let delay = outgoing_retry_delay_seconds(next)
+    // The deterministic deadline is an end-to-end operation deadline: a retry
+    // that would only become runnable at or after that deadline is not scheduled.
+    if elapsed_seconds + delay >= policy.max_elapsed_seconds { return TransportRetryDecision { kind: .DeadlineExceeded } }
+    TransportRetryDecision {
+        kind: .RetryScheduled,
+        retry_delay_seconds: delay,
+        next_attempt: next,
+    }
+}
+
+/// Synthetic credential record used only by fixture tests. The fake token fields
+/// prove custody/redaction boundaries without representing or accepting real secrets.
+pub struct FixtureCredentialRecord {
+    pub key: str
+    pub fake_access_token: str
+    pub fake_refresh_token: str
+    pub expires_at: u64
+    pub scope_count: u64
+    pub generation: u64 = 1u64
+    pub revoked: bool = false
+}
+
+pub struct FixtureCredentialStore {
+    pub records: Vec<FixtureCredentialRecord> = []
+}
+
+priv fn fixture_credential_record_index(store: FixtureCredentialStore, key: str) -> Option<u64> {
+    if key.trim().is_empty() { return .None }
+    for i in 0..store.records.len() {
+        if store.records[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+/// Store or replace a fake credential in memory. Production implementations must
+/// replace this fixture with the platform keychain behind the same narrow boundary.
+pub fn fixture_credential_store_put(mut store: FixtureCredentialStore, key: str, fake_access_token: str, fake_refresh_token: str, expires_at: u64, scope_count: u64) -> bool {
+    if key.trim().is_empty() || fake_access_token.trim().is_empty() || fake_refresh_token.trim().is_empty() || expires_at == 0u64 || scope_count == 0u64 { return false }
+    if fixture_credential_record_index(store, key) is .Some(i) {
+        let generation = store.records[i].generation + 1u64
+        store.records[i] = FixtureCredentialRecord {
+            key: key.clone(),
+            fake_access_token: fake_access_token.clone(),
+            fake_refresh_token: fake_refresh_token.clone(),
+            expires_at,
+            scope_count,
+            generation,
+        }
+        return true
+    }
+    store.records.push(FixtureCredentialRecord {
+        key: key.clone(),
+        fake_access_token: fake_access_token.clone(),
+        fake_refresh_token: fake_refresh_token.clone(),
+        expires_at,
+        scope_count,
+    })
+    true
+}
+
+/// Return a fake access token only when unrevoked and unexpired. This function is
+/// intentionally in-memory and deterministic; it is never a production token cache.
+pub fn fixture_credential_access_token(store: FixtureCredentialStore, key: str, now: u64) -> Option<str> {
+    if fixture_credential_record_index(store, key) is .Some(i) {
+        let record = store.records[i]
+        if !record.revoked && now < record.expires_at { return .Some(record.fake_access_token.clone()) }
+    }
+    .None
+}
+
+/// Refresh the synthetic access token using the fake refresh token as custody proof.
+/// Rotation is deterministic and does not model cryptographic proof-of-possession.
+pub fn fixture_credential_refresh(mut store: FixtureCredentialStore, key: str, now: u64, new_expires_at: u64) -> bool {
+    if fixture_credential_record_index(store, key) is .Some(i) {
+        if store.records[i].revoked || store.records[i].fake_refresh_token.is_empty() || new_expires_at <= now { return false }
+        store.records[i].generation += 1u64
+        store.records[i].expires_at = new_expires_at
+        store.records[i].fake_access_token = "fixture-access-token-generation-${store.records[i].generation}"
+        return true
+    }
+    false
+}
+
+pub fn fixture_credential_revoke(mut store: FixtureCredentialStore, key: str) -> bool {
+    if fixture_credential_record_index(store, key) is .Some(i) {
+        store.records[i].revoked = true
+        return true
+    }
+    false
+}
+
+/// Redacted metadata safe for diagnostics. It deliberately omits both fake token fields.
+pub fn fixture_credential_placeholder(store: FixtureCredentialStore, key: str) -> Option<SyntheticTokenPlaceholder> {
+    if fixture_credential_record_index(store, key) is .Some(i) {
+        let record = store.records[i]
+        return .Some(SyntheticTokenPlaceholder {
+            credential_key: record.key.clone(),
+            expires_at: record.expires_at,
+            scope_count: record.scope_count,
+            generation: record.generation,
+        })
+    }
+    .None
+}
+
+/// Text diagnostics must expose custody metadata only, never token material.
+pub fn fixture_credential_diagnostic(store: FixtureCredentialStore, key: str) -> str {
+    if fixture_credential_placeholder(store, key) is .Some(token) {
+        return "credential key=${token.credential_key} scopes=${token.scope_count} expires_at=${token.expires_at} generation=${token.generation}"
+    }
+    "credential missing"
+}
+
+@derive(Copy, Eq, Show)
+pub enum ProtocolReplyKind {
+    ImapTagged
+    ImapUntagged
+    SmtpReply
+    HttpStatus
+    Malformed
+}
+
+pub struct ProtocolReply {
+    pub kind: ProtocolReplyKind
+    pub tag: str = ""
+    pub code: u64 = 0u64
+    pub text: str = ""
+    pub continuation: bool = false
+    pub malformed_reason: str = ""
+}
+
+priv fn protocol_line_is_clean(line: str, max_len: u64) -> bool {
+    if line.is_empty() || line.len() > max_len { return false }
+    for i in 0..line.len() {
+        let b = line.byte(i)
+        if b < 32u8 || b == 127u8 { return false }
+    }
+    true
+}
+
+priv fn malformed_protocol_reply(reason: str) -> ProtocolReply {
+    ProtocolReply { kind: .Malformed, malformed_reason: reason.clone() }
+}
+
+priv fn decimal3_at(line: str, pos: u64) -> Option<u64> {
+    if pos + 3u64 > line.len() { return .None }
+    let value = 0u64
+    for i in pos..pos + 3u64 {
+        let b = line.byte(i)
+        if b < 48u8 || b > 57u8 { return .None }
+        value = value * 10u64 + (b - 48u8).to_u64()
+    }
+    .Some(value)
+}
+
+/// Parse one isolated IMAP response line after CRLF removal. The parser validates
+/// framing and tag shape only; it deliberately does not implement a socket or TLS.
+pub fn parse_imap_protocol_line(line: str) -> ProtocolReply {
+    if !protocol_line_is_clean(line, 8192u64) { return malformed_protocol_reply("invalid imap line framing") }
+    if line.starts_with("* ") {
+        if line.len() <= 2u64 { return malformed_protocol_reply("empty imap untagged payload") }
+        return ProtocolReply { kind: .ImapUntagged, text: line[2..line.len()].clone() }
+    }
+    let space = find_sub(line, " ")
+    if space == line.len() || space == 0u64 || space > 64u64 { return malformed_protocol_reply("invalid imap tag") }
+    for i in 0..space {
+        let b = line.byte(i)
+        let alpha = (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8)
+        let digit = b >= 48u8 && b <= 57u8
+        let punctuation = b == 45u8 || b == 95u8 || b == 46u8
+        if !alpha && !digit && !punctuation { return malformed_protocol_reply("invalid imap tag character") }
+    }
+    if space + 1u64 >= line.len() { return malformed_protocol_reply("empty imap tagged payload") }
+    ProtocolReply {
+        kind: .ImapTagged,
+        tag: line[0..space].clone(),
+        text: line[space + 1u64..line.len()].clone(),
+    }
+}
+
+/// Parse one SMTP reply line after CRLF removal. Hyphen continuations and final
+/// replies are distinguished because pipelined send state must not treat partial
+/// replies as delivery confirmation.
+pub fn parse_smtp_reply_line(line: str) -> ProtocolReply {
+    if !protocol_line_is_clean(line, 8192u64) { return malformed_protocol_reply("invalid smtp reply framing") }
+    if line.len() < 4u64 { return malformed_protocol_reply("short smtp reply") }
+    if decimal3_at(line, 0u64) is .Some(code) {
+        if code < 100u64 || code > 599u64 { return malformed_protocol_reply("smtp status out of range") }
+        let sep = line.byte(3)
+        if sep != 32u8 && sep != 45u8 { return malformed_protocol_reply("invalid smtp status separator") }
+        return ProtocolReply {
+            kind: .SmtpReply,
+            code,
+            text: if line.len() > 4u64 { line[4..line.len()].clone() } else { "" },
+            continuation: sep == 45u8,
+        }
+    }
+    malformed_protocol_reply("invalid smtp status digits")
+}
+
+/// Parse a deterministic HTTP/1.1-style status line for Gmail-shaped fixture
+/// responses. This is a protocol-framing contract only, not an HTTP client.
+pub fn parse_http_status_line(line: str) -> ProtocolReply {
+    if !protocol_line_is_clean(line, 8192u64) { return malformed_protocol_reply("invalid http status framing") }
+    let prefix = "HTTP/1.1 "
+    if !line.starts_with(prefix) { return malformed_protocol_reply("unsupported http version") }
+    if line.len() < prefix.len() + 4u64 { return malformed_protocol_reply("short http status") }
+    if decimal3_at(line, prefix.len()) is .Some(code) {
+        if code < 100u64 || code > 599u64 { return malformed_protocol_reply("http status out of range") }
+        if line.byte(prefix.len() + 3u64) != 32u8 { return malformed_protocol_reply("invalid http status separator") }
+        return ProtocolReply {
+            kind: .HttpStatus,
+            code,
+            text: if line.len() > prefix.len() + 4u64 { line[prefix.len() + 4u64..line.len()].clone() } else { "" },
+        }
+    }
+    malformed_protocol_reply("invalid http status digits")
 }

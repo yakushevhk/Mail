@@ -1443,3 +1443,16 @@ test "large unread badges are compact and account emails use meaningful middle e
     assert email.ends_with(".dev")
     assert !email.contains("\n")
 }
+
+test "embedded mime fixture removes working-directory dependency and remains safe" {
+    let raw = embedded_mime_fixture()
+    assert raw.contains("multipart/mixed")
+    let result = parse_eml_fixture(raw)
+    assert result.error.is_empty()
+    let .Some(message) = result.message else { assert false; return }
+    assert message.subject.contains("Offline MIME!test")
+    assert message.plain_text.contains("deterministic local MIME fixture")
+    assert !message.html_text.contains("<script>")
+    assert message.attachments.len() == 1u64
+    assert message.attachments[0].filename == "mime-notes.txt"
+}

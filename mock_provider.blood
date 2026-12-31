@@ -391,6 +391,20 @@ pub fn scaled_thread_subject_fixed_text_can_match(search: AsciiCiSearch) -> bool
     scaled_alpha_segments_can_exist_in_fixed_text(search.needle, "scaled conversation 0")
 }
 
+/// Whether the query is a digit-free contiguous fragment of the fixed subject
+/// prefix shared by every generated scaled row. This exact fast path is only
+/// true for text present before the variable decimal index; queries containing
+/// digits still require the per-row virtual matcher.
+pub fn scaled_thread_subject_fixed_text_matches_all(search: AsciiCiSearch) -> bool {
+    let q = search.needle
+    if q.is_empty() { return false }
+    for i in 0..q.len() {
+        let b = q.byte(i)
+        if b >= 48u8 && b <= 57u8 { return false }
+    }
+    ascii_contains_case_insensitive("scaled conversation ", q)
+}
+
 priv fn decimal_digit_count(value: u64) -> u64 {
     let digits = 1u64
     let rest = value

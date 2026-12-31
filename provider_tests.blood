@@ -455,3 +455,99 @@ test "scaled lazy body search prefilter preserves positive matching and rejects 
     assert !scaled_message_body_matches_lower_query("scale-thr-0", 100u64, "scaled conversation")
     assert !scaled_message_body_matches_lower_query("scale-thr-0", 100u64, "not-present-in-fixed-body")
 }
+
+test "transport retry decisions enforce cancellation deadline and attempt exhaustion" {
+    let policy = TransportRetryPolicy { max_elapsed_seconds: 2000u64, max_attempts: 4u64 }
+    let first = transport_retry_decision(0u64, 0u64, false, policy)
+    assert first.kind is .RetryScheduled
+    assert first.retry_delay_seconds == 30u64
+    assert first.next_attempt == 1u64
+    let fourth = transport_retry_decision(3u64, 200u64, false, policy)
+    assert fourth.kind is .RetryScheduled
+    assert fourth.retry_delay_seconds == 900u64
+    assert transport_retry_decision(4u64, 200u64, false, policy).kind is .AttemptsExhausted
+    assert transport_retry_decision(1u64, 900u64, false, TransportRetryPolicy { max_elapsed_seconds: 900u64, max_attempts: 4u64 }).kind is .DeadlineExceeded
+    assert transport_retry_decision(3u64, 450u64, false, TransportRetryPolicy { max_elapsed_seconds: 900u64, max_attempts: 5u64 }).kind is .DeadlineExceeded
+    assert transport_retry_decision(1u64, 1u64, true, policy).kind is .Cancelled
+}
+
+test "fixture credential store rotates refreshes redacts diagnostics and revokes fake credentials" {
+    let store = FixtureCredentialStore {}
+    assert !fixture_credential_store_put(mut store, "", "fixture-access-1", "fixture-refresh-1", 200u64, 3u64)
+    assert fixture_credential_store_put(mut store, "platform-key-ref", "fixture-access-1", "fixture-refresh-1", 200u64, 3u64)
+    let .Some(access) = fixture_credential_access_token(store, "platform-key-ref", 100u64) else { assert false; return }
+    assert access == "fixture-access-1"
+    assert fixture_credential_access_token(store, "platform-key-ref", 200u64).is_none()
+    assert fixture_credential_refresh(mut store, "platform-key-ref", 100u64, 300u64)
+    let .Some(rotated) = fixture_credential_access_token(store, "platform-key-ref", 100u64) else { assert false; return }
+    assert rotated == "fixture-access-token-generation-2"
+    let diagnostic = fixture_credential_diagnostic(store, "platform-key-ref")
+    assert diagnostic.contains("platform-key-ref")
+    assert diagnostic.contains("generation=2")
+    assert !diagnostic.contains("fixture-access")
+    assert !diagnostic.contains("fixture-refresh")
+    assert fixture_credential_revoke(mut store, "platform-key-ref")
+    assert fixture_credential_access_token(store, "platform-key-ref", 100u64).is_none()
+}
+
+test "imap protocol parser accepts valid replies and rejects malformed framing" {
+    let tagged = parse_imap_protocol_line("a1 OK SELECT completed")
+    assert tagged.kind is .ImapTagged
+    assert tagged.tag == "a1"
+    assert tagged.text == "OK SELECT completed"
+    let untagged = parse_imap_protocol_line("* OK [UIDVALIDITY 42] ready")
+    assert untagged.kind is .ImapUntagged
+    assert untagged.text.contains("UIDVALIDITY 42")
+    assert parse_imap_protocol_line("").kind is .Malformed
+    assert parse_imap_protocol_line("*").kind is .Malformed
+    assert parse_imap_protocol_line("bad! OK").kind is .Malformed
+    assert parse_imap_protocol_line("a1").kind is .Malformed
+    assert parse_imap_protocol_line("a1 OK bad\x01control").kind is .Malformed
+}
+
+test "smtp protocol parser distinguishes continuation final and malformed replies" {
+    let continuation = parse_smtp_reply_line("250-STARTTLS")
+    assert continuation.kind is .SmtpReply
+    assert continuation.code == 250u64
+    assert continuation.continuation
+    let final = parse_smtp_reply_line("250 OK")
+    assert final.kind is .SmtpReply
+    assert !final.continuation
+    assert final.text == "OK"
+    assert parse_smtp_reply_line("25").kind is .Malformed
+    assert parse_smtp_reply_line("abc OK").kind is .Malformed
+    assert parse_smtp_reply_line("099 BAD").kind is .Malformed
+    assert parse_smtp_reply_line("250_OK").kind is .Malformed
+    assert parse_smtp_reply_line("250 OK\x7f").kind is .Malformed
+}
+
+test "http protocol parser accepts gmail shaped status lines and rejects malformed data" {
+    let ok = parse_http_status_line("HTTP/1.1 200 OK")
+    assert ok.kind is .HttpStatus
+    assert ok.code == 200u64
+    assert ok.text == "OK"
+    let conflict = parse_http_status_line("HTTP/1.1 409 Conflict")
+    assert conflict.code == 409u64
+    assert parse_http_status_line("HTTP/2 200 OK").kind is .Malformed
+    assert parse_http_status_line("HTTP/1.1 20").kind is .Malformed
+    assert parse_http_status_line("HTTP/1.1 abc OK").kind is .Malformed
+    assert parse_http_status_line("HTTP/1.1 700 NO").kind is .Malformed
+    assert parse_http_status_line("HTTP/1.1 200 OK\nSet-Cookie: fixture").kind is .Malformed
+}
+
+test "smtp loopback repeated offline retries reach deterministic deadline without consuming operation" {
+    let transport = mock_smtp_transport("acct-loopback")
+    let first = mock_smtp_submit(mut transport, "op-deadline", MockSmtpSubmitOptions { offline: true })
+    assert first.kind is .RetryScheduled
+    assert first.retry_delay_seconds == 30u64
+    let second = mock_smtp_submit(mut transport, "op-deadline", MockSmtpSubmitOptions { offline: true })
+    assert second.retry_delay_seconds == 120u64
+    let third = mock_smtp_submit(mut transport, "op-deadline", MockSmtpSubmitOptions { offline: true })
+    assert third.retry_delay_seconds == 300u64
+    let fourth = mock_smtp_submit(mut transport, "op-deadline", MockSmtpSubmitOptions { offline: true })
+    assert fourth.kind is .RetryScheduled
+    assert fourth.retry_delay_seconds == 0u64
+    assert transport.status.phase is .Failed
+    assert transport.status.backoff_elapsed_seconds == 450u64
+    assert transport.completed_operation_ids.len() == 0u64
+}
