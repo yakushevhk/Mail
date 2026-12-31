@@ -454,7 +454,7 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
     let scaled_exact_subject = scaled_thread_subject_exact_index(search, s.fixture_scale)
     let scaled_snippet_possible = scaled_thread_snippet_fixed_text_can_match(search)
     let scaled_body_possible = scaled_body_fixed_text_can_match(search)
-    let filtered: Vec<u64> = []
+    let filtered: Vec<u64> = if q.is_empty() || scaled_subject_matches_all { Vec.with_capacity(s.threads.len()) } else { [] }
     for i in 0..s.threads.len() {
         let thread = s.threads[i]
         let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
@@ -482,10 +482,27 @@ priv fn append_flattened_group(mut entries: Vec<ThreadListEntry>, move group_ind
     }
 }
 
-priv fn flatten_thread_entries(visible: Vec<u64>, threads: Vec<ThreadSummary>) -> Vec<ThreadListEntry> {
-    // Preserve the legacy exact output order (all Today rows, then Yesterday,
-    // then Older) with one classification pass instead of scanning the full
-    // visible corpus once per section. Large broad searches often match every row.
+priv fn flatten_thread_entries(visible: Vec<u64>, threads: Vec<ThreadSummary>, mode: SortMode) -> Vec<ThreadListEntry> {
+    let entries: Vec<ThreadListEntry> = Vec.with_capacity(visible.len() + 3u64)
+    if mode is .Newest {
+        // Newest ordering is timestamp-monotonic, so date sections are contiguous.
+        // Emitting headers in that single pass is exactly the legacy section order
+        // (Today, Yesterday, Older) without allocating three per-section copies.
+        let current_group = std.u64.MAX
+        for source_ix in visible {
+            let group = date_group(threads[source_ix].updated_at)
+            if group != current_group {
+                entries.push(.Header(group))
+                current_group = group
+            }
+            entries.push(.Thread(source_ix))
+        }
+        return entries
+    }
+
+    // Oldest and Priority may interleave timestamps relative to the fixed display
+    // section order. Preserve the exact legacy output (all Today rows, then
+    // Yesterday, then Older) with one classification pass into per-section indices.
     let groups0: Vec<u64> = []
     let groups1: Vec<u64> = []
     let groups2: Vec<u64> = []
@@ -496,7 +513,6 @@ priv fn flatten_thread_entries(visible: Vec<u64>, threads: Vec<ThreadSummary>) -
             _ => groups2.push(source_ix)
         }
     }
-    let entries: Vec<ThreadListEntry> = []
     append_flattened_group(mut entries, move groups0, 0u64)
     append_flattened_group(mut entries, move groups1, 1u64)
     append_flattened_group(mut entries, move groups2, 2u64)
@@ -504,8 +520,8 @@ priv fn flatten_thread_entries(visible: Vec<u64>, threads: Vec<ThreadSummary>) -
 }
 
 priv fn build_thread_vlist(s: AppState, entries: Vec<ThreadListEntry>) -> ui.VList {
-    let heights: Vec<i64> = []
-    let heads: Vec<bool> = []
+    let heights: Vec<i64> = Vec.with_capacity(entries.len())
+    let heads: Vec<bool> = Vec.with_capacity(entries.len())
     for entry in entries {
         match entry {
             .Header(_) => heights.push(ui.engine.units(thread_header_height(s)))
@@ -540,12 +556,11 @@ priv fn entry_offset_units(s: AppState, entries: Vec<ThreadListEntry>, pos: u64)
 
 priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool, visible: Vec<u64>) {
     let old_shown = s.thread_vlist.shown()
-    let old_entries = s.thread_entries.clone()
     let anchor_id = ""
     if preserve_offset {
         let row = old_shown.anchor
-        while row < old_shown.end && row < old_entries.len() {
-            let id = entry_thread_id(s, old_entries, row)
+        while row < old_shown.end && row < s.thread_entries.len() {
+            let id = entry_thread_id(s, s.thread_entries, row)
             if !id.is_empty() {
                 anchor_id = id
                 break
@@ -553,7 +568,7 @@ priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool
             row += 1u64
         }
     }
-    let entries = flatten_thread_entries(visible, s.threads)
+    let entries = flatten_thread_entries(visible, s.threads, s.sort_mode)
     let old_offset = if preserve_offset && s.thread_vlist.len() > 0u64 { s.thread_vlist.offset() } else { 0 }
     s.thread_vlist = build_thread_vlist(s, entries)
     s.thread_entries = entries
@@ -4743,7 +4758,7 @@ pub fn bench_virtual_entries_50000(mut b: std.perf.Bencher) -> u64 {
     let rows = visible_thread_indices(s)
     let acc = 0u64
     while b.step() {
-        let entries = flatten_thread_entries(rows, s.threads)
+        let entries = flatten_thread_entries(rows, s.threads, s.sort_mode)
         acc = acc.wrapping_add(entries.len().black_box())
     }
     acc

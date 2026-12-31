@@ -1456,3 +1456,22 @@ test "embedded mime fixture removes working-directory dependency and remains saf
     assert message.attachments.len() == 1u64
     assert message.attachments[0].filename == "mime-notes.txt"
 }
+
+test "flattened date sections preserve exact fixed section order across sort modes" {
+    let threads: Vec<ThreadSummary> = []
+    threads.push(ThreadSummary { id: "today", account_id: "acct-mock", subject: "Today", participants: "Mina", snippet: "Snippet", message_count: 1u64, unread_count: 0u64, updated_at: 1767050000u64 })
+    threads.push(ThreadSummary { id: "yesterday", account_id: "acct-mock", subject: "Yesterday", participants: "Mina", snippet: "Snippet", message_count: 1u64, unread_count: 0u64, updated_at: 1767044000u64 })
+    threads.push(ThreadSummary { id: "older", account_id: "acct-mock", subject: "Older", participants: "Mina", snippet: "Snippet", message_count: 1u64, unread_count: 0u64, updated_at: 1u64 })
+    let newest = flatten_thread_entries([0u64, 1u64, 2u64], threads, .Newest)
+    let oldest = flatten_thread_entries([2u64, 1u64, 0u64], threads, .Oldest)
+    let priority = flatten_thread_entries([0u64, 2u64, 1u64], threads, .Priority)
+    for entries in [newest, oldest, priority] {
+        assert entries.len() == 6u64
+        assert entries[0] is .Header(0u64)
+        assert entries[1] is .Thread(0u64)
+        assert entries[2] is .Header(1u64)
+        assert entries[3] is .Thread(1u64)
+        assert entries[4] is .Header(2u64)
+        assert entries[5] is .Thread(2u64)
+    }
+}
