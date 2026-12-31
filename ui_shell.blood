@@ -2255,12 +2255,16 @@ priv fn draw_attachment_card(attachment: Attachment, p: Palette, mut v: ui.View<
     }
 }
 
+priv fn reader_toolbar_uses_compact_actions(width: f32) -> bool {
+    width < 560.0
+}
+
 priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
     let pane_style = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 0.0) })
     v.col("reader-pane", ui.Box { w: .Fill, h: .Fill, style: pane_style }) { mut v =>
         if selected_message(s) is .Some(message) {
             v.col("reader-column", ui.Box { w: .Fill, h: .Fill, max_w: 1100.0, gap: 0.0 }) { mut v =>
-                let narrow_toolbar = v.width() < 520.0
+                let narrow_toolbar = reader_toolbar_uses_compact_actions(v.width())
                 if narrow_toolbar {
                     v.col("reader-toolbar", ui.Box { gap: 2.0, pad: ui.Insets.xy(8.0, 6.0) }) { mut v =>
                         v.row("primary-actions", ui.Box { align: .Center, gap: 3.0 }) { mut v =>
