@@ -1,0 +1,26 @@
+=== /tmp/bm-next-drivers/bm-drive-desktop.sh 18:33:46
+rc=0
+=== /tmp/bm-next-drivers/bm-drive-postcomposer.sh 18:34:41
+rc=0
+=== /tmp/bm-next-drivers/bm-drive-composer.sh 18:35:13
+False
+rc=0
+=== /tmp/bm-next-drivers/bm-drive-attachment.sh 18:35:46
+rc=0
+=== /tmp/bm-next-drivers/bm-drive-settings.sh 18:35:57
+rc=0
+=== /tmp/bm-next-drivers/bm-drive-accounts.sh 18:36:29
+rc=0
+=== /tmp/bm-next-drivers/bm-drive-narrow.sh 18:36:53
+rc=0
+=== /tmp/bm-next-drivers/bm-drive-corrected-final.sh 18:37:33
+rc=0
+=== /tmp/bm-next-drivers/bm-drive-narrow-fix.sh 18:37:45
+rc=0
+=== /tmp/bm-next-drivers/bm-drive-narrow-discard-final.sh 18:38:07
+rc=0
+=== /tmp/bm-next-retest.sh 18:38:25
+rc=0
+=== /tmp/bm-next-virtual-smoke.sh 18:39:30
+rc=0
+done

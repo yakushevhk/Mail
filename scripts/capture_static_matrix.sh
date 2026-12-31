@@ -4,6 +4,7 @@
 set -euo pipefail
 BIN=${1:?binary path required}
 OUT=${2:?output directory required}
+LABEL=${3:-after}
 mkdir -p "$OUT"
 export DISPLAY=${DISPLAY:-:0}
 if xdotool search --name BloodMail >/dev/null 2>&1; then
@@ -20,7 +21,7 @@ window_for_pid() {
   done
   return 1
 }
-for width in 320 390 768 1280 1440; do
+for width in 320 390 768 1280 1440 1920; do
   for theme in dark light; do
     cfg="/tmp/bloodmail-static-${width}-${theme}.prefs"
     state="/tmp/bloodmail-static-${width}-${theme}.state"
@@ -38,7 +39,7 @@ for width in 320 390 768 1280 1440; do
     [ -n "$wid" ] || { echo "window for pid $pid not found" >&2; kill "$pid" 2>/dev/null || true; exit 1; }
     wmctrl -i -r "$wid" -e 0,0,0,"$width",800 || true
     sleep 1.5
-    import -window "$wid" "$OUT/static-after-${width}-${theme}.png"
+    import -window "$wid" "$OUT/static-${LABEL}-${width}-${theme}.png"
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
   done

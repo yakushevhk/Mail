@@ -1,0 +1,6 @@
+BloodMail synthetic attachment export
+filename=empty-states.sketch
+mime_type=application/octet-stream
+declared_size=18219008
+
+This deterministic demo attachment has no source bytes. Imported MIME attachments retain and export their exact decoded bytes instead.

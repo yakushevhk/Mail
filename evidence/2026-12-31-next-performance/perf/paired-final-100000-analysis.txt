@@ -1,0 +1,14 @@
+file: /tmp/bm-37-perf/paired-100000-n15.csv
+baseline
+  first_window_ms: median=50.000 mean=55.200 min=44.000 max=84.000
+  rss_kb: median=187796.000 mean=187837.067 min=187360.000 max=188392.000
+  pss_kb: median=128865.000 mean=128883.000 min=128551.000 max=129281.000
+  threads: median=36.000 mean=36.000 min=36.000 max=36.000
+  idle_cpu_percent: median=0.000 mean=0.000 min=0.000 max=0.000
+current
+  first_window_ms: median=49.000 mean=51.933 min=43.000 max=69.000
+  rss_kb: median=183316.000 mean=183249.067 min=182820.000 max=183600.000
+  pss_kb: median=124273.000 mean=124290.800 min=124102.000 max=124556.000
+  threads: median=36.000 mean=36.000 min=36.000 max=36.000
+  idle_cpu_percent: median=0.000 mean=0.000 min=0.000 max=0.000
+paired_first_window_delta_ms: median=-2.000 mean=-3.267 min=-30.000 max=23.000 positive=6 negative=8

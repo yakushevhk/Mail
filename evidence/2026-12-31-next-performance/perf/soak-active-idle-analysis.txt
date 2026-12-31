@@ -1,0 +1,30 @@
+$ python3 scripts/analyze_active_soak.py /tmp/bm-37-soak.csv
+file: /tmp/bm-37-soak.csv
+scale 50000:
+  samples=61 duration_seconds=1800
+  rss_first_warm_kb=177704 rss_last_kb=178360 rss_min_kb=177704 rss_max_kb=178360 rss_span_kb=656
+  threads_first=36 threads_last=36 threads_min=36 threads_max=36
+  active_post60s_cpu_percent mean=10.812 median=10.683 min=9.000 max=14.067 samples=28
+  idle_post60s_cpu_percent mean=0.330 median=0.000 min=0.000 max=10.100 samples=31
+  warm_rss_slope_kb_per_minute=15.458
+scale 100000:
+  samples=61 duration_seconds=1800
+  rss_first_warm_kb=187748 rss_last_kb=188004 rss_min_kb=187748 rss_max_kb=188004 rss_span_kb=256
+  threads_first=36 threads_last=36 threads_min=36 threads_max=36
+  active_post60s_cpu_percent mean=10.831 median=10.717 min=9.267 max=14.167 samples=28
+  idle_post60s_cpu_percent mean=0.335 median=0.000 min=0.000 max=10.267 samples=31
+  warm_rss_slope_kb_per_minute=8.570
+
+$ python3 /tmp/analyze-fully-idle.py /tmp/bm-37-soak.csv
+scale 50000
+ fully_idle_cpu mean 0.004 median 0.000 min 0.000 max 0.033 samples 30
+ idle rss first 178360 last 178360 min 178360 max 178360 span 0
+ threads min 1 max 36 last 36
+scale 100000
+ fully_idle_cpu mean 0.004 median 0.000 min 0.000 max 0.033 samples 30
+ idle rss first 188004 last 188004 min 188004 max 188004 span 0
+ threads min 1 max 36 last 36
+
+additional warm/active RSS accounting
+50000 sample1_rss 177700 active_last 178356 idle_final 178360 warm_to_idle_delta 660
+100000 sample1_rss 187744 active_last 187992 idle_final 188004 warm_to_idle_delta 260

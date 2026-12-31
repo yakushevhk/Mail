@@ -16,9 +16,9 @@ This page records measured evidence for the deterministic native demo. It separa
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
 | Redesign paired baseline commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
 | Redesign paired baseline SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
-| Current application-code commit | `27d446a7eaf9f5f4c2400087321125701b0fe2f7` |
-| Current CI release SHA256 | `d49940560a891434ec0e813ea2fd7898d01ed6e8d92e80278753937f470b0f26` |
-| Interactive validation binary SHA256 | `3d5efed7173d44ad6c86e219e807f034de409aedcd617061f9b186d4464f2c15` |
+| Current application-code commit | `37f4d45994eeb56ea36d1d5c79729d33d8fc46c6` |
+| Current CI release SHA256 | `2666f9a19c90fb94d402c22701febe08db5cdb24f16df787d030bb435f7b9e5f` |
+| Interactive validation binary SHA256 | `71211ba6cb0a6638b3c5c956fabebe2349f09013fe723d0f1d37094f22661b13` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -29,12 +29,45 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 176/176 pass
+blood test   — 180/180 pass
 blood bench  — 17 benchmark entry points pass
 blood build  — pass
 ```
 
 Hosted Linux regression CI is executable on the free GitHub-hosted `ubuntu-24.04` runner and has repeatedly run `check`, `test`, benchmarks, and release build on same-branch commits. Exact final-run links are recorded in the pull request and responsive validation report; no paid runner is used.
+
+## December 31 next-performance round
+
+Exact application commit `37f4d45994eeb56ea36d1d5c79729d33d8fc46c6`; exact interactive validation binary SHA-256 `71211ba6cb0a6638b3c5c956fabebe2349f09013fe723d0f1d37094f22661b13`; exact hosted application CI [run 53011957450](https://github.com/yakushevhk/Mail/actions/runs/53011957450) passed check, lint, 180/180 tests, all 17 benchmark entry points, and release build. Full report: [`validation-next-performance-dec31-linux.md`](validation-next-performance-dec31-linux.md).
+
+### Kept optimizations
+
+- fixed-height virtual row tags are packed into one `u64` per row instead of parallel height/header arrays;
+- the mail list uses a compact fixed-row virtual index rather than multi-MiB general Fenwick trees;
+- no-search/Newest rows are constructed directly in one source pass;
+- row realization uses a conservative viewport estimate instead of realizing up to 2000 pt;
+- trailing overscan is zero after regression-testing the synchronous scroll/draw invariant, while leading overscan remains;
+- exact generated-subject search uses a decimal-prefix-aware inverse index for unmodified scaled fixtures and falls back to a full scan once non-generated threads exist.
+
+### Exact results
+
+| Measurement | Result | Target verdict |
+|---|---:|---|
+| Local 100k exact typed search, focused n=80 | 0.000387 ms median / 0.000452 ms p95 | PASS vs <=2.90 ms p95 |
+| Hosted 100k exact typed search | 0.000409 ms median / 0.000410 ms p95 | PASS |
+| Local 100k broad prefix, focused n=80 | 1.529115 ms median / 2.283128 ms p95 | PASS vs <=2.70 ms p95 |
+| Hosted 100k broad prefix | 1.161721 ms median / 1.172673 ms p95 | PASS |
+| Paired 1k startup proxy | 33 ms median | FAIL vs <=29 ms; no same-feature improvement |
+| Paired 50k startup proxy | 31 ms median | FAIL vs <=29 ms and no >=20% improvement |
+| Paired 100k startup proxy | 49 ms median | FAIL vs <=29 ms and no >=20% improvement |
+| Paired 1k RSS | 164692 KiB median | FAIL vs <=164668 KiB by 24 KiB |
+| Paired 50k RSS | 173848 KiB median | PASS vs <=180904 KiB |
+| Paired 100k RSS | 183316 KiB median | PASS vs <=192748 KiB |
+| Final 50k active+idle soak | 178360 KiB exactly flat across all fully idle samples; threads exactly 36 | PASS vs <=180904 KiB |
+| Final 100k active+idle soak | 188004 KiB exactly flat across all fully idle samples; threads exactly 36 | PASS vs <=192748 KiB |
+| Fully idle soak CPU | mean 0.004% at both scales, median 0.000%, max interval 0.033% | PASS vs <=0.2% |
+
+The exact-search fast path is specific to the deterministic scaled corpus and is documented as indexed-cache architecture evidence, not real-provider search performance proof. Startup remains dominated by native window/runtime visibility noise; earlier intermediate batches showed larger apparent improvements, but exact final paired evidence does not support claiming the startup target. Raw paired CSVs, analyses, focused benchmark output, CI artifacts, and target evaluation are in [`../evidence/2026-12-31-next-performance/perf/`](../evidence/2026-12-31-next-performance/perf/). The 1800-second concurrent active+idle soak ended with exactly flat fully idle RSS (178360/188004 KiB), mean fully idle CPU 0.004%, median 0.000%, and exactly 36 threads at both scales. Active input realization produced bounded warm increases (+660/+260 KiB) before the idle phase; this is documented rather than relabeled as whole-window flat RSS.
 
 ## December 31 transport-readiness performance round
 

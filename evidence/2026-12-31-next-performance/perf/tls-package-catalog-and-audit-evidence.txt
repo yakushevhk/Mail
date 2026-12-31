@@ -1,0 +1,300 @@
+$ blood pkg search --json tls
+{"schema_version":1,"ok":true,"command":"search","query":"tls","count":4,"total":119,"packages":[{"name":"tls","category":"Networking","summary":"TLS 1.3 and certificate checks; only `tls.io` uses sockets","early":false,"external":true,"caps":["Fs"],"ffi":"none","add":"blood pkg add tls"},{"name":"tls.io","category":"Networking","summary":"TLS 1.3 and certificate checks; only `tls.io` uses sockets","early":false,"external":true,"caps":["Fs","Net"],"ffi":"none","add":"blood pkg add tls.io"},{"name":"tls.openssl","category":"Networking","summary":"Linux OpenSSL 3 `tls.Tls`","early":true,"external":true,"caps":["Fs","Random"],"ffi":"own","add":"blood pkg add tls.openssl"},{"name":"http.tls","category":"Networking","summary":"HTTPS for `http` clients","early":false,"external":true,"caps":["Clock","Fs","Net","Process","Random","Scheduler"],"ffi":"none","add":"blood pkg add http.tls"}]}
+
+$ blood pkg add tls --caps Fs --dry-run
+pkg (dry-run): would add tls
+  Dep { name: "tls", source: .Blood, caps: [.Fs] }
+  + tls 0.1.0 (5e39bf1df33b)
+
+--- cached tls package manifest (first 20 lines)
+/// EARLY PRE-ALPHA and UNAUDITED. Do not use in production.
+/// APIs will change.
+///
+/// `tls`: TLS 1.3 (RFC 8446) and X.509 path validation (RFC 5280), sans-I/O, over `std` alone.
+/// All record ciphers are Blood. Declares `caps: [.Fs]` solely because `TrustStore.system()`
+/// requests `std.sys.TlsRoots` (which currently widens from `.Fs`); no non-test function requests
+/// `std.sys.Fs` or any other host service, and only tests request broader host access.
+Package {
+    name: "tls"
+    caps: [.Fs]
+    test_caps: [.Process, .Env, .Stdio, .Scheduler]
+    test_deps: [Dep { name: "verify" }]
+}
+
+--- cached tls README security/capability lines
+# tls
+
+> [!WARNING]
+> **Blood TLS is early pre-alpha and unaudited. Do not use it in production.** APIs will change.
+> See [audit onboarding](tls-audit-onboarding.md).
+
+Sans-I/O TLS 1.3 and X.509 path validation in Blood.
+
+Caller supplies incoming bytes, verification time and 32 fresh random bytes per handshake.
+`step` consumes complete records from `rx` and appends outgoing records to `tx`. Pure Blood over
+`std`, with no foreign symbols or package C sources. `pkg/tls/package.blood` currently declares
+`caps: [.Fs]` solely because `TrustStore.system()` requests `std.sys.TlsRoots` (which currently
+widens from `.Fs` because manifests have no dedicated `.TlsRoots` word; the manifest therefore
+permits `.Fs`, though no non-test function in `pkg/tls` requests `std.sys.Fs` or any other host
+service).
+
+Both roles support all three RFC 8446 §B.4 suites, X25519/P-256, at most one HelloRetryRequest and
+ALPN. The server selects an SNI identity with optional fallback and signs CertificateVerify with
+Ed25519, ECDSA P-256/P-384 (RFC 6979), or RSA-PSS (`rsa_pss_rsae_sha256/384/512`) for
+2048–4096-bit two-prime keys. RSA-PSS signing is blinded and post-checked (a failed post-check wipes the candidate signature before returning `BadSignature`); signing failures (blinding
+exhaustion, failed `r * r^-1 == 1 mod n`, malformed packed RSA keys, mismatched key/scheme pairs)
+fail `BadSignature` rather than trapping, and in a server handshake fail `Rule.InternalError`
+(`internal_error`) before `ServerHello`. Client verifies Ed25519, ECDSA P-256/P-384, RSA-PSS
+(`rsa_pss_rsae_*`, `rsa_pss_pss_*`); PKCS#1 v1.5 is certificate-only.
+
+`ServerIdentity.from_pem` loads a leaf-first chain (up to 8 certificates) and an unencrypted
+key: PKCS#8 (Ed25519, P-256/P-384, two-prime RSA), SEC1 (P-256/P-384), or PKCS#1 (two-prime RSA); encrypted keys are rejected. It
+checks links, CA/usage constraints, RSA CRT relations and key correspondence. `ServerKey` is a public type with private fields wrapped behind linear `WipeGuard` (cleared via `wipe`); RSA needs an `rsaEncryption` leaf key.
+The client checks chain, trust store, time and SAN DNS/IP; common names never establish identity.
+
+`Cert.sans(der)` returns supported names in certificate order as `Cert.San` values: `Dns(str)`,
+`Uri(str)`, `Ip(std.sys.IpAddr)` or `Email(str)`. It skips other valid name forms and returns an
+empty vector when the SAN extension is absent. Extraction does not verify identity.
+
+`cert_client_leaf_p256` issues a clientAuth leaf with one critical URI SAN. The writer preserves
+the exact ASCII bytes of an absolute URI with a nonempty scheme-specific part. Invalid URIs and
+URIs longer than 65536 bytes fail with `CertWriteError.BadUri`. An issuer with extended key usage
+must permit clientAuth for this leaf or serverAuth for `cert_leaf_p256`.
+
+TLS 1.3 only; NewSessionTicket is parsed and discarded. No resumption, 0-RTT, client certificate
+authentication, `rsa_pss_pss_*` leaf signing or OCSP/CRL checking.
+
+## Using it
+
+`Net` is the transport: `read` appends arrived bytes and returns how many (0 at EOF);
+
+--- audit onboarding security status and non-goals excerpts
+# External Auditor Onboarding Pack: Blood TLS 1.3 and X.509 Stack
+
+- **Repository:** [anomalyco/blood](https://github.com/anomalyco/blood) (MIT license)
+- **Snapshot date:** 2026-12-20, with line and test counts from 2026-12-21 (re-verify counts and
+  hashes at the frozen audit commit)
+- **Security status:** Early pre-alpha, unaudited pure-Blood TLS 1.3 and X.509 implementation. **Do
+  not use it in production.** Automated CI checks are not an independent audit.
+- **Audience:** Cryptography and systems-security auditors familiar with Rust, C, or Go.
+
+This pack covers five topics:
+
+1. A concise Blood language primer focused on semantics that affect cryptographic code.
+### 2.4 Explicit Non-Goals and Known Limitations
+
+**Implemented surface:** TLS 1.3 (RFC 8446); cipher suites `TLS_AES_128_GCM_SHA256`,
+`TLS_AES_256_GCM_SHA384`, and `TLS_CHACHA20_POLY1305_SHA256` (16,384-byte max plaintext, 16,640-byte
+max ciphertext, 16,385-byte max inner plaintext); key exchange `X25519` and `Secp256r1` (P-256); at
+most one `HelloRetryRequest`; ALPN; `KeyUpdate` (automatic write rotation at 2^23 records, read-side
+request at 2^23, `SeqOverflow` error at 2^24); X.509 v3 path validation (RFC 5280) with SAN DNS/IP
+matching; Ed25519, ECDSA P-256/P-384 (RFC 6979 deterministic signing), RSA-PSS
+(`rsa_pss_rsae_{sha256,sha384,sha512}` verify and CRT sign for 2048–4096-bit two-prime keys with
+seed-derived salt; `rsa_pss_pss_*` client verify only), and RSA PKCS#1 v1.5 (certificate signature
+verification only).
+
+**Explicit non-goals (not implemented or out of scope):**
+
+- TLS 1.2 and earlier protocol versions.
+- Session resumption (`NewSessionTicket` is parsed and discarded) and 0-RTT early data.
+- Client-certificate authentication (mTLS).
+- Revocation checking via OCSP, OCSP stapling, or CRLs.
+- Post-quantum key exchange or signatures (`X25519MLKEM768`, ML-DSA), `X448`, and `secp384r1` ECDHE
+  negotiation (`p384_public_into` and `p384_shared` exist in `pkg/tls`, but `Group` in
+  `pkg/tls/types.blood` offers only `X25519` and `Secp256r1`).
+- Encrypted private key loading (`ServerIdentity.from_pem` rejects encrypted keys).
+- `rsa_pss_pss_*` server signing.
+- Common-name (CN) host matching (only SAN DNS/IP entries establish host identity).
+- Linux kTLS (`std/os/ktls.blood`, 448 raw / 312 code LOC; zero non-test callers, unused by
+  `pkg/tls`).
+- `std/hash.blood` (BLAKE3 and Xxh64), `std/bigint.blood`, and unused `std/crypto/` modules
+  (`argon2.blood`, `blake2b.blood`, `blake2s.blood`, `md5.blood`, `redacted.blood`, `sha1.blood`,
+  `sha3.blood`, `siphash.blood`).
+- Unoptimized `--dev` binaries, unoptimized LLVM `--opt 0` builds, and the BIR VM.
+
+**Known limitations on `dev`:**
+
+- **RSA-CRT blinding:** `pkg/tls/rsa_sign.blood` applies full mod-`n` base blinding
+  (`m_blind = m * r^e mod n` before any mod-`p` / mod-`q` reduction, Montgomery entry, or Garner
+
+--- public Tls service signature excerpt
+
+--- trust store public boundary
+61:pub fn TrustStore.new() -> TrustStore { TrustStore { anchors: [], skipped: 0, digest: TRUST_EMPTY_DIGEST, denied: [], fp: TRUST_EMPTY_DIGEST } }
+63:pub fn TrustStore.len(t: TrustStore) -> u64 { t.anchors.len() }
+67:pub fn TrustStore.anchors(t: TrustStore) -> [TrustAnchor] from { t } { t.anchors.view_of() }
+71:pub fn TrustStore.skipped(t: TrustStore) -> u64 { t.skipped }
+78:pub fn TrustStore.fingerprint(t: TrustStore) -> [u8; 32] { t.fp }
+115:pub fn TrustStore.insert_denied_der(mut t: TrustStore, der: [u8]) {
+131:pub fn TrustStore.has_denied(t: TrustStore) -> bool { !t.denied.is_empty() }
+136:pub fn TrustStore.is_denied(t: TrustStore, der: [u8]) -> bool {
+155:pub fn TrustStore.insert_der(mut t: TrustStore, der: [u8]) fails { CertRejected } {
+168:pub fn TrustStore.from_pem(pem: [u8]) -> TrustStore fails { Error } {
+320:pub fn TrustStore.from_source(src: std.sys.RootSource) -> TrustStore fails { Error } {
+335:pub fn TrustStore.system() -> TrustStore needs { std.sys.TlsRoots } fails { Error } {
+
+--- tls.io dry-run authority result
+pkg: authority approval required (no files modified)
+  transitive dependency 'tls' (via tls.io -> tls) requires caps: [.Fs]
+    grants:   Grant { via: ["tls.io", "tls"], caps: [.Fs] }
+
+--- cached tls.io package manifest
+/// EARLY PRE-ALPHA and UNAUDITED. Do not use in production.
+/// APIs will change.
+///
+/// `tls.io`: non-blocking TLS handshakes and record streams over std networking.
+Package {
+    name: "tls.io"
+    caps: [.Fs, .Net]
+    test_caps: [.Clock]
+    deps: [Dep { name: "tls", caps: [.Fs] }]
+}
+
+--- tls.io README deadline/cancellation/truncation excerpts
+# tls.io
+
+> [!WARNING]
+> **Blood TLS is early pre-alpha and unaudited. Do not use it in production.** APIs will change.
+>
+> `tls.io` wraps [Blood's TLS 1.3 implementation](../README.md). See the [security policy](../../../.github/SECURITY.md).
+
+`tls.io` connects the sans-I/O TLS state machines in `pkg/tls` to non-blocking sockets. It owns each `std.os.Fd` until the handshake or stream closes.
+
+## Handshake
+
+Construct a client or server with `Handshake.client` or `Handshake.server`. The socket must already be non-blocking. Call `Handshake.drive` once after construction, then again each time the socket is ready. A drive at or after the deadline fails with `HandshakeError.Timeout`.
+
+`Drive.Waiting` retains the handshake. `Drive.Open` returns an established `Stream`. `HandshakeError` is `Timeout`, `Io` (socket failure or EOF before the handshake finishes) or `Protocol` (TLS failure). Every failure closes the socket and wipes handshake state. `Handshake.close` does the same for a waiting handshake.
+
+If your event loop owns the deadline, construct with `Handshake.client_manual` or `Handshake.server_manual` and call `Handshake.advance()` instead. The client timestamp still sets the time for certificate checks. Check the deadline before each advance and call `Handshake.close` on timeout. Manual handshakes have no internal deadline. Calling `drive` on one closes the socket and fails with `HandshakeError.Timeout`.
+
+`advance` returns the same `Drive` states and fails with the original `tls.Error`. `Io { fault }` carries the socket's `std.sys.IoError`, `Truncated { at }` identifies the phase interrupted by EOF, and `Protocol { rule, at }` keeps the rejected rule and phase.
+
+On `Waiting`, watch for writes if `Handshake.wants_write()` is true, otherwise reads. On `Open`, `Stream.alpn()` retains the selected protocol for the lifetime of the stream (`None` if none was negotiated).
+
+Use `Handshake.borrow_fd` or `Stream.borrow_fd` to register the socket with `std.sys.Poll`. A borrowed descriptor is valid only while its owner is alive. Borrow again from the `Stream` after `Drive.Open`.
+
+## Streams
+
+`Stream.write` accepts plaintext when earlier ciphertext has drained. `Flow.Blocked` means the caller should wait for writable readiness and retry. `Flow.Moved` counts accepted plaintext. Even after `Flow.Moved`, check `Stream.wants_write()` and drain any pending ciphertext before closing. Receiving the peer’s `close_notify` closes only the peer’s write side (RFC 8446 §6.1), so the local side can still write application data until it sends its own `close_notify` with `Stream.shutdown_write` or the session fails closed.
+
+`Stream.read` delivers at most one non-empty application-data record per call and leaves any further buffered records for the next call. It returns `Flow.Moved` for that record and `Flow.Blocked` once the socket has nothing more to give. A partial record reads on (`NeedMore`) and a record that carries no data is absorbed while reading continues, so one call delivers plaintext as soon as the socket completes a record; empty application records are progress and never become `Moved { n: 0 }`.
+
+`Stream.read` drains ciphertext this stream queued first, but transmit backpressure never becomes `Flow.Blocked` while a buffered record can still be opened: a reciprocal KeyUpdate waiting for a writable socket must not hold back the data behind it. A caller therefore asks for writable readiness for as long as `Stream.wants_write()` is true after `Flow.Blocked`, and readable readiness always, because reads must keep arriving.
+
+`Stream.read_buffered` opens only records already in the receive buffer and never reads the socket: it returns `Flow.Blocked` as soon as a complete record must arrive from the socket. A caller uses it to decode coalesced traffic while earlier ciphertext is still flushing. `Stream.flush` drains queued ciphertext without opening records or reading the socket; a send failure fails the session closed and drops the buffered ciphertext.
+
+A peer's `KeyUpdate(update_requested)` is answered once by a `KeyUpdate(update_not_requested)`. While that answer is undrained and no application data is sealed behind it, further requests still ratchet the read key but append nothing, so a peer that alternates requests with data cannot grow the transmit buffer without bound. The note clears when a call begins with an empty transmit buffer (`open`, `update_keys`: the answer reached the socket) or when `seal` or `seal_empty` appends application data behind it, so the next request is answered with a fresh record.
+
+`Stream.read` returns `Flow.Ended` after the peer's `close_notify` arrives; trailing bytes coalesced behind the alert are discarded (RFC 8446 §6.1), so a later receive cannot open them. A failure to drain queued ciphertext while handling `PeerClosed` returns `Flow.Failed { error }` and fails the session closed instead of reporting a clean end. TCP EOF without `close_notify` returns `Flow.Failed { error: tls.Error.Truncated { at: tls.Phase.Connected } }` and fails the session closed as well: both traffic secrets and keys are wiped and buffered ciphertext is dropped, so later reads, writes and `Stream.shutdown_write` all fail closed rather than writing into a dead connection. Socket send or receive failures fail the session closed and drop buffered ciphertext, so a retry cannot send the same application data twice. Protocol failures keep their `tls.Error` rule and best-effort alert, discard the rejected record from `rx`, and `Flow.Failed` carries socket failures as `tls.Error.Io { fault }` with the original kind and path.
+
+Call `Stream.shutdown_write` for a clean local close. It queues `close_notify`, wipes the session immediately, and returns `Shutdown`: `Shutdown.Done` once `close_notify` was fully sent, the socket's write side was shut down, and the descriptor closed; `Shutdown.Pending { closing }` on backpressure, keeping the descriptor open so the caller can poll `Closing.borrow` and retry `Closing.finish` (or discard via `Closing.close` / `Shutdown.close`); or `Shutdown.Failed { error }` with the descriptor closed on a dead session, send failure, or shutdown failure (`Io { fault }` preserves the socket error).
+
+`Stream.close` aborts the session and closes the descriptor without sending `close_notify`.
+
+## Buffered socket I/O
+
+`Wire.drain()` returns `Ok(true)` when the transmit buffer is empty, `Ok(false)` on backpressure, or `Err(tls.Error.Io { fault })`. A zero-byte send with bytes pending counts as a broken pipe. `Wire.receive()` appends ciphertext and returns `Flow`; here `Ended` means TCP EOF.
+
+`Wire.wants_write()` reports unsent bytes (`pending_write()`, `sent_bytes()`, `buffered_read()` expose buffer counts; `queue_write()`, `queue_read()`, `take_read()`, and `clear_read()` move bytes in and out without exposing internal fields). `Wire.needs_recv()` is true only when the receive buffer is empty or holds a partial record; TLS can process a complete record or reject an invalid header immediately. Use `Wire.flush()` for a status-only drain; `Flush.Failed { error }` keeps the socket failure instead of a bare unit variant. `Wire.into_fd()` and `Stream.into_fd()` zeroize buffered bytes and return the socket without closing it.
+
+## Verification
+
+```sh
+blood test pkg/tls/io/stream_tests.blood
+blood lint pkg/tls/io
+```
+
+The tests use loopback sockets for partial writes, slowloris timeout, descriptor reuse, application data, `close_notify`, plaintext rejection and truncation.
+
+--- tls.io public signature inventory
+20:pub struct Handshake {
+26:pub struct Stream {
+34:pub enum HandshakeError { Timeout, Io, Protocol }
+36:pub enum Drive {
+69:pub fn Handshake.server_manual(server: tls.TlsServer, move fd: std.os.Fd, seed: [u8; 32]) -> Handshake {
+75:pub fn Handshake.client_manual(move cfg: tls.ClientConfig, move fd: std.os.Fd, seed: [u8; 32], now: std.time.Timestamp) -> Handshake {
+81:pub fn Handshake.from_client_manual(client: tls.Client, move fd: std.os.Fd, seed: [u8; 32], now: std.time.Timestamp) -> Handshake {
+85:pub fn Handshake.server(server: tls.TlsServer, move fd: std.os.Fd, seed: [u8; 32], now_ms: u64, timeout_ms: u64) -> Handshake {
+92:pub fn Handshake.client(move cfg: tls.ClientConfig, move fd: std.os.Fd, seed: [u8; 32], now: std.time.Timestamp, now_ms: u64, timeout_ms: u64) -> Handshake {
+99:pub fn Handshake.from_client(client: tls.Client, move fd: std.os.Fd, seed: [u8; 32], now: std.time.Timestamp, now_ms: u64, timeout_ms: u64) -> Handshake {
+105:pub fn Handshake.borrow_fd(h: Handshake) -> std.os.BorrowedFd from { h } { h.wire.borrow() }
+106:pub fn Stream.borrow_fd(s: Stream) -> std.os.BorrowedFd from { s } { s.wire.borrow() }
+110:pub fn Handshake.wants_write(h: Handshake) -> bool from { h } { h.wire.wants_write() }
+113:pub fn Handshake.pending_write(h: Handshake) -> u64 { h.wire.pending_write() }
+116:pub fn Handshake.buffered_read(h: Handshake) -> u64 { h.wire.buffered_read() }
+121:pub fn Stream.from_session(move wire: Wire, move session: tls.Session, alpn: Option<str>) -> Stream {
+127:pub fn Stream.alpn(s: Stream) -> Option<str> { s.alpn.clone() }
+130:pub fn Stream.is_alive(s: Stream) -> bool { s.session.is_alive() }
+133:pub fn Stream.peer_closed(s: Stream) -> bool { s.session.peer_closed() }
+136:pub fn Stream.wants_write(s: Stream) -> bool from { s } { s.wire.wants_write() }
+139:pub fn Stream.pending_write(s: Stream) -> u64 { s.wire.pending_write() }
+143:pub fn Stream.sent_bytes(s: Stream) -> u64 { s.wire.sent_bytes() }
+146:pub fn Stream.buffered_read(s: Stream) -> u64 { s.wire.buffered_read() }
+149:pub fn Stream.needs_recv(s: Stream) -> bool { s.wire.needs_recv() }
+152:pub fn Stream.readable(s: Stream) -> u64 needs { std.sys.Net } fails { std.sys.IoError } {
+158:pub fn Handshake.close(move hs: Handshake) needs { std.sys.Net } {
+167:pub fn Handshake.drive(move state: Handshake, now_ms: u64) -> Drive needs { std.sys.Net } fails { HandshakeError } {
+186:pub fn Handshake.advance(move state: Handshake) -> Drive needs { std.sys.Net } fails { tls.Error } {
+276:pub fn Stream.read(move s: Stream, mut plain: std.bytes.Bytes) -> (Stream, Flow) needs { std.sys.Net } {
+285:pub fn Stream.read_buffered(move s: Stream, mut plain: std.bytes.Bytes) -> (Stream, Flow) needs { std.sys.Net } {
+350:pub fn Stream.write(move s: Stream, plain: [u8]) -> (Stream, Flow) needs { std.sys.Net } {
+356:pub fn Stream.write_pair(move s: Stream, head: [u8], body: [u8]) -> (Stream, Flow) needs { std.sys.Net } {
+385:pub fn Stream.flush(mut s: Stream) -> Flush needs { std.sys.Net } {
+393:pub struct Closing {
+399:pub enum Shutdown {
+406:pub fn Closing.borrow(c: Closing) -> std.os.BorrowedFd from { c } { c.wire.borrow() }
+409:pub fn Closing.wants_write(c: Closing) -> bool { c.wire.wants_write() }
+412:pub fn Closing.close(move c: Closing) needs { std.sys.Net } {
+423:pub fn Closing.finish(move c: Closing) -> Shutdown needs { std.sys.Net } {
+445:pub fn Shutdown.close(move s: Shutdown) -> Flush needs { std.sys.Net } {
+474:pub fn Stream.close_notify(move s: Stream) -> Wire {
+481:pub fn Stream.shutdown_write(move s: Stream) -> Shutdown needs { std.sys.Net } {
+493:pub fn Stream.into_fd(move s: Stream) -> std.os.Fd {
+502:pub fn Stream.close(move s: Stream) needs { std.sys.Net } {
+
+--- tls.io loopback test titles
+356:test "wire flush preserves backpressure and partial reads" {
+386:test "wire preserves EINTR from Net on send and receive" {
+406:test "shutdown resumes across backpressure until peer sees close_notify and reports send failure" {
+435:test "a blocked write accepts no plaintext until the previous record drains" {
+463:test "a quiet slowloris consumes no input and times out" {
+493:test "advance captures ALPN on both streams and a read preserves it" {
+508:test "a non-blocking client and server handshake exchange data and close_notify" {
+531:test "a half-closed server still delivers queued application data before shutdown" {
+559:test "an empty application record is progress before data, not EOF" {
+579:test "a corrupted record closes only its own stream and later writes fail" {
+625:test "TCP EOF without close_notify is truncation" {
+672:test "raw numeric DNS references send no ClientHello over loopback" {
+689:test "advance preserves the socket failure sending ClientHello" {
+701:test "a stream write forwards the actual socket fault" {
+712:test "advance reports the rule and phase for a malformed record" {
+725:test "advance reports the pending phase on TCP EOF" {
+761:test "at time zero drive waits with a live deadline and rejects a manual handshake" {
+783:test "plaintext during a server handshake is a protocol error" {
+828:test "partial records request more input and handled output is flushed" {
+847:test "application records work in bytewise writes and close_notify drains" {
+866:test "a backpressured reciprocal KeyUpdate is coalesced and buffered records still drain" {
+914:test "a reciprocal KeyUpdate is answered again after backpressured writes seal and drain" {
+971:test "TCP EOF fails the session closed for reads, writes and shutdown" {
+991:test "one Stream.read completes a record split across socket reads" {
+1021:test "a partial header followed by TCP EOF is truncation in one read" {
+1041:test "wire flush preserves the exact socket failure" {
+1061:test "a peer close whose queued drain fails reports the socket error and fails closed" {
+1085:test "a failed write fails the session closed so a retry cannot repeat plaintext" {
+1106:test "a receive failure fails the session closed" {
+1126:test "a peer close discards trailing bytes coalesced behind close_notify" {
+1148:test "a failed socket shutdown_write fails the close with its fault" {
+1164:test "a stream flush fails the session closed on a send error" {
+1183:test "a buffered read fails the session closed on a drain error" {
+1204:test "sealed Wire, Handshake, and Stream accessors track buffers and release fds" {
+1264:test "wire_compact_tx bounds tx prefix while preserving sent_bytes and unsent order" {
+1328:test "Wire.drain compacts under sustained backpressure and preserves byte stream" {
+1407:test "Stream.from_session preserves peer_closed, drops trailing input, and stays writable" {
+1455:test "Stream.from_session with peer_closed fails closed when draining queued output fails" {
+
+--- local cache content directories inspected
+tls: /home/ubuntu/.cache/blood/v1/pkgs/51a776daeb370556ffca449b970638b07023084b3a419c43ab3a1abe1dbda80f
+tls.io: /home/ubuntu/.cache/blood/v1/pkgs/0c1048d39067478bd68c443b072b155c0ec3a120415415a8251bda7cf7b6f929
+
+These are local content-cache directories, not yet reviewed upstream commit/lock identities. They are sufficient for API-shape inspection only, not production provenance.

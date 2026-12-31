@@ -1,0 +1,16 @@
+CI run 53006928757 key lines (exact ca794ce)
+bloodmail.bench_fixture_build_1000                          36587        36872   2.2 MiB
+bloodmail.bench_fixture_build_10000                        374893       376207   3.8 MiB
+bloodmail.bench_typed_search_prefix_update_100000         1837554      1859375  21.8 MiB
+bloodmail.bench_typed_search_update_100000                3307759      3615979  20.3 MiB
+bloodmail.bench_typed_search_update_50000                 1613999      1631895  11.2 MiB
+bloodmail.bench_virtual_rebuild_50000                      356255       358157  11.5 MiB
+bloodmail.bench_virtual_search_100000                     3249277      3283129  20.3 MiB
+bloodmail.bench_virtual_search_50000                      1607397      1636941  11.2 MiB
+bloodmail.bench_virtual_window_scroll_100000               3691.9       3716.5  20.3 MiB
+bloodmail.bench_virtual_window_scroll_50000                3441.2       3470.0  11.2 MiB
+bloodmail.bench_visible_projection_1000                    9362.0       9419.8   2.3 MiB
+bloodmail.bench_visible_projection_10000                   112576       112655   4.0 MiB
+
+note: test verdict cache disabled for .: native link inputs could not be proved
+ok listed=0 picked=180 executed=180 passed=180 failed=0 skipped=0 refused=0

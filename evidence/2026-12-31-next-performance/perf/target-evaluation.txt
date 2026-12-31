@@ -1,0 +1,39 @@
+Exact final target evaluation — application 37f4d45994eeb56ea36d1d5c79729d33d8fc46c6
+Binary /tmp/bloodmail-37f4d45 sha256 71211ba6cb0a6638b3c5c956fabebe2349f09013fe723d0f1d37094f22661b13
+Baseline binary /tmp/bloodmail-27d446a (application 27d446a7eaf9f5f4c2400087321125701b0fe2f7)
+
+Paired n=15 process measurements (same host/display, alternating baseline/current):
+1k:  startup baseline median 31 ms / mean 34.200 ms; current median 33 ms / mean 34.800 ms.
+     Direct median change +6.5%; paired delta median +2 ms. FAIL vs <=29 ms and FAIL vs >=20% improvement.
+     RSS baseline median 165828 KiB; current median 164692 KiB. Reduction 1136 KiB, but FAIL vs <=164668 KiB by 24 KiB.
+50k: startup baseline median 30 ms / mean 35.267 ms; current median 31 ms / mean 34.400 ms.
+     Direct median change +3.3%; paired delta median 0 ms / mean -0.867 ms. FAIL vs <=29 ms and FAIL vs >=20% improvement.
+     RSS baseline median 176624 KiB; current median 173848 KiB. PASS vs <=180904 KiB.
+100k: startup baseline median 50 ms / mean 55.200 ms; current median 49 ms / mean 51.933 ms.
+      Direct median improvement 2.0%; paired delta median -2 ms / mean -3.267 ms. FAIL vs <=29 ms and FAIL vs >=20% improvement.
+      RSS baseline median 187796 KiB; current median 183316 KiB. PASS vs <=192748 KiB.
+Threads median exactly 36 in every paired row; idle CPU median 0.000% in every paired row.
+
+Focused local n=80 query benchmarks:
+100k exact typed search: median 387.3 ns / p95 451.6 ns = 0.000387/0.000452 ms. PASS vs p95 <=2.90 ms.
+100k direct virtual exact search: median 353.8 ns / p95 392.3 ns. PASS.
+100k broad prefix typed search: median 1.529115 ms / p95 2.283128 ms. PASS vs p95 <=2.70 ms.
+
+Exact hosted CI 53011957450:
+100k exact typed search p95 410.4 ns = 0.000410 ms. PASS.
+100k broad prefix typed search p95 1.172673 ms. PASS.
+180/180 tests passed.
+
+Interpretation:
+- Search targets pass decisively after the decimal-prefix-aware inverse-index fast path.
+- Warm RSS ceilings pass at 50k/100k. The 1k RSS target misses by only 24 KiB in this exact paired run and remains a marginal FAIL, not a pass.
+- Startup remains dominated by native window/runtime visibility noise and does not meet either <=29 ms or >=20% same-feature improvement in this exact paired run. Prior exploratory/ca794ce runs showed larger apparent improvements, but they are not used to hide this final-binary result.
+- Thirty-minute active+idle soak results are recorded separately in the soak analysis files.
+
+Final 1800-second concurrent active+idle soak (exact 37f4d45 binary):
+50k fully idle RSS exactly flat at 178360 KiB (span 0), threads exactly 36 after startup, fully idle CPU mean 0.004% median 0.000% max interval 0.033%. PASS vs warm ceiling <=180904 KiB and idle <=0.2%.
+100k fully idle RSS exactly flat at 188004 KiB (span 0), threads exactly 36 after startup, fully idle CPU mean 0.004% median 0.000% max interval 0.033%. PASS vs warm ceiling <=192748 KiB and idle <=0.2%.
+Honesty note: active input realization increased RSS by +660 KiB at 50k and +260 KiB at 100k from the first warm sample. Therefore the result is exactly flat in the fully idle steady state, not flat across the entire cold-start+active-input window.
+
+Physical evidence target:
+Exact final matrix 110 PASS / 0 FAIL / 3 BLOCKED across 113 rows. All 89 matrix-referenced interaction captures were regenerated on the exact 37f4d45 binary. BLOCKED rows are OS theme query, external AT-SPI tree inspection, and exact input-to-present timing; none is counted as pass.

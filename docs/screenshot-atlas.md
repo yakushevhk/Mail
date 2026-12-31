@@ -125,6 +125,23 @@ These are real native X11 captures for exact application commit `27d446a7eaf9f5f
 | Settings/light theme | ![Light settings](../evidence/2026-12-31-transport-readiness/native/shots/settings-theme-light.png) |
 
 
+## December 31 next-performance exact captures
+
+These are real native X11 captures for exact application commit `37f4d45994eeb56ea36d1d5c79729d33d8fc46c6`, binary SHA-256 `71211ba6cb0a6638b3c5c956fabebe2349f09013fe723d0f1d37094f22661b13`. Static before captures use exact prior application commit `27d446a7eaf9f5f4c2400087321125701b0fe2f7`. The pairs are expected to look visually identical because this round changed virtual-list representation, row realization, and overscan rather than visual design. All 12 width/theme pairs at 320/390/768/1280/1440/1920 in dark and light are byte-identical before/after; raw PNGs are in [`../evidence/2026-12-31-next-performance/native/`](../evidence/2026-12-31-next-performance/native/).
+
+| 1920 dark final | 320 light final | 768 dark final |
+|---|---|---|
+| ![1920 dark](../evidence/2026-12-31-next-performance/native/static-after/static-after-1920-dark.png) | ![320 light](../evidence/2026-12-31-next-performance/native/static-after/static-after-320-light.png) | ![768 dark](../evidence/2026-12-31-next-performance/native/static-after/static-after-768-dark.png) |
+
+| 1k virtual scroll | Evidence |
+|---|---|
+| Initial viewport | ![1k initial](../evidence/2026-12-31-next-performance/native/shots/virtual-1k-initial.png) |
+| Deep PageDown viewport | ![1k deep scroll](../evidence/2026-12-31-next-performance/native/shots/virtual-1k-deep.png) |
+| Exact search open after scrolling | ![1k search open](../evidence/2026-12-31-next-performance/native/shots/virtual-1k-search-open.png) |
+
+The virtual-scroll captures are the important regression evidence for reduced trailing overscan: rows fill the visible list through the bottom edge in initial, paged, and deep-scroll states, and exact search can open a conversation after scrolling without a blank or stale list viewport.
+
+
 ## Scope and limitations
 
 

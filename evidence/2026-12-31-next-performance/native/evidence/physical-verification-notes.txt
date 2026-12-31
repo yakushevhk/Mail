@@ -1,0 +1,15 @@
+Physical verification notes for exact binary /tmp/bloodmail-37f4d45
+sha256=71211ba6cb0a6638b3c5c956fabebe2349f09013fe723d0f1d37094f22661b13
+
+- All 89 matrix-referenced interaction PNGs exist and were regenerated after the exact-final physical run started; see shot-freshness.txt.
+- 76 of 85 overlapping interaction captures are byte-identical to the previously inspected exact transport-round captures, as expected for non-visual virtualization/cache changes. The differing captures were inspected individually rather than assumed correct.
+- account-unified.png differs from the prior false-negative capture and correctly shows the Unified account row selected with the unified inbox projection.
+- workflow-multi-select.png was recaptured after correcting the checkbox coordinate from row-top/edge (295,170) to the actual checkbox center (290,205); it is byte-identical to the previously validated multi-select state.
+- draft-resumed.png now shows the explicit Edit draft action reopening the saved physical composer with recipient, subject, multiline body, and attachment populated.
+- composer-send-demo.png and sent-folder-after-send.png now show the deterministic local demo send completion and the physical message in Sent; they are not stale reader-only captures.
+- composer-invalid-recipient.png shows the invalid-recipient validation message; composer-valid-recipient-chip.png shows parsed recipient chip evidence; composer-multiline-body.png and composer-attachment.png are byte-identical to previously validated captures.
+- narrow-search.png is byte-identical to the previously validated narrow search state and shows the correct filtered result.
+- virtual-1k-initial.png, virtual-1k-deep.png, and virtual-1k-search-open.png were inspected directly: the virtual list is populated through the viewport bottom in scroll states, and exact search after scrolling opens the intended scaled conversation.
+- static-after/static-before width/theme pairs are byte-identical at all 12 size/theme combinations; see static-sha256.txt.
+
+Coordinate false negatives discovered during evidence review were harness errors, not application failures. They were corrected and recaptured on the same exact binary. No blocked or stale capture is counted as a pass.

@@ -1,0 +1,6 @@
+name                                               median ns/iter  p95 ns/iter  peak RSS
+----------------------------------------------------------------------------------------
+bloodmail.bench_typed_search_prefix_update_100000         1483773      1599452  21.6 MiB
+bloodmail.bench_typed_search_update_100000                2985579      6819684  20.1 MiB
+bloodmail.bench_typed_search_update_50000                 1538618      4001055  11.0 MiB
+bench: 3 benchmarks (-O3)

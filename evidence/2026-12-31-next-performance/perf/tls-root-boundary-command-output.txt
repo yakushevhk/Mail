@@ -1,0 +1,23 @@
+$ blood show std.sys.TlsRoots
+1 | namespace std;
+2 | /// Host TLS trust anchor lookup. Production code wires `std.sys.TlsRoots.Live` (included in
+3 | /// `std.sys.Host`); tests wire `std.sys.TlsRoots.Empty` or `std.sys.TlsRoots.Test`.
+4 | pub shareable service std.sys.TlsRoots default std.sys.TlsRoots.Live {
+5 |     /// Loads the machine's trusted root certificates as PEM bytes or DER blobs.
+6 |     fn system_roots() -> std.sys.RootSource fails { std.sys.IoError };
+7 | }
+
+$ blood show std.sys.RootSource
+ 1 | namespace std;
+ 2 | /// Raw trust roots returned by [[std.sys.TlsRoots.system_roots]]: either a PEM bundle read from a
+ 3 | /// POSIX system CA file or directory, or canonically ordered DER-encoded X.509 certificates from a
+ 4 | /// native OS trust store (Windows CryptoAPI `"ROOT"` or the macOS Keychain). `ca_only` asks
+ 5 | /// `pkg/tls` to keep only
+ 6 | /// self-signed CA certificates, since a Keychain or Windows `"ROOT"` entry can sit on a self-signed leaf.
+ 7 | /// `denied` holds the DER of every certificate the OS explicitly distrusts (the Windows
+ 8 | /// `"Disallowed"` stores, or a macOS trust-settings `Deny`), canonically ordered: `pkg/tls`
+ 9 | /// refuses each one wherever it appears on a path, leaf and intermediates included, not only as a root.
+10 | pub enum std.sys.RootSource {
+11 |     Pem { bytes: std.bytes.Bytes },
+12 |     Der { certs: Vec<Vec<u8>>, ca_only: bool = false, denied: Vec<Vec<u8>> = [] },
+13 | }

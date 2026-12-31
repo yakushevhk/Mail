@@ -1,0 +1,16 @@
+CI run 53011957450 key lines (exact 37f4d45)
+bloodmail.bench_fixture_build_1000                          32264        32299   2.2 MiB
+bloodmail.bench_fixture_build_10000                        331284       333740   3.8 MiB
+bloodmail.bench_typed_search_prefix_update_100000         1161721      1172673  21.8 MiB
+bloodmail.bench_typed_search_update_100000                  409.4        410.4  20.3 MiB
+bloodmail.bench_typed_search_update_50000                   435.8        437.0  11.2 MiB
+bloodmail.bench_virtual_rebuild_50000                      179922       180743  11.5 MiB
+bloodmail.bench_virtual_search_100000                       340.3        539.1  20.3 MiB
+bloodmail.bench_virtual_search_50000                        345.4        349.7  11.2 MiB
+bloodmail.bench_virtual_window_scroll_100000               2650.7       2658.3  20.3 MiB
+bloodmail.bench_virtual_window_scroll_50000                2545.1       2590.5  11.2 MiB
+bloodmail.bench_visible_projection_1000                    7135.7       7153.3   2.3 MiB
+bloodmail.bench_visible_projection_10000                    89529        89608   4.0 MiB
+ok listed=0 picked=180 executed=180 passed=180 failed=0 skipped=0 refused=0
+binary
+2666f9a19c90fb94d402c22701febe08db5cdb24f16df787d030bb435f7b9e5f  bloodmail-ci
