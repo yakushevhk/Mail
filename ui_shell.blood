@@ -435,7 +435,7 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
     let filtered: Vec<u64> = []
     for i in 0..s.threads.len() {
         let thread = s.threads[i]
-        let in_projection = if kind is .Custom { thread_in_custom_label(thread, custom_name) } else { thread_in_label(thread, kind) }
+        let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
         if in_projection && thread_matches_account(s, thread)
             && (thread_matches_ci_search(thread, search) || scaled_thread_subject_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_subject_possible) || scaled_thread_snippet_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_snippet_possible) || thread_body_matches_ci_search(s, thread, search, scaled_body_possible))
             && (!s.unread_only || thread.unread_count > 0u64) {
@@ -881,7 +881,7 @@ priv fn account_avatar_label(name: str) -> str {
 priv fn unread_count_for_label(s: AppState, label: Label) -> u64 {
     let count = 0u64
     for thread in s.threads {
-        let in_projection = if label.kind is .Custom { thread_in_custom_label(thread, label.name) } else { thread_in_label(thread, label.kind) }
+        let in_projection = if label.kind is .Custom { thread_has_custom_label(thread, label.name, s.fixture_scale) } else { thread_in_label(thread, label.kind) }
         if in_projection && thread_matches_account(s, thread) && thread.unread_count > 0u64 {
             count += 1u64
         }
@@ -2070,7 +2070,7 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
                                     let selected = thread.id == s.selected_thread
                                     let checked = thread_checked(s, thread.id)
                                     let stamp = thread_row_stamp(thread, selected, checked, s, text_width, p)
-                                    let memo_slot = row_ix % 128u64
+                                    let memo_slot = row_ix % 32u64
                                     if v.begin_memo("memo-vthread-${memo_slot}", stamp) is .Some(memo) {
                                         draw_thread_row(row_ix, thread, selected, checked, s, text_width, p, mut v)
                                         v.end_memo(move memo)
@@ -3668,9 +3668,35 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
     }
 }
 
+priv fn scaled_default_label_names(index: u64) -> Vec<str> {
+    if index % 5u64 == 0u64 { return ["Product"] }
+    if index % 7u64 == 0u64 { return ["Operations"] }
+    []
+}
+
+priv fn thread_has_custom_label(thread: ThreadSummary, name: str, fixture_scale: u64) -> bool {
+    if thread_in_custom_label(thread, name) { return true }
+    if thread.labels_materialized || thread.custom_labels.len() > 0u64 { return false }
+    if scaled_thread_index(thread.id, fixture_scale) is .Some(index) {
+        for label in scaled_default_label_names(index) {
+            if label == name { return true }
+        }
+    }
+    false
+}
+
+priv fn materialize_scaled_thread_labels(mut s: AppState, ix: u64) {
+    if ix >= s.threads.len() || s.threads[ix].labels_materialized { return }
+    if scaled_thread_index(s.threads[ix].id, s.fixture_scale) is .Some(index) {
+        s.threads[ix].custom_labels = scaled_default_label_names(index)
+        s.threads[ix].labels_materialized = true
+    }
+}
+
 priv fn toggle_selected_product_label(mut s: AppState) {
     let ix = thread_index(s.threads, s.selected_thread)
     if ix >= s.threads.len() { return }
+    materialize_scaled_thread_labels(mut s, ix)
     let found = false
     let next: Vec<str> = []
     for label in s.threads[ix].custom_labels {

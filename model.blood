@@ -104,6 +104,7 @@ pub struct ThreadSummary {
     pub starred: bool = false
     pub mailbox: MailboxKind = .Inbox
     pub custom_labels: Vec<str> = []
+    pub labels_materialized: bool = false
     pub updated_at: u64
 }
 

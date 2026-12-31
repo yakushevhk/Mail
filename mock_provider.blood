@@ -270,8 +270,7 @@ pub fn scaled_threads(count: u64) -> Vec<ThreadSummary> {
     for i in 0..count {
         let unread = i % 3u64 == 0u64
         let mailbox = if i % 17u64 == 16u64 { MailboxKind.Archive } else if i % 29u64 == 28u64 { MailboxKind.Sent } else { MailboxKind.Inbox }
-        let custom: Vec<str> = if i % 5u64 == 0u64 { ["Product"] } else if i % 7u64 == 0u64 { ["Operations"] } else { []
-        }
+        let custom: Vec<str> = []
         threads.push(ThreadSummary {
             id: "scale-thr-${i}",
             account_id: scaled_account_id(i),

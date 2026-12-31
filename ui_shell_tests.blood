@@ -1419,6 +1419,22 @@ test "scaled snippets are lazy yet preserve display and search semantics" {
     assert visible_thread_indices(s).len() == 45u64
 }
 
+test "scaled custom labels are virtual until locally edited" {
+    let s = fixture_state(100u64)
+    let ix = thread_index(s.threads, "scale-thr-0")
+    assert ix < s.threads.len()
+    assert s.threads[ix].custom_labels.len() == 0u64
+    assert !s.threads[ix].labels_materialized
+    assert thread_has_custom_label(s.threads[ix], "Product", 100u64)
+    assert !thread_has_custom_label(s.threads[ix], "Operations", 100u64)
+    s.selected_thread = "scale-thr-0"
+    toggle_selected_product_label(mut s)
+    assert s.threads[ix].labels_materialized
+    assert !thread_has_custom_label(s.threads[ix], "Product", 100u64)
+    undo_bulk(mut s)
+    assert thread_has_custom_label(s.threads[ix], "Product", 100u64)
+}
+
 test "large unread badges are compact and account emails use meaningful middle ellipsis" {
     assert badge_count_label(999u64) == "999"
     assert badge_count_label(1000u64) == "999+"
