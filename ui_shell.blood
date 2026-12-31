@@ -2259,31 +2259,55 @@ priv fn reader_toolbar_uses_compact_actions(width: f32) -> bool {
     width < 560.0
 }
 
+priv fn reader_pane_width(window_width: f32, list_width: f32, sidebar_collapsed: bool, compact: bool) -> f32 {
+    if compact { return window_width }
+    window_width - chrome_width(window_width, sidebar_collapsed) - list_width - 6.0
+}
+
 priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
     let pane_style = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 0.0) })
     v.col("reader-pane", ui.Box { w: .Fill, h: .Fill, style: pane_style }) { mut v =>
         if selected_message(s) is .Some(message) {
             v.col("reader-column", ui.Box { w: .Fill, h: .Fill, max_w: 1100.0, gap: 0.0 }) { mut v =>
-                let narrow_toolbar = reader_toolbar_uses_compact_actions(v.width())
+                let narrow_toolbar = reader_toolbar_uses_compact_actions(reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact))
                 if narrow_toolbar {
+                    let reader_width = reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact)
+                    let textual_compact = reader_width >= 460.0
                     v.col("reader-toolbar", ui.Box { gap: 2.0, pad: ui.Insets.xy(8.0, 6.0) }) { mut v =>
                         v.row("primary-actions", ui.Box { align: .Center, gap: 3.0 }) { mut v =>
                             if compact {
                                 glyph_button(mut v, "back-list", "Back to list", "←", p, false, false, .BackToList)
                             }
-                            glyph_button(mut v, "reply", "Reply", "↩", p, false, false, .Reply)
-                            glyph_button(mut v, "reply-all", "Reply all", "⇇", p, false, false, .ReplyAll)
-                            glyph_button(mut v, "forward", "Forward", "↪", p, false, false, .Forward)
+                            if textual_compact {
+                                text_button(mut v, "reply", "Reply", p, false, false, false, .Reply)
+                                text_button(mut v, "reply-all", "Reply all", p, false, false, false, .ReplyAll)
+                                text_button(mut v, "forward", "Forward", p, false, false, false, .Forward)
+                            } else {
+                                glyph_button(mut v, "reply", "Reply", "↩", p, false, false, .Reply)
+                                glyph_button(mut v, "reply-all", "Reply all", "⇇", p, false, false, .ReplyAll)
+                                glyph_button(mut v, "forward", "Forward", "↪", p, false, false, .Forward)
+                            }
                         }
                         v.row("secondary-actions", ui.Box { align: .Center, gap: 3.0 }) { mut v =>
-                            if capabilities_for(s.account.provider).labels || capabilities_for(s.account.provider).folders {
-                                glyph_button(mut v, "archive-message", "Archive", "▣", p, false, false, .Archive)
+                            if textual_compact {
+                                if capabilities_for(s.account.provider).labels || capabilities_for(s.account.provider).folders {
+                                    text_button(mut v, "archive-message", "Archive", p, false, false, false, .Archive)
+                                }
+                                text_button(mut v, "star-message", if message.starred { "Starred" } else { "Star" }, p, false, false, false, .ToggleStar)
+                                text_button(mut v, "read-message", if message.read { "Unread" } else { "Read" }, p, false, false, false, .ToggleRead)
+                                text_button(mut v, "label-message", "Label", p, false, false, false, .ToggleProductLabel)
+                                v.space()
+                                text_button(mut v, "trash-message", "Trash", p, false, true, false, .MoveToTrash)
+                            } else {
+                                if capabilities_for(s.account.provider).labels || capabilities_for(s.account.provider).folders {
+                                    glyph_button(mut v, "archive-message", "Archive", "▣", p, false, false, .Archive)
+                                }
+                                glyph_button(mut v, "star-message", if message.starred { "Unstar" } else { "Star" }, if message.starred { "★" } else { "☆" }, p, message.starred, false, .ToggleStar)
+                                glyph_button(mut v, "read-message", if message.read { "Mark unread" } else { "Mark read" }, if message.read { "●" } else { "✓" }, p, false, false, .ToggleRead)
+                                glyph_button(mut v, "label-message", "Apply Product label", "#", p, false, false, .ToggleProductLabel)
+                                v.space()
+                                glyph_button(mut v, "trash-message", "Move to trash", "×", p, false, true, .MoveToTrash)
                             }
-                            glyph_button(mut v, "star-message", if message.starred { "Unstar" } else { "Star" }, if message.starred { "★" } else { "☆" }, p, message.starred, false, .ToggleStar)
-                            glyph_button(mut v, "read-message", if message.read { "Mark unread" } else { "Mark read" }, if message.read { "●" } else { "✓" }, p, false, false, .ToggleRead)
-                            glyph_button(mut v, "label-message", "Apply Product label", "#", p, false, false, .ToggleProductLabel)
-                            v.space()
-                            glyph_button(mut v, "trash-message", "Move to trash", "×", p, false, true, .MoveToTrash)
                             glyph_button(mut v, "more-message", "More actions", "⋯", p, s.message_actions_open, false, .ToggleMessageActions)
                         }
                     }

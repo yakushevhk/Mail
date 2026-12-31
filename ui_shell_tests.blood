@@ -1361,6 +1361,9 @@ test "derived priority exposes only visible starred unread state" {
 test "reader toolbar switches to compact actions before text truncates" {
     assert reader_toolbar_uses_compact_actions(559.0)
     assert !reader_toolbar_uses_compact_actions(560.0)
+    assert reader_pane_width(1280.0, 500.0, false, false) == 510.0
+    assert reader_toolbar_uses_compact_actions(reader_pane_width(1280.0, 500.0, false, false))
+    assert !reader_toolbar_uses_compact_actions(reader_pane_width(1280.0, 396.0, false, false))
 }
 
 test "responsive folder and chrome widths preserve minimum desktop geometry" {
