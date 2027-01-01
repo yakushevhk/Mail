@@ -491,20 +491,26 @@ priv fn composer_mode_name(mode: ComposerMode) -> str {
     }
 }
 
-pub fn AppState.mock() -> AppState {
+priv fn AppState.shell() -> AppState {
     let account = mock_account()
-    let s = AppState {
+    AppState {
         account: account.clone(),
         accounts: mock_accounts(),
         imap_transport: loopback_imap_session("acct-mock"),
         smtp_transport: mock_smtp_transport("acct-mock"),
         gmail_transport: gmail_loopback_session("acct-mock"),
         labels: mock_labels(),
-        threads: mock_threads(),
-        messages: mock_messages(),
+        threads: [],
+        messages: [],
         thread_vlist: ThreadVirtualList.empty(),
         search_index: CorpusSearchIndex.empty(),
     }
+}
+
+pub fn AppState.mock() -> AppState {
+    let s = AppState.shell()
+    s.threads = mock_threads()
+    s.messages = mock_messages()
     rebuild_thread_vlist(mut s, false)
     s
 }
@@ -805,11 +811,24 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
 // about 800 KiB and becomes part of the allocator high-water mark even after it
 // is freed. This path keeps the same ordering contract: if source order is not
 // timestamp-monotonic it declines and the exact sorting fallback is used.
-priv fn direct_newest_thread_entries(s: AppState) -> Option<Vec<u64>> {
+priv struct DirectNewestEntries {
+    entries: Vec<u64>
+    header0: u64
+    header1: u64
+    header2: u64
+    first_thread: u64
+}
+
+priv fn direct_newest_thread_entries(s: AppState) -> Option<DirectNewestEntries> {
     if !(s.sort_mode is .Newest) || !s.search.trim().is_empty() { return .None }
     let kind = selected_label_kind(s)
     let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
     let entries: Vec<u64> = Vec.with_capacity(s.threads.len() + 3u64)
+    let header0 = std.u64.MAX
+    let header1 = std.u64.MAX
+    let header2 = std.u64.MAX
+    let header_slot = 0u64
+    let first_thread = std.u64.MAX
     let current_group = std.u64.MAX
     let previous = std.u64.MAX
     for ix in 0..s.threads.len() {
@@ -819,13 +838,18 @@ priv fn direct_newest_thread_entries(s: AppState) -> Option<Vec<u64>> {
         if previous != std.u64.MAX && s.threads[previous].updated_at < thread.updated_at { return .None }
         let group = date_group(thread.updated_at)
         if group != current_group {
+            if header_slot == 0u64 { header0 = entries.len() }
+            if header_slot == 1u64 { header1 = entries.len() }
+            if header_slot == 2u64 { header2 = entries.len() }
+            header_slot += 1u64
             entries.push(thread_entry_header(group))
             current_group = group
         }
+        if first_thread == std.u64.MAX { first_thread = ix }
         entries.push(ix)
         previous = ix
     }
-    .Some(entries)
+    .Some(DirectNewestEntries { entries, header0, header1, header2, first_thread })
 }
 
 priv fn append_flattened_group(mut entries: Vec<u64>, move group_indices: Vec<u64>, group: u64) {
@@ -1008,9 +1032,10 @@ priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool
 }
 
 priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
-    if direct_newest_thread_entries(s) is .Some(entries) {
-        let next_vlist = build_thread_vlist(s, entries)
-        install_thread_rows(mut s, preserve_offset, move next_vlist, move entries)
+    if direct_newest_thread_entries(s) is .Some(direct) {
+        let entry_count = direct.entries.len()
+        let next_vlist = build_thread_vlist_newest_meta(s, entry_count, direct.header0, direct.header1, direct.header2, direct.first_thread)
+        install_thread_rows(mut s, preserve_offset, move next_vlist, move direct.entries)
         return
     }
     let visible = visible_thread_indices(s)
@@ -5262,13 +5287,18 @@ priv fn construct_fixture_corpus(scale: u64, realistic: bool) -> Vec<ThreadSumma
 /// Launch the native desktop shell against the deterministic mock provider.
 pub fn main() -> u8 {
     provide { std.sys.Host, ui.WindowHost } {
-        let initial = AppState.mock()
+        // Start with an empty shell rather than constructing the seven-row mock
+        // corpus only to discard it for a measurement fixture. The selected
+        // corpus is installed before the first event-loop draw, so visible
+        // startup behavior is unchanged while large fixtures avoid duplicate
+        // construction and small fixtures avoid fixed mock-corpus work.
+        let initial = AppState.shell()
         load_preferences(mut initial)
         let realistic_fixture = initial_realistic_fixture_scale()
         let fixture = initial_fixture_scale()
         let use_realistic = realistic_fixture > 0u64
         let corpus_scale = if use_realistic { realistic_fixture } else { fixture }
-        let parallel_startup = corpus_scale >= 100000u64
+        let parallel_startup = corpus_scale >= 50000u64
         let (sh, corpus) = if parallel_startup {
             provide { std.tasks.PoolTasks } {
                 scope {
@@ -5297,6 +5327,8 @@ pub fn main() -> u8 {
             install_fixture_corpus(mut initial, corpus_scale, move corpus, true, "Loaded ${corpus_scale} mixed realistic synthetic threads")
         } else if corpus_scale != 7u64 {
             install_fixture_corpus(mut initial, corpus_scale, move corpus, false, "Loaded ${fixture_scale_name(corpus_scale)} deterministic fixture")
+        } else {
+            install_fixture_corpus(mut initial, corpus_scale, move corpus, false, "")
         }
         let _ = load_lifecycle_state(mut initial)
         // The Linux host already shortens a long poll to the next animation tick
