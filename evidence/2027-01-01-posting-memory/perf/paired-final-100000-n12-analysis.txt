@@ -1,0 +1,14 @@
+baseline: n=12
+  first_window_ms: median=30.5 mean=31.833 min=27 max=50
+  rss_kb: median=181850 mean=181897.000 min=181432 max=182564
+  pss_kb: median=122945 mean=122899.333 min=122647 max=123153
+  threads: median=38 mean=38.000 min=38 max=38
+  idle_cpu_percent: median=0 mean=0.000 min=0 max=0
+current: n=12
+  first_window_ms: median=30 mean=31.417 min=27 max=44
+  rss_kb: median=181634 mean=181635.333 min=181384 max=181924
+  pss_kb: median=122618 mean=122616.167 min=122420 max=122772
+  threads: median=38 mean=38.000 min=38 max=38
+  idle_cpu_percent: median=0 mean=0.028 min=0 max=0.333
+paired first_window delta: median=1 mean=-0.417 min=-22 max=14
+paired rss delta: median=-206 mean=-261.667 min=-1180 max=296

@@ -1,0 +1,10 @@
+paired startup target <=29 ms
+  1000: baseline=30 current=30 verdict=FAIL
+  50000: baseline=32 current=31.5 verdict=FAIL
+  100000: baseline=30.5 current=30 verdict=FAIL
+paired RSS targets 164668/173848/183316 KiB
+  1000: current=163592 target=164668 margin=1076 verdict=PASS
+  50000: current=172536 target=173848 margin=1312 verdict=PASS
+  100000: current=181634 target=183316 margin=1682 verdict=PASS
+realistic input-to-visible capture median=99.382 target=111.739 verdict=PASS upper-bound proxy
+  no-input list capture control median=37.822

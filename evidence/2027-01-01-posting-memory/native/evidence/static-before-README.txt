@@ -1,0 +1,1 @@
+The initially copied static-before images inherited a 1k BLOODMAIL_FIXTURE environment in the prior harness and are rejected as before/after proof. Fresh exact baseline captures are recaptured with BLOODMAIL_FIXTURE unset using drivers/capture-static-widths-baseline.sh.

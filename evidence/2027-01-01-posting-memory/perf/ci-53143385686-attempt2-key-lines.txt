@@ -1,0 +1,11 @@
+ok: check
+ok: 0 lint findings
+ok listed=0 picked=189 executed=189 passed=189 failed=0 skipped=0 refused=0
+bench: 26 benchmarks (-O3)
+0b4f171bc104d95a506f6e5707dcb960756595f09746bcfc639f1997534452d3  bloodmail-ci
+bloodmail.bench_realistic_incremental_update_100000         3986745      4014793  73.7 MiB
+bloodmail.bench_realistic_index_build_100000              180365244    180556351  75.7 MiB
+bloodmail.bench_realistic_indexed_search_100000              8523.6       8603.0  71.4 MiB
+bloodmail.bench_scaled_navigation_keyscan_100000              34314        36013  20.0 MiB
+bloodmail.bench_typed_search_prefix_update_100000            872228       897026  56.8 MiB
+bloodmail.bench_typed_search_update_100000                    13616        13703  56.4 MiB

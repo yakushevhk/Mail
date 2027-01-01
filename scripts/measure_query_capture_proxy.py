@@ -114,7 +114,17 @@ def main():
     try:
         time.sleep(3)
         ids = subprocess.check_output(["xdotool", "search", "--name", "BloodMail"], text=True).split()
-        wid = ids[-1]
+        wid = ""
+        for candidate in ids:
+            try:
+                owner = subprocess.check_output(["xprop", "-id", candidate, "_NET_WM_PID"], text=True).strip().split()[-1]
+                if int(owner) == proc.pid:
+                    wid = candidate
+                    break
+            except Exception:
+                pass
+        if not wid:
+            raise SystemExit("pid-owned BloodMail window not found")
         run(["wmctrl", "-i", "-r", wid, "-e", "0,0,0,1280,800"])
         time.sleep(1)
         run(["xdotool", "windowactivate", wid])

@@ -1,0 +1,9 @@
+Exact hosted CI benchmark peak-RSS comparison for representative index workloads.
+Prior application CI 53121529420 at 108e5393 versus final application CI 53143385686 attempt 1 at bec4194.
+
+workload,prior_peak,final_peak,delta,reduction
+bench_realistic_incremental_update_100000,116.1 MiB,73.7 MiB,-42.4 MiB,36.5%
+bench_typed_search_prefix_update_100000,107.3 MiB,56.8 MiB,-50.5 MiB,47.1%
+bench_realistic_indexed_search_100000,114.7 MiB,71.4 MiB,-43.3 MiB,37.8%
+
+These are benchmark peak-RSS allocation evidence, not process first-use index deltas. Process first-use probes are archived separately under perf/index-memory/.

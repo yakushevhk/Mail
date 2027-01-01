@@ -1,0 +1,2 @@
+static_rc=0
+physical_rc=0

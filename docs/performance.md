@@ -16,9 +16,9 @@ This page records measured evidence for the deterministic native demo. It separa
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
 | Redesign paired baseline commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
 | Redesign paired baseline SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
-| Current application-code commit | `108e5393d1259050e747eb6c81f513cc9c2b8cc8` |
-| Current CI release SHA256 | `cc769b25f783c9d52304e22f348c9f330ef615da88400d6aaaa5f6928cd9fcc9` |
-| Interactive validation binary SHA256 | `8a98658b6ce268c64e5ef5a2b588214f8de33d9e566e40180b1fcdd3ef437f94` |
+| Current application-code commit | `bec41946af332955ae52dd3413b3d3909f0e4f33` |
+| Current CI release SHA256 | `0b4f171bc104d95a506f6e5707dcb960756595f09746bcfc639f1997534452d3` |
+| Interactive validation binary SHA256 | `85dfbbb6887ff7cb185161ce7c2a7e517182f4ef1b0ebc2cf314d9ebaf9a06ae` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -29,12 +29,45 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 185/185 pass
-blood bench  — 24 benchmark entry points pass
+blood test   — 189/189 pass
+blood bench  — 26 benchmark entry points pass
 blood build  — pass
 ```
 
 Hosted Linux regression CI is executable on the free GitHub-hosted `ubuntu-24.04` runner and has repeatedly run `check`, `test`, benchmarks, and release build on same-branch commits. Exact final-run links are recorded in the pull request and responsive validation report; no paid runner is used.
+
+## January 1 posting-memory/startup round
+
+Exact application commit `bec41946af332955ae52dd3413b3d3909f0e4f33`; exact interactive validation binary SHA-256 `85dfbbb6887ff7cb185161ce7c2a7e517182f4ef1b0ebc2cf314d9ebaf9a06ae`; exact hosted application CI [run 53143385686](https://github.com/yakushevhk/Mail/actions/runs/53143385686) passed check, lint, 189/189 tests, all 26 benchmark entry points, and release build on both attempts. Full report: [`validation-posting-memory-jan01-linux.md`](validation-posting-memory-jan01-linux.md).
+
+### Kept changes
+
+- adaptive sparse/dense trigram posting lists reduce first-use index memory without changing exact oracle semantics;
+- token-prefix keys are packed collision-free into `u64`; broad token postings remain direct sorted sparse vectors because dense bitmap scanning was slower for hot broad queries;
+- posting-map values are indexes into dense posting vectors, avoiding remove/reinsert churn;
+- persistent slot-id strings were removed; stable slots use compact positions/alive metadata and exact source-vector id comparisons during rare mutations;
+- exact interior-substring correctness is preserved by merged token/trigram candidate evaluation, with token-only fast paths guarded by exact cardinality equality;
+- compact u32 flattened row entries replace u64 entries;
+- compose/send source-vector order is append-stable while projection sorting owns visible ordering; rare physical MIME-import sorting invalidates the lazy index fail-closed.
+
+### Exact results
+
+| Measurement | Result | Target verdict |
+|---|---:|---|
+| First-use scaled 100k index RSS delta | 89764→38740 KiB | PASS; 56.84% lower, above >=25% |
+| First-use realistic mixed Unicode/multi-account 100k index RSS delta | 81656→37372 KiB | PASS; 54.23% lower, above >=25% |
+| Hosted benchmark peak RSS, realistic incremental update 100k | 116.1→73.7 MiB | 36.5% lower |
+| Hosted benchmark peak RSS, broad typed-prefix update 100k | 107.3→56.8 MiB | 47.1% lower |
+| Hosted benchmark peak RSS, realistic indexed search 100k | 114.7→71.4 MiB | 37.8% lower |
+| Hosted broad scaled-prefix p95 | attempt 1 1015578 ns; attempt 2 897026 ns; local sustained n=120 p95 2073358 ns | MIXED vs <=940287 ns; hosted attempt 2 passes but jitter/sustained-local misses are explicit |
+| Hosted warm incremental update p95 | 6278471 ns attempt 1; 4014793 ns attempt 2; local sustained n=40 p95 14182329 ns | MIXED: exact hosted CI passes <=7980000 ns, local sustained run misses |
+| Paired shell startup proxy | 30/31.5/30 ms medians at 1k/50k/100k | FAIL vs <=29 ms; host/window startup floor remains a measured blocker |
+| Paired RSS medians | 163592/172536/181634 KiB at 1k/50k/100k | PASS vs 164668/173848/183316 KiB |
+| Realistic 100k positive UI query proxy | 99.3825 ms median input-to-visible capture | PASS vs <=111.739 ms; upper bound, not frame-present |
+| 30-minute post-active flat-idle RSS | 172856/181504 KiB at 50k/100k | PASS vs 173848/183316 KiB; 50k margin only 992 KiB |
+| Fully idle regression | RSS span exactly 0 KiB for 15 minutes; CPU mean 0.0056/0.0033%, median 0.000%; threads constant | PASS |
+
+The startup failure is strict and not hidden: the required shell harness has a roughly 10 ms polling quantum, but all final medians remain above 29 ms. The first-use process probes are one process per build/workload, not paired medians; raw per-byte samples are archived in `evidence/2027-01-01-posting-memory/perf/index-memory/`. The input-to-visible proxy includes capture/encode/poll overhead and is not input-to-present latency.
 
 ## January 1 general-index/startup round
 

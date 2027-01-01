@@ -141,6 +141,26 @@ These are real native X11 captures for exact application commit `37f4d45994eeb56
 
 The virtual-scroll captures are the important regression evidence for reduced trailing overscan: rows fill the visible list through the bottom edge in initial, paged, and deep-scroll states, and exact search can open a conversation after scrolling without a blank or stale list viewport.
 
+## January 1 posting-memory exact captures
+
+These are real native X11 captures for exact application commit `bec41946af332955ae52dd3413b3d3909f0e4f33`, binary SHA-256 `85dfbbb6887ff7cb185161ce7c2a7e517182f4ef1b0ebc2cf314d9ebaf9a06ae`. Static before captures use exact prior application commit `108e5393d1259050e747eb6c81f513cc9c2b8cc8`. All 12 width/theme pairs at 320/390/768/1280/1440/1920 in dark and light are expected to be byte-identical before/after because this round changed posting storage, exact search evaluation, startup ordering, and memory behavior rather than visual design. Raw PNGs, drivers, hashes, and row-level status are in [`../evidence/2027-01-01-posting-memory/native/`](../evidence/2027-01-01-posting-memory/native/).
+
+| 320 dark final | 390 light final | 768 dark final |
+|---|---|---|
+| ![320 dark](../evidence/2027-01-01-posting-memory/native/static-after/static-after-320-dark.png) | ![390 light](../evidence/2027-01-01-posting-memory/native/static-after/static-after-390-light.png) | ![768 dark](../evidence/2027-01-01-posting-memory/native/static-after/static-after-768-dark.png) |
+
+| 1280 dark final | 1440 dark final | 1920 light final |
+|---|---|---|
+| ![1280 dark](../evidence/2027-01-01-posting-memory/native/static-after/static-after-1280-dark.png) | ![1440 dark](../evidence/2027-01-01-posting-memory/native/static-after/static-after-1440-dark.png) | ![1920 light](../evidence/2027-01-01-posting-memory/native/static-after/static-after-1920-light.png) |
+
+| Posting-memory evidence | Capture |
+|---|---|
+| Positive realistic 100k indexed owner query | ![Realistic positive indexed query](../evidence/2027-01-01-posting-memory/native/shots/realistic-100k-positive-search.png) |
+| Exact scaled virtual search after scrolling | ![Scaled indexed query](../evidence/2027-01-01-posting-memory/native/shots/virtual-1k-search-open.png) |
+| Composer recipient chip | ![Composer recipient](../evidence/2027-01-01-posting-memory/native/shots/composer-valid-recipient-chip.png) |
+| Narrow discard confirmation | ![Narrow discard confirmation](../evidence/2027-01-01-posting-memory/native/shots/narrow-composer-close-confirm.png) |
+| Narrow Drafts scope after discard | ![Narrow discard drafts](../evidence/2027-01-01-posting-memory/native/shots/narrow-discard-drafts-scope.png) |
+
 ## January 1 general-index exact captures
 
 These are real native X11 captures for exact application commit `108e5393d1259050e747eb6c81f513cc9c2b8cc8`, binary SHA-256 `8a98658b6ce268c64e5ef5a2b588214f8de33d9e566e40180b1fcdd3ef437f94`. Static before captures use exact prior application commit `37f4d45994eeb56ea36d1d5c79729d33d8fc46c6`. All 12 width/theme pairs at 320/390/768/1280/1440/1920 in dark and light are byte-identical before/after because this round changed search indexing, startup overlap, and memory behavior rather than visual design. Raw PNGs, drivers, and row-level status are in [`../evidence/2027-01-01-general-index/native/`](../evidence/2027-01-01-general-index/native/).
