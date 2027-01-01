@@ -320,6 +320,7 @@ pub struct CorpusSearchIndex {
     pub token_posting_lists: Vec<PostingList>
     pub positions: Vec<u32>
     pub alive: Vec<bool>
+    pub positions_identity: bool
     pub dedupe_required: bool
     pub valid: bool
 }
@@ -332,6 +333,7 @@ pub fn CorpusSearchIndex.empty() -> CorpusSearchIndex {
         token_posting_lists: [],
         positions: [],
         alive: [],
+        positions_identity: true,
         dedupe_required: false,
         valid: false,
     }
@@ -344,6 +346,7 @@ pub fn corpus_search_index_clear(mut index: CorpusSearchIndex) {
     index.token_posting_lists.clear()
     index.positions.clear()
     index.alive.clear()
+    index.positions_identity = true
     index.dedupe_required = false
     index.valid = false
 }
@@ -776,6 +779,7 @@ pub fn corpus_search_remove_texts(mut index: CorpusSearchIndex, slot: u32, texts
 /// lazy rebuild, which keeps deletion simple and avoids rewriting every posting.
 pub fn corpus_search_register_thread(mut index: CorpusSearchIndex, position: u64) -> u32 {
     let slot = index.positions.len().to_u32()
+    if slot.to_u64() != position { index.positions_identity = false }
     index.positions.push(position.to_u32())
     index.alive.push(true)
     slot
@@ -846,6 +850,7 @@ pub fn corpus_search_update_texts(mut index: CorpusSearchIndex, threads: Vec<Thr
                 corpus_search_insert_token_posting(mut index, token_key, slot)
             }
         }
+        if position != slot.to_u64() { index.positions_identity = false }
         index.positions[slot.to_u64()] = position.to_u32()
         index.alive[slot.to_u64()] = true
         return true
@@ -861,6 +866,7 @@ pub fn corpus_search_delete_texts(mut index: CorpusSearchIndex, position: u64, t
         corpus_search_remove_texts(mut index, slot, texts)
         index.alive[slot.to_u64()] = false
         index.positions[slot.to_u64()] = std.u32.MAX
+        index.positions_identity = false
         for i in 0..index.positions.len() {
             if index.positions[i] != std.u32.MAX && index.positions[i].to_u64() > position {
                 index.positions[i] = (index.positions[i].to_u64() - 1u64).to_u32()

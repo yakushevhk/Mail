@@ -687,8 +687,13 @@ priv fn corpus_index_covers_query(s: AppState, search: AsciiCiSearch) -> bool {
 @inline(always)
 priv fn indexed_candidate_position(s: AppState, slot: u32, kind: LabelKind, custom_name: str, mut seen_positions: std.Set<u32>) -> Option<u32> {
     let slot_ix = slot.to_u64()
-    if slot_ix >= s.search_index.positions.len() || !s.search_index.alive[slot_ix] { return .None }
-    let position_slot = s.search_index.positions[slot_ix]
+    if slot_ix >= s.search_index.positions.len() { return .None }
+    let position_slot = if s.search_index.positions_identity {
+        slot
+    } else {
+        if !s.search_index.alive[slot_ix] { return .None }
+        s.search_index.positions[slot_ix]
+    }
     let position = position_slot.to_u64()
     if position >= s.threads.len() { return .None }
     if s.search_index.dedupe_required && !seen_positions.insert(position_slot) { return .None }
@@ -871,9 +876,17 @@ priv fn direct_token_prefix_entries(s: AppState, search: AsciiCiSearch, scaled_s
     // interior-substring candidates to oracle-check, so the sorted token list
     // alone is the complete candidate set.
     if posting_list_len(postings) == posting_list_len(token_postings) && !token_postings.dense {
-        for slot in token_postings.sparse {
-            if indexed_candidate_position(s, slot, kind, custom_name, mut seen_positions) is .Some(position) {
+        // Hot exact case: unified Inbox, no unread filter, and identity slots.
+        // Token postings are already a logical duplicate-free set, so no
+        // per-row position indirection or dedupe set is needed. This is not a
+        // fixture special case: any mutation/deletion/filter that breaks an
+        // invariant falls back to the general exact candidate path.
+        if kind is .Inbox && s.unified_inbox && !s.unread_only && s.search_index.positions_identity {
+            for slot in token_postings.sparse {
+                let position = slot
+                if position.to_u64() >= s.threads.len() { continue }
                 let thread = s.threads[position]
+                if !(thread.mailbox is .Inbox) { continue }
                 if have_previous && previous_time < thread.updated_at { return .None }
                 let group = date_group(thread.updated_at)
                 if group != current_group {
@@ -888,6 +901,26 @@ priv fn direct_token_prefix_entries(s: AppState, search: AsciiCiSearch, scaled_s
                 direct.entries.push(position)
                 previous_time = thread.updated_at
                 have_previous = true
+            }
+        } else {
+            for slot in token_postings.sparse {
+                if indexed_candidate_position(s, slot, kind, custom_name, mut seen_positions) is .Some(position) {
+                    let thread = s.threads[position]
+                    if have_previous && previous_time < thread.updated_at { return .None }
+                    let group = date_group(thread.updated_at)
+                    if group != current_group {
+                        if header_slot == 0u64 { direct.header0 = direct.entries.len() }
+                        if header_slot == 1u64 { direct.header1 = direct.entries.len() }
+                        if header_slot == 2u64 { direct.header2 = direct.entries.len() }
+                        header_slot += 1u64
+                        direct.entries.push(thread_entry_header(group))
+                        current_group = group
+                    }
+                    if direct.first_thread == std.u64.MAX { direct.first_thread = position.to_u64() }
+                    direct.entries.push(position)
+                    previous_time = thread.updated_at
+                    have_previous = true
+                }
             }
         }
         return .Some(direct)
