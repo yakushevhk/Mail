@@ -1637,6 +1637,32 @@ test "general search index handles incremental update and delete correctly" {
     assert_indexed_rows_match_oracle(mut s, "prefix-collision-alp")
 }
 
+
+test "discarding an autosaved draft removes its thread and preserves index correctness" {
+    let s = fixture_state(1000u64)
+    s.search = "scaled conversation 42"
+    ensure_corpus_search_index(mut s)
+    assert s.search_index.valid
+    s.composer_open = true
+    s.compose_to_tokens = ["ada@bloodmail.dev"]
+    s.compose_subject = "discard-index-zebra"
+    s.compose_body = "body that must not survive discard"
+    let thread_id = update_compose_target(mut s, .Drafts)
+    s.editing_draft = thread_id.clone()
+    s.selected_label = label_index_by_kind(s.labels, .Drafts)
+    assert_indexed_rows_match_oracle(mut s, "discard-index-zebra")
+    assert visible_thread_indices(s).len() > 0u64
+
+    assert remove_discarded_draft_thread(mut s, thread_id)
+    assert thread_index(s.threads, thread_id) >= s.threads.len()
+    for message in s.messages {
+        assert message.thread_id != thread_id
+    }
+    assert_indexed_rows_match_oracle(mut s, "discard-index-zebra")
+    assert visible_thread_indices(s).len() == 0u64
+    assert_indexed_rows_match_oracle(mut s, "scaled conversation 42")
+}
+
 test "general scaled search uses trigram index rather than numeric inverse fast path" {
     let s = fixture_state(1000u64)
     s.search = "Scaled conversation 42"

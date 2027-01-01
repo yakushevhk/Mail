@@ -4541,6 +4541,48 @@ priv fn clear_composer(mut s: AppState) {
     s.composer_open = false
 }
 
+/// Remove a discarded local draft document from the mutable projection. This
+/// is intentionally different from merely clearing composer fields: autosave
+/// may already have materialized a draft thread/message, and a user-visible
+/// Discard action must not leave that unsent draft behind. Warm indexes are
+/// maintained incrementally when possible; any mismatch falls back to invalidation.
+priv fn remove_discarded_draft_thread(mut s: AppState, thread_id: str) -> bool {
+    if thread_id.trim().is_empty() { return false }
+    let ix = thread_index(s.threads, thread_id)
+    if ix >= s.threads.len() || !(s.threads[ix].mailbox is .Drafts) { return false }
+    let old_thread_texts = thread_searchable_texts(s, s.threads[ix])
+    let index_updated = false
+    if s.search_index.valid {
+        if s.search_index.slots_by_id.get_view(thread_id) is .Some(slot_view) {
+            for message in s.messages {
+                if message.thread_id == thread_id {
+                    corpus_search_remove_texts(mut s.search_index, slot_view, message_searchable_texts(message))
+                }
+            }
+            index_updated = corpus_search_delete_texts(mut s.search_index, thread_id, ix, old_thread_texts)
+        }
+        if !index_updated { invalidate_corpus_search_index(mut s) }
+    }
+
+    let kept_messages: Vec<Message> = []
+    for message in s.messages {
+        if message.thread_id != thread_id { kept_messages.push(message.clone()) }
+    }
+    s.messages = kept_messages
+    let kept_threads: Vec<ThreadSummary> = []
+    for i in 0..s.threads.len() {
+        if i != ix { kept_threads.push(s.threads[i].clone()) }
+    }
+    s.threads = kept_threads
+    let kept_checked: Vec<str> = []
+    for id in s.checked_threads {
+        if id != thread_id { kept_checked.push(id.clone()) }
+    }
+    s.checked_threads = kept_checked
+    if s.selected_thread == thread_id { s.selected_thread = "" }
+    true
+}
+
 priv fn message_id_for_thread(s: AppState, thread_id: str) -> str {
     for message in s.messages {
         if message.thread_id == thread_id { return message.id.clone() }
@@ -4915,7 +4957,16 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             cmds.focus(composer_body_editor_id())
         }
         .CloseComposer => request_close_composer(mut s)
-        .DiscardComposer => { clear_composer(mut s); let _ = persist_empty_lifecycle(s) }
+        .DiscardComposer => {
+            let discarded_draft = s.editing_draft.clone()
+            clear_composer(mut s)
+            if remove_discarded_draft_thread(mut s, discarded_draft) {
+                ensure_selection_visible(mut s)
+                rebuild_thread_vlist(mut s, true)
+                s.notice = "Draft discarded locally"
+            }
+            let _ = persist_empty_lifecycle(s)
+        }
         .CancelDiscard => s.confirm_discard = false
         .SetSearch(text) => set_search_query(mut s, text)
         .ClearSearch => set_search_query(mut s, "")

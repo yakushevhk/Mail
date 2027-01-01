@@ -505,7 +505,7 @@ pub fn corpus_search_update_texts(mut index: CorpusSearchIndex, id: str, positio
 /// Delete a document whose source vector element was removed at `position`.
 /// Postings are removed incrementally and only the compact slot-position table
 /// is shifted; indexed text is never rescanned.
-priv fn corpus_search_delete_texts(mut index: CorpusSearchIndex, id: str, position: u64, texts: Vec<str>) -> bool {
+pub fn corpus_search_delete_texts(mut index: CorpusSearchIndex, id: str, position: u64, texts: Vec<str>) -> bool {
     if index.slots_by_id.get_view(id) is .Some(slot_view) {
         let slot = slot_view
         corpus_search_remove_texts(mut index, slot, texts)
