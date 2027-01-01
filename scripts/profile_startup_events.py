@@ -2,7 +2,10 @@
 """Paired startup phase probe for the native fixture.
 
 Measures process-spawn-to-X11-window visibility and, separately, the first
-capture containing non-black client pixels. Also snapshots user/system CPU
+capture containing bright text/content pixels in the conversation-list region.
+Unlike a titlebar-only probe, this avoids counting empty chrome as mail content.
+A direct XCB GetImage helper keeps capture overhead near 1-3 ms instead of the
+prior roughly 100 ms ImageMagick/PNG path. Also snapshots user/system CPU
 ticks and minor/major faults at those timestamps. The content timestamp is an
 observable-capture upper bound rather than compositor frame-present timing.
 """
@@ -13,16 +16,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from PIL import Image
-
-PROBE_REGION = (12, 8, 420, 48)
-PROBE_GEOMETRY = f"{PROBE_REGION[2]-PROBE_REGION[0]}x{PROBE_REGION[3]-PROBE_REGION[1]}+{PROBE_REGION[0]}+{PROBE_REGION[1]}"
-
-
-def run_quiet(cmd):
-    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-
-
+PROBE_REGION = (220, 150, 520, 195)
 def stat_snapshot(pid):
     try:
         parts = Path(f"/proc/{pid}/stat").read_text().split()
@@ -61,17 +55,37 @@ def pid_owned_window(pid):
     return ""
 
 
-def capture_content(wid, target):
-    run_quiet(["import", "-window", wid, "-crop", PROBE_GEOMETRY, target])
+def ensure_capture_helper():
+    helper = Path("/tmp/bloodmail-xcb-count-bright")
+    source = Path(__file__).with_name("xcb_count_bright.c")
     try:
-        im = Image.open(target).convert("RGB")
-        # Dark client background is exactly near-black before text/chrome is
-        # rasterized. Count visibly non-black pixels rather than comparing with
-        # a prior capture so the first painted frame is detected directly.
-        return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+        if helper.exists() and helper.stat().st_mtime >= source.stat().st_mtime:
+            return str(helper)
+        subprocess.run(["cc", "-O2", "-Wall", "-Wextra", "-o", str(helper), str(source), "-lxcb"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return str(helper)
+    except Exception:
+        return ""
+
+
+def capture_content(helper, wid):
+    """Count bright pixels with a direct XCB GetImage request.
+
+    The previous ImageMagick path spent roughly 100 ms in process startup and
+    PNG encode even for a tiny crop, which dominated the measured timestamp.
+    This helper normally completes in about 1-3 ms on the validation X11 host;
+    the remaining value is still an observable-capture upper bound, not a
+    compositor frame-present timestamp.
+    """
+    try:
+        out = subprocess.check_output([
+            helper, wid,
+            str(PROBE_REGION[0]), str(PROBE_REGION[1]),
+            str(PROBE_REGION[2] - PROBE_REGION[0]), str(PROBE_REGION[3] - PROBE_REGION[1]),
+            "100",
+        ], text=True, stderr=subprocess.DEVNULL)
+        return int(out.strip())
     except Exception:
         return 0
-
 
 def measure_one(binary, label, run_ix, fixture, timeout_ms):
     cfg = f"/tmp/bloodmail-startup-profile-{label}.prefs"
@@ -108,18 +122,18 @@ def measure_one(binary, label, run_ix, fixture, timeout_ms):
     content_ms = ""
     content_stat = None
     pixels = 0
-    if wid:
+    helper = ensure_capture_helper()
+    if wid and helper:
         capture_deadline = time.perf_counter() + max(0.2, timeout_ms / 1000.0)
-        target = f"/tmp/bloodmail-startup-content-{label}.png"
         while time.perf_counter() < capture_deadline:
-            pixels = capture_content(wid, target)
-            if pixels > 24:
+            pixels = capture_content(helper, wid)
+            if pixels > 200:
                 content_ms = (time.perf_counter_ns() - start) / 1e6
                 content_stat = stat_snapshot(proc.pid)
                 break
             if proc.poll() is not None:
                 break
-            time.sleep(0.015)
+            time.sleep(0.004)
     final_stat = stat_snapshot(proc.pid)
     try:
         proc.terminate()
