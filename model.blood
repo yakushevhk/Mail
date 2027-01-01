@@ -570,8 +570,10 @@ pub fn corpus_token_prefix_key(text: str, start: u64, len: u64) -> u64 {
 
 /// Add ASCII alphabetic token prefixes (three through twelve bytes, capped at
 /// the token length) to `keys`. Numeric and punctuation-heavy queries still use
-/// the trigram postings; these prefixes make broad token-prefix queries
-/// authoritative without copying every numeric token in a large corpus.
+/// only trigram postings. Token prefixes are positive-authoritative candidates
+/// (a token beginning with the query necessarily satisfies the substring
+/// oracle), but they are merged with trigram candidates because an interior
+/// substring need not begin at a token boundary.
 priv fn corpus_search_collect_token_prefixes(text: str, mut keys: std.Set<u64>) {
     let start = text.len()
     let i = 0u64
