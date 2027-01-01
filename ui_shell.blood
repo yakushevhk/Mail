@@ -1811,7 +1811,7 @@ priv fn draw_label_row(label: Label, selected: bool, index: u64, s: AppState, p:
         selection_indicator(p, selected, mut v)
         v.text("icon", label_icon(label.kind), icon_style)
         if !collapsed {
-            v.text("name", display_name, name_style)
+            v.text("name", ellipsize_for_width(display_name, folder_pane_width(v.width()) - 80.0, 12.0), name_style)
             v.space()
             unread_badge(mut v, "unread-badge", label.unread, p, selected)
         }
@@ -1939,7 +1939,7 @@ priv fn draw_navigation_rail(s: AppState, p: Palette, mut v: ui.View<Msg>) {
 
 priv fn folder_pane_width(window_width: f32) -> f32 {
     if window_width < 900.0 { return 176.0 }
-    if window_width < 1280.0 { return 168.0 }
+    if window_width < 1280.0 { return 184.0 }
     if window_width < 1600.0 { return 196.0 }
     216.0
 }
@@ -3151,7 +3151,7 @@ priv fn export_previewed_attachment(mut s: AppState) needs { std.sys.Fs, std.sys
     }
 }
 
-priv fn draw_attachment_card(attachment: Attachment, p: Palette, mut v: ui.View<Msg>) {
+priv fn draw_attachment_card(attachment: Attachment, reader_width: f32, p: Palette, mut v: ui.View<Msg>) {
     let card = v.style(ui.Style {
         bg: .Some(p.surface_alt),
         border_w: 1.0,
@@ -3164,14 +3164,14 @@ priv fn draw_attachment_card(attachment: Attachment, p: Palette, mut v: ui.View<
     let meta = v.style(subtle_style(p, 11.0))
     v.row("attachment-${attachment.id}", ui.Box { style: card, align: .Center, gap: 8.0 }) { mut v =>
         v.on_click(Msg.PreviewAttachment(attachment.id.clone()))
-        let narrow = v.width() < 640.0
+        let narrow = reader_width < 520.0
         v.text("icon", "▣", v.style(accent_style(p, 14.0, ui.FACE_MEDIUM)))
         v.col("copy", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
-            let filename_width = if narrow { v.width() - 235.0 } else { 420.0 }
+            let estimated_width = reader_width - (if narrow { 132.0 } else { 148.0 })
+            let filename_width = if estimated_width < 72.0 { 72.0 } else { estimated_width }
             v.text("filename", ellipsize_filename_for_width(attachment.filename, filename_width, 12.5), name)
             v.text("meta", if narrow { format_attachment_size(attachment.size_bytes) } else { "${attachment.mime_type} · ${format_attachment_size(attachment.size_bytes)}" }, meta)
         }
-        v.space()
         text_button(mut v, "download", if narrow { "Open" } else { "Preview" }, p, false, false, false, .PreviewAttachment(attachment.id.clone()))
     }
 }
@@ -3271,9 +3271,9 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
     v.col("reader-pane", ui.Box { w: .Fill, h: .Fill, style: pane_style }) { mut v =>
         if selected_message(s) is .Some(message) {
             v.col("reader-column", ui.Box { w: .Fill, h: .Fill, max_w: 1100.0, gap: 0.0 }) { mut v =>
-                let narrow_toolbar = reader_toolbar_uses_compact_actions(reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact))
+                let reader_width = reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact)
+                let narrow_toolbar = reader_toolbar_uses_compact_actions(reader_width)
                 if narrow_toolbar {
-                    let reader_width = reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact)
                     let textual_compact = reader_width >= 460.0
                     v.col("reader-toolbar", ui.Box { gap: 2.0, pad: ui.Insets.xy(8.0, 6.0) }) { mut v =>
                         v.row("primary-actions", ui.Box { align: .Center, gap: 3.0 }) { mut v =>
@@ -3409,7 +3409,7 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                 v.text("attachments-heading", attachment_summary(message), attach_head)
                             }
                             for attachment in message.attachments {
-                                draw_attachment_card(attachment, p, mut v)
+                                draw_attachment_card(attachment, reader_width, p, mut v)
                             }
                         }
                         let conversation_count = selected_conversation_count_without_materializing(s)
@@ -3452,7 +3452,7 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                         v.text("to", "to ${extra.to}", v.style(subtle_style(p, 11.5)))
                                         v.text_box("body", extra.body_text.clone(), .Fill, .Hug, body_style)
                                         for attachment in extra.attachments {
-                                            draw_attachment_card(attachment, p, mut v)
+                                            draw_attachment_card(attachment, reader_width, p, mut v)
                                         }
                                     }
                                 }

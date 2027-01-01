@@ -1445,7 +1445,7 @@ test "reader toolbar switches to compact actions before text truncates" {
 
 test "responsive folder and chrome widths preserve minimum desktop geometry" {
     assert folder_pane_width(800.0) == 176.0
-    assert folder_pane_width(1024.0) == 168.0
+    assert folder_pane_width(1024.0) == 184.0
     assert folder_pane_width(1440.0) == 196.0
     assert folder_pane_width(1920.0) == 216.0
     assert chrome_width(320.0, false) == 0.0
