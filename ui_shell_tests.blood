@@ -408,22 +408,22 @@ test "product label action toggles custom label membership without touching unre
 test "thread row memo stamps cover visual state changes" {
     let s = AppState.mock()
     let thread = s.threads[0].clone()
-    let base = thread_row_stamp(thread, false, false, s, s.list_width, palette_for(.Dark))
-    assert base != thread_row_stamp(thread, true, false, s, s.list_width, palette_for(.Dark))
-    assert base != thread_row_stamp(thread, false, true, s, s.list_width, palette_for(.Dark))
-    assert base != thread_row_stamp(thread, false, false, s, s.list_width, palette_for(.Light))
+    let base = thread_row_stamp(thread, false, false, s, s.list_width, false, palette_for(.Dark))
+    assert base != thread_row_stamp(thread, true, false, s, s.list_width, false, palette_for(.Dark))
+    assert base != thread_row_stamp(thread, false, true, s, s.list_width, false, palette_for(.Dark))
+    assert base != thread_row_stamp(thread, false, false, s, s.list_width, false, palette_for(.Light))
     let zoomed = s
     zoomed.zoom_level = 130u64
-    assert base != thread_row_stamp(thread, false, false, zoomed, s.list_width, palette_for(.Dark))
+    assert base != thread_row_stamp(thread, false, false, zoomed, s.list_width, false, palette_for(.Dark))
     let contrasted = s
     contrasted.high_contrast = true
-    assert base != thread_row_stamp(thread, false, false, contrasted, s.list_width, palette_for(.Dark))
+    assert base != thread_row_stamp(thread, false, false, contrasted, s.list_width, false, palette_for(.Dark))
     let edited = thread.clone()
     edited.snippet = "changed snippet"
-    assert base != thread_row_stamp(edited, false, false, s, s.list_width, palette_for(.Dark))
+    assert base != thread_row_stamp(edited, false, false, s, s.list_width, false, palette_for(.Dark))
     let same_visible_fields = thread.clone()
     same_visible_fields.id = "different-thread-identity"
-    assert base != thread_row_stamp(same_visible_fields, false, false, s, s.list_width, palette_for(.Dark))
+    assert base != thread_row_stamp(same_visible_fields, false, false, s, s.list_width, false, palette_for(.Dark))
 }
 
 test "stored preferences encode and decode theme density and clamped split width" {
@@ -1615,6 +1615,49 @@ test "token acceleration preserves interior substring oracle matches" {
     s.threads[42].subject = "xxowner interior collision"
     invalidate_corpus_search_index(mut s)
     assert_indexed_rows_match_oracle(mut s, "owner")
+}
+
+test "bounded row projection cache invalidates exactly across Unicode mutation" {
+    let s = AppState.mock()
+    load_realistic_fixture(mut s, 1000u64)
+    let query = "Résumé café cache-oracle-zebra"
+    set_search_query(mut s, query)
+    let initial_rows = s.thread_entries.len()
+    assert s.search_cache_valid
+    assert initial_rows == 0u64
+
+    // An identical normalized query is a true no-op projection hit. The row
+    // vector itself must remain unchanged rather than being rebuilt.
+    let before_revision = s.rows_revision
+    set_search_query(mut s, query)
+    assert s.rows_revision == before_revision
+    assert s.thread_entries.len() == initial_rows
+
+    // Mutate searchable text through the incremental index and reinstall rows
+    // as application actions do. The revision invalidation must force the same
+    // Unicode substring query to be recomputed against the exact oracle.
+    let pos = 0u64
+    let id = s.threads[pos].id.clone()
+    let old_texts = thread_searchable_texts(s, s.threads[pos])
+    s.threads[pos].subject = "Résumé café cache-oracle-zebra duplicate subject"
+    let new_texts = thread_searchable_texts(s, s.threads[pos])
+    assert corpus_search_update_texts(mut s.search_index, s.threads, id, pos, old_texts, new_texts)
+    rebuild_thread_vlist(mut s, true)
+    set_search_query(mut s, query)
+    assert s.rows_revision > before_revision
+    assert visible_thread_indices(s).len() > 0u64
+
+    // Duplicate subjects and a second account-filter control are still part of
+    // exact oracle evaluation rather than cache key accidents.
+    s.threads[43].subject = "Résumé café cache-oracle-zebra duplicate subject"
+    invalidate_corpus_search_index(mut s)
+    rebuild_thread_vlist(mut s, true)
+    set_search_query(mut s, query)
+    assert visible_thread_indices(s).len() >= 2u64
+    s.selected_account = 1u64
+    s.unified_inbox = false
+    set_search_query(mut s, query)
+    assert_indexed_rows_match_oracle(mut s, query)
 }
 
 test "direct token flattened projection matches exact oracle order" {

@@ -268,6 +268,17 @@ pub struct AppState {
     pub sort_mode: SortMode = .Newest
     pub thread_vlist: ThreadVirtualList
     pub thread_entries: Vec<u32> = []
+    pub rows_revision: u64 = 0u64
+    pub search_cache_valid: bool = false
+    pub search_cache_revision: u64 = 0u64
+    pub search_cache_query: str = ""
+    pub search_cache_label: u64 = 0u64
+    pub search_cache_account: u64 = 0u64
+    pub search_cache_unified: bool = true
+    pub search_cache_unread_only: bool = false
+    pub search_cache_sort: SortMode = .Newest
+    pub search_cache_fixture_scale: u64 = 7u64
+    pub search_cache_index_valid: bool = false
     pub fixture_sync: FixtureSyncState = FixtureSyncState {}
     pub fixture_cache: Vec<FixtureCacheEntry> = []
     pub fixture_message_ledger: FixtureMessageLedger = FixtureMessageLedger {}
@@ -1148,7 +1159,50 @@ priv fn entry_offset_units(s: AppState, entries: Vec<u32>, pos: u64) -> i64 {
     top
 }
 
+priv fn search_cache_matches(s: AppState, q: str) -> bool {
+    s.search_cache_valid
+        && s.search_cache_revision == s.rows_revision
+        && s.search_cache_query == q
+        && s.search_cache_label == s.selected_label
+        && s.search_cache_account == s.selected_account
+        && s.search_cache_unified == s.unified_inbox
+        && s.search_cache_unread_only == s.unread_only
+        && s.search_cache_sort == s.sort_mode
+        && s.search_cache_fixture_scale == s.fixture_scale
+        && s.search_cache_index_valid == s.search_index.valid
+}
+
+/// Remember that the currently installed rows exactly satisfy one normalized
+/// query. The cache is deliberately one bounded metadata entry; any row
+/// reinstall advances `rows_revision` and makes it stale, while
+/// filter/account/sort/index state is part of the key. It is a projection
+/// validity cache only: oracle matching and index maintenance remain
+/// authoritative for correctness.
+priv fn store_search_cache(mut s: AppState, q: str) {
+    if q.len() > 512u64 {
+        s.search_cache_valid = false
+        s.search_cache_query = ""
+        return
+    }
+    s.search_cache_valid = true
+    s.search_cache_revision = s.rows_revision
+    s.search_cache_query = q.clone()
+    s.search_cache_label = s.selected_label
+    s.search_cache_account = s.selected_account
+    s.search_cache_unified = s.unified_inbox
+    s.search_cache_unread_only = s.unread_only
+    s.search_cache_sort = s.sort_mode
+    s.search_cache_fixture_scale = s.fixture_scale
+    s.search_cache_index_valid = s.search_index.valid
+}
+
 priv fn install_thread_rows(mut s: AppState, preserve_offset: bool, move next_vlist: ThreadVirtualList, move entries: Vec<u32>) {
+    if s.search_cache_valid {
+        // A row reinstall makes the previous query validity stale before the
+        // revision advances; the next search stores fresh bounded metadata.
+        s.search_cache_valid = false
+        s.search_cache_query = ""
+    }
     let old_shown = s.thread_vlist.shown()
     let anchor_id = ""
     if preserve_offset {
@@ -1177,6 +1231,7 @@ priv fn install_thread_rows(mut s: AppState, preserve_offset: bool, move next_vl
         }
         let _ = s.thread_vlist.scroll_to(next_offset)
     }
+    s.rows_revision += 1u64
 }
 
 priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool, visible: Vec<u32>) {
@@ -1472,20 +1527,19 @@ priv fn glyph_button(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: P
 }
 
 priv fn text_button(mut v: ui.View<Msg>, key: str, label: str, p: Palette, primary: bool, danger: bool, disabled: bool, move msg: Msg) {
-    let bg = if primary { p.accent } else if danger { ui.Color.over_srgb(p.surface, p.danger, 0.10) } else { p.surface_alt }
-    let fg = if primary { p.accent_text } else if danger { p.danger } else { p.text }
+    let bg = if disabled { p.surface_alt } else if primary { p.accent } else if danger { ui.Color.over_srgb(p.surface, p.danger, 0.10) } else { p.surface_alt }
+    let fg = if disabled { p.muted } else if primary { p.accent_text } else if danger { p.danger } else { p.text }
     let st = v.style(ui.Style {
         bg: .Some(bg),
-        hover_bg: .Some(if primary { bg } else { ui.Color.over_srgb(bg, p.text, 0.05) }),
-        pressed_bg: .Some(ui.Color.over_srgb(bg, p.text, 0.10)),
-        border_w: if primary { 0.0 } else { 1.0 },
+        hover_bg: .Some(if disabled || primary { bg } else { ui.Color.over_srgb(bg, p.text, 0.05) }),
+        pressed_bg: .Some(if disabled { bg } else { ui.Color.over_srgb(bg, p.text, 0.10) }),
+        border_w: if primary && !disabled { 0.0 } else { 1.0 },
         border: .Some(p.border),
         radius: 7.0,
         corners: .Squircle,
         color: .Some(fg),
         font: ui.Font.sized(12.5, ui.FACE_MEDIUM),
         pad: ui.Insets.xy(11.0, 6.0),
-        opacity: if disabled { 0.45 } else { 1.0 },
     })
     v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 32.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
         if !disabled { v.on_click(move msg) }
@@ -1904,6 +1958,22 @@ priv fn thread_time(updated_at: u64) -> str {
     }
 }
 
+/// Compact row timestamps keep the sender and subject readable in the 320 px
+/// adaptive layout. The section header already says "Yesterday", so repeating
+/// the full word in every row consumed almost a quarter of the row without
+/// adding information.
+priv fn thread_time_compact(updated_at: u64) -> str {
+    if updated_at >= 1767060000u64 { return "Now" }
+    match updated_at {
+        1767051600u64 => "09:42"
+        1767055200u64 => "10:42"
+        1767048000u64 => "08:15"
+        1767044400u64 => "Yest."
+        1767040800u64 => "Tue"
+        _ => "Mon"
+    }
+}
+
 priv fn date_group(updated_at: u64) -> u64 {
     if updated_at >= 1767050000u64 { return 0u64 }
     if updated_at >= 1767044000u64 { return 1u64 }
@@ -2045,6 +2115,7 @@ priv fn set_search_query(mut s: AppState, text: str) {
     let kind = selected_label_kind(s)
     let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
     let q = std.text.ascii_lower_str(s.search.trim())
+    if search_cache_matches(s, q) { return }
     let search = ascii_ci_search_new(q)
     let scaled_subject_possible = scaled_thread_subject_fixed_text_can_match(search)
     let scaled_snippet_possible = scaled_thread_snippet_fixed_text_can_match(search)
@@ -2054,11 +2125,13 @@ priv fn set_search_query(mut s: AppState, text: str) {
         let entry_count = direct.entries.len()
         let next_vlist = build_thread_vlist_newest_meta(s, entry_count, direct.header0, direct.header1, direct.header2, direct.first_thread)
         install_thread_rows(mut s, true, move next_vlist, move direct.entries)
+        store_search_cache(mut s, q)
         return
     }
     let visible = visible_thread_indices(s)
     ensure_selection_in_visible(mut s, visible)
     rebuild_thread_vlist_with_visible(mut s, true, visible)
+    store_search_cache(mut s, q)
 }
 
 priv fn select_by_delta(mut s: AppState, forward: bool, count: u64) {
@@ -2565,7 +2638,7 @@ priv fn derived_priority_label(thread: ThreadSummary) -> str {
     ""
 }
 
-priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, checked: bool, s: AppState, text_width: f32, p: Palette, mut v: ui.View<Msg>) {
+priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, checked: bool, s: AppState, text_width: f32, mobile_layout: bool, p: Palette, mut v: ui.View<Msg>) {
     let unread = thread.unread_count > 0u64
     let subject_text = effective_thread_subject(thread, s.fixture_scale)
     let pad_y = row_pad(s)
@@ -2618,7 +2691,7 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
         v.col("content", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
             v.row("sender-line", ui.Box { align: .Center, gap: 5.0 }) { mut v =>
                 if unread { v.text("unread-dot", "●", dot_style) }
-                v.text("sender", ellipsize_for_width(thread.participants, text_width - (if narrow_row { 220.0 } else { 150.0 }), size), sender_style)
+                v.text("sender", ellipsize_for_width(thread.participants, text_width - (if narrow_row { 172.0 } else { 150.0 }), size), sender_style)
                 v.space()
                 if !priority_label.is_empty() {
                     v.text("priority", if narrow_row { "!" } else { "! ${priority_label}" }, v.style(ui.Style { color: .Some(p.warning), font: ui.Font.sized(size - 2.0, ui.FACE_SEMIBOLD) }))
@@ -2626,14 +2699,14 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
                 if thread.attachment_count > 0u64 {
                     v.text("attachments", if narrow_row { "▣" } else { "▣ ${attachment_count_label(thread.attachment_count)}" }, meta_style)
                 }
-                v.text("time", thread_time(thread.updated_at), meta_style)
+                v.text("time", if mobile_layout && text_width < 430.0 { thread_time_compact(thread.updated_at) } else { thread_time(thread.updated_at) }, meta_style)
             }
             v.row("subject-line", ui.Box { align: .Center, gap: 5.0 }) { mut v =>
-                v.text("subject", ellipsize_for_width_lines(subject_text, text_width - (if narrow_row { 150.0 } else { 92.0 }), size, thread_subject_lines(thread)), subject_style)
+                v.text("subject", ellipsize_for_width_lines(subject_text, text_width - (if narrow_row { 126.0 } else { 92.0 }), size, thread_subject_lines(thread)), subject_style)
                 v.space()
                 tiny_action(mut v, "star-row", if thread.starred { "Unstar conversation" } else { "Star conversation" }, if thread.starred { "★" } else { "☆" }, p, thread.starred, .ToggleStarThread(thread.id.clone()))
             }
-            v.text("snippet", ellipsize_for_width_lines(single_line_preview(effective_thread_snippet(thread, s.fixture_scale)), text_width - (if narrow_row { 110.0 } else { 74.0 }), size - 1.0, thread_snippet_lines(thread)), snippet_style)
+            v.text("snippet", ellipsize_for_width_lines(single_line_preview(effective_thread_snippet(thread, s.fixture_scale)), text_width - (if narrow_row { 88.0 } else { 74.0 }), size - 1.0, thread_snippet_lines(thread)), snippet_style)
         }
     }
 }
@@ -2669,7 +2742,7 @@ priv fn stamp_thread_snippet_identity(h: u64, thread: ThreadSummary, fixture_sca
     stamp_text(h, "")
 }
 
-priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s: AppState, text_width: f32, p: Palette) -> u64 {
+priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s: AppState, text_width: f32, mobile_layout: bool, p: Palette) -> u64 {
     let h = 1469598103934665603u64
     h = stamp_text(h, thread.id)
     h = stamp_text(h, thread.participants)
@@ -2684,6 +2757,7 @@ priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s
     h = stamp_mix(h, if checked { 1u64 } else { 0u64 })
     h = stamp_mix(h, if p.dark { 1u64 } else { 0u64 })
     h = stamp_mix(h, text_width.to_bits().to_u64())
+    h = stamp_mix(h, if mobile_layout { 1u64 } else { 0u64 })
     h = stamp_mix(h, s.zoom_level)
     h = stamp_mix(h, if s.high_contrast { 1u64 } else { 0u64 })
     stamp_mix(h, match s.density { .Compact => 1u64, .Comfortable => 2u64, .Roomy => 3u64 })
@@ -2835,10 +2909,10 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
                             let thread = s.threads[entry]
                             let selected = thread.id == s.selected_thread
                             let checked = thread_checked(s, thread.id)
-                            let stamp = thread_row_stamp(thread, selected, checked, s, text_width, p)
+                            let stamp = thread_row_stamp(thread, selected, checked, s, text_width, compact, p)
                             let memo_slot = row_ix % 32u64
                             if v.begin_memo("memo-vthread-${memo_slot}", stamp) is .Some(memo) {
-                                draw_thread_row(row_ix, thread, selected, checked, s, text_width, p, mut v)
+                                draw_thread_row(row_ix, thread, selected, checked, s, text_width, compact, p, mut v)
                                 v.end_memo(move memo)
                             }
                         }
@@ -3935,14 +4009,16 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
             v.row("composer-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
                 if full_width {
                     let disabled = !validation.is_empty() || s.send_in_progress
+                    let send_bg = if disabled { p.surface_alt } else { p.accent }
                     let send_style = v.style(ui.Style {
-                        bg: .Some(p.accent),
-                        pressed_bg: .Some(ui.Color.over_srgb(p.accent, p.text, 0.10)),
+                        bg: .Some(send_bg),
+                        pressed_bg: .Some(if disabled { send_bg } else { ui.Color.over_srgb(p.accent, p.text, 0.10) }),
+                        border_w: if disabled { 1.0 } else { 0.0 },
+                        border: .Some(p.border),
                         radius: 7.0,
                         corners: .Squircle,
-                        color: .Some(p.accent_text),
+                        color: .Some(if disabled { p.muted } else { p.accent_text }),
                         font: ui.Font.sized(12.5, ui.FACE_SEMIBOLD),
-                        opacity: if disabled { 0.45 } else { 1.0 },
                     })
                     v.row("send-demo", ui.Box { w: .Fill, h: .Fixed { pt: 34.0 }, align: .Center, justify: .Center, style: send_style }) { mut v =>
                         if !disabled { v.on_click(Msg.SendCompose) }
@@ -5749,7 +5825,7 @@ pub fn bench_thread_row_stamp(mut b: std.perf.Bencher) -> u64 {
     let p = palette_for(.Dark)
     let acc = 0u64
     while b.step() {
-        let stamp = thread_row_stamp(s.threads[3], true, false, s, s.list_width, p)
+        let stamp = thread_row_stamp(s.threads[3], true, false, s, s.list_width, false, p)
         acc = acc.wrapping_add(stamp.black_box() & 255u64)
     }
     acc
@@ -5854,6 +5930,35 @@ pub fn bench_typed_search_prefix_update_100000(mut b: std.perf.Bencher) -> u64 {
     let acc = 0u64
     while b.step() {
         set_search_query(mut s, "Scaled")
+        acc = acc.wrapping_add(s.thread_entries.len().black_box())
+    }
+    acc
+}
+
+
+/// Cold broad-token projection: invalidate only the one-entry projection cache,
+/// not the corpus index. This models the first time a user types a broad query
+/// (or returns to it after another projection) and prevents the no-op cache
+/// hit benchmark above from masquerading as cold search work.
+pub fn bench_typed_search_prefix_cold_update_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(100000u64)
+    let acc = 0u64
+    while b.step() {
+        s.search_cache_valid = false
+        set_search_query(mut s, "Scaled")
+        acc = acc.wrapping_add(s.thread_entries.len().black_box())
+    }
+    acc
+}
+
+/// Cold exact-token projection for comparison with the broad query. The index
+/// remains warm; only the bounded row-projection cache is bypassed.
+pub fn bench_typed_search_cold_update_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(100000u64)
+    let acc = 0u64
+    while b.step() {
+        s.search_cache_valid = false
+        set_search_query(mut s, "Scaled conversation 99999")
         acc = acc.wrapping_add(s.thread_entries.len().black_box())
     }
     acc

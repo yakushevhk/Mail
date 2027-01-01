@@ -443,35 +443,34 @@ priv fn posting_convert_dense_to_sparse(mut postings: PostingList) {
     postings.dense = false
 }
 
-priv fn posting_insert_sparse(mut postings: PostingList, slot: u32) -> bool {
-    if postings.sparse.len() == 0u64 {
-        postings.sparse.push(slot)
-        postings.count += 1u64
-        return true
+priv fn posting_sparse_lower_bound(sparse: Vec<u32>, slot: u32) -> u64 {
+    let lo = 0u64
+    let hi = sparse.len()
+    while lo < hi {
+        let mid = (lo + hi) / 2u64
+        if sparse[mid] < slot { lo = mid + 1u64 } else { hi = mid }
     }
-    let last = postings.sparse[postings.sparse.len() - 1u64]
-    if slot == last { return false }
-    if slot > last {
-        postings.sparse.push(slot)
-        postings.count += 1u64
-        return true
-    }
+    lo
+}
 
-    let present = for existing in postings.sparse {
-        if existing == slot { break true }
-    } else { false }
-    if present { return false }
-    let sorted: Vec<u32> = Vec.with_capacity(postings.sparse.len() + 1u64)
-    let inserted = false
-    for existing in postings.sparse {
-        if !inserted && slot < existing {
-            sorted.push(slot)
-            inserted = true
+priv fn posting_insert_sparse(mut postings: PostingList, slot: u32) -> bool {
+    let len = postings.sparse.len()
+    if len > 0u64 {
+        let last = postings.sparse[len - 1u64]
+        if slot == last { return false }
+        if slot > last {
+            postings.sparse.push(slot)
+            postings.count += 1u64
+            return true
         }
-        sorted.push(existing)
     }
-    if !inserted { sorted.push(slot) }
-    postings.sparse = move sorted
+    let pos = posting_sparse_lower_bound(postings.sparse, slot)
+    if pos < len && postings.sparse[pos] == slot { return false }
+    postings.sparse.push(slot)
+    if pos < len {
+        std.Vec.copy_within(mut postings.sparse, pos + 1u64, pos, len - pos)
+        postings.sparse[pos] = slot
+    }
     postings.count += 1u64
     true
 }
@@ -515,12 +514,16 @@ priv fn posting_list_remove(mut postings: PostingList, slot: u32, slot_capacity:
         return postings.count > 0u64
     }
 
-    let kept: Vec<u32> = Vec.with_capacity(postings.sparse.len())
-    for existing in postings.sparse {
-        if existing != slot { kept.push(existing) }
+    let len = postings.sparse.len()
+    let pos = posting_sparse_lower_bound(postings.sparse, slot)
+    if pos < len && postings.sparse[pos] == slot {
+        let tail = len - pos - 1u64
+        if tail > 0u64 {
+            std.Vec.copy_within(mut postings.sparse, pos, pos + 1u64, tail)
+        }
+        postings.sparse.truncate(len - 1u64)
+        postings.count = postings.sparse.len()
     }
-    postings.count = kept.len()
-    postings.sparse = move kept
     postings.count > 0u64
 }
 
@@ -643,6 +646,65 @@ priv fn corpus_search_collect_document_keys(texts: Vec<str>, mut keys: std.Set<u
     }
 }
 
+priv fn corpus_search_collect_token_prefix_vector(text: str, mut keys: Vec<u64>) {
+    let start = text.len()
+    let i = 0u64
+    while i <= text.len() {
+        let alpha = i < text.len() && ascii_alpha_byte(text.byte(i))
+        if alpha {
+            if start == text.len() { start = i }
+        } else if start != text.len() {
+            let token_len = i - start
+            if token_len >= 3u64 {
+                let limit = if token_len < 12u64 { token_len } else { 12u64 }
+                let rolling = 0u64
+                let prefix_len = 1u64
+                while prefix_len <= limit {
+                    let letter = ascii_lower_byte(text.byte(start + prefix_len - 1u64)).to_u64() - 96u64
+                    rolling = rolling | (letter << ((prefix_len - 1u64) * 5u64))
+                    if prefix_len >= 3u64 {
+                        keys.push((prefix_len << 60u64) | rolling)
+                    }
+                    prefix_len += 1u64
+                }
+            }
+            start = text.len()
+        }
+        i += 1u64
+    }
+}
+
+/// Collect unique document keys into sorted vectors. Incremental updates use
+/// these compact vectors instead of four temporary hash sets; the vectors are
+/// smaller for ordinary message field sizes and the diff remains exact because
+/// postings are logical sets.
+priv fn corpus_search_collect_document_key_vectors(texts: Vec<str>, mut keys: Vec<u64>, mut token_keys: Vec<u64>) {
+    keys.clear()
+    token_keys.clear()
+    for text in texts {
+        if text.len() >= 3u64 {
+            for start in 0..(text.len() - 2u64) {
+                keys.push(corpus_trigram_key(text, start))
+            }
+        }
+        corpus_search_collect_token_prefix_vector(text, mut token_keys)
+    }
+    keys.sort()
+    keys.dedup()
+    token_keys.sort()
+    token_keys.dedup()
+}
+
+priv fn sorted_u64_contains(keys: Vec<u64>, key: u64) -> bool {
+    let lo = 0u64
+    let hi = keys.len()
+    while lo < hi {
+        let mid = (lo + hi) / 2u64
+        if keys[mid] < key { lo = mid + 1u64 } else { hi = mid }
+    }
+    lo < keys.len() && keys[lo] == key
+}
+
 /// Index several independent fields as one logical document while reusing the
 /// caller's key sets. Bulk lazy construction uses this to avoid allocating a
 /// fresh pair of hash sets and temporary token strings for every document.
@@ -754,8 +816,36 @@ pub fn corpus_search_slot_for_position(index: CorpusSearchIndex, position: u64) 
 /// deliberately does not duplicate large document text inside the index.
 pub fn corpus_search_update_texts(mut index: CorpusSearchIndex, threads: Vec<ThreadSummary>, id: str, position: u64, old_texts: Vec<str>, new_texts: Vec<str>) -> bool {
     if corpus_search_slot_for_id(index, threads, id) is .Some(slot) {
-        corpus_search_remove_texts(mut index, slot, old_texts)
-        corpus_search_index_texts(mut index, slot, new_texts)
+        // Postings are logical sets, so keys present in both the old and new
+        // field sets need no mutation at all. Diffing the unique key sets is
+        // exact and avoids removing/reinserting unchanged sender/snippet text
+        // for the common subject-only or preview-only update.
+        let old_keys: Vec<u64> = []
+        let old_token_keys: Vec<u64> = []
+        let new_keys: Vec<u64> = []
+        let new_token_keys: Vec<u64> = []
+        corpus_search_collect_document_key_vectors(old_texts, mut old_keys, mut old_token_keys)
+        corpus_search_collect_document_key_vectors(new_texts, mut new_keys, mut new_token_keys)
+        for key in old_keys {
+            if !sorted_u64_contains(new_keys, key) {
+                corpus_search_remove_key_slot(mut index, key, slot)
+            }
+        }
+        for token_key in old_token_keys {
+            if !sorted_u64_contains(new_token_keys, token_key) {
+                corpus_search_remove_token_slot(mut index, token_key, slot)
+            }
+        }
+        for key in new_keys {
+            if !sorted_u64_contains(old_keys, key) {
+                corpus_search_insert_posting(mut index, key, slot)
+            }
+        }
+        for token_key in new_token_keys {
+            if !sorted_u64_contains(old_token_keys, token_key) {
+                corpus_search_insert_token_posting(mut index, token_key, slot)
+            }
+        }
         index.positions[slot.to_u64()] = position.to_u32()
         index.alive[slot.to_u64()] = true
         return true
