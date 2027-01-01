@@ -2924,7 +2924,7 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                         v.text("to", reader_sender_meta_text(message.from_email, message.to, sender_width), quiet)
                                     }
                                 }
-                                v.text("timestamp", friendly_timestamp(message.clone()), time)
+                                v.text("timestamp", friendly_timestamp(message), time)
                             }
                         } else {
                             v.row("sender-block", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
@@ -2936,7 +2936,7 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                     v.text("to", "${message.from_email} · to ${message.to}", quiet)
                                 }
                                 v.space()
-                                v.text("timestamp", friendly_timestamp(message.clone()), time)
+                                v.text("timestamp", friendly_timestamp(message), time)
                             }
                         }
                         let state_line = v.style(subtle_style(p, 11.5))
@@ -2949,12 +2949,12 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                         v.col("attachments", ui.Box { gap: 8.0 }) { mut v =>
                             let attach_head = v.style(text_style(p, 12.5, ui.FACE_SEMIBOLD))
                             if message.attachments.len() == 0u64 {
-                                v.text("attachments-heading", attachment_summary(message.clone()), v.style(subtle_style(p, 11.5)))
+                                v.text("attachments-heading", attachment_summary(message), v.style(subtle_style(p, 11.5)))
                             } else {
-                                v.text("attachments-heading", attachment_summary(message.clone()), attach_head)
+                                v.text("attachments-heading", attachment_summary(message), attach_head)
                             }
                             for attachment in message.attachments {
-                                draw_attachment_card(attachment.clone(), p, mut v)
+                                draw_attachment_card(attachment, p, mut v)
                             }
                         }
                         let conversation = selected_messages(s)
@@ -2984,19 +2984,19 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                                 v.text("from-name", extra.from_name.clone(), extra_from)
                                                 let meta_width = reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact) - 42.0
                                                 v.text("from-email", bracketed_email_for_width(extra.from_email, meta_width, 12.5), v.style(subtle_style(p, 11.5)))
-                                                v.text("time", friendly_timestamp(extra.clone()), extra_time)
+                                                v.text("time", friendly_timestamp(extra), extra_time)
                                             }
                                         } else {
                                             v.row("extra-head", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
                                                 v.text("from", "${extra.from_name} <${extra.from_email}>", extra_from)
                                                 v.space()
-                                                v.text("time", friendly_timestamp(extra.clone()), extra_time)
+                                                v.text("time", friendly_timestamp(extra), extra_time)
                                             }
                                         }
                                         v.text("to", "to ${extra.to}", v.style(subtle_style(p, 11.5)))
                                         v.text_box("body", extra.body_text.clone(), .Fill, .Hug, body_style)
                                         for attachment in extra.attachments {
-                                            draw_attachment_card(attachment.clone(), p, mut v)
+                                            draw_attachment_card(attachment, p, mut v)
                                         }
                                     }
                                 }

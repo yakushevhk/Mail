@@ -244,6 +244,11 @@ pub fn mock_threads() -> Vec<ThreadSummary> {
 
 /// Resolve the first message for a thread in the deterministic corpus.
 pub fn mock_message_for_thread(thread_id: str) -> Option<Message> {
+    // Every message in this deterministic mock corpus uses the stable `thr-`
+    // thread-id contract. Large generated and realistic corpora use different
+    // id namespaces, so avoid constructing the whole eight-message mock corpus
+    // on every reader frame for a lookup that cannot possibly match.
+    if !thread_id.starts_with("thr-") { return .None }
     for message in mock_messages() {
         if message.thread_id == thread_id {
             return .Some(message.clone())
