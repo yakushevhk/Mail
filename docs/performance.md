@@ -16,9 +16,9 @@ This page records measured evidence for the deterministic native demo. It separa
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
 | Redesign paired baseline commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
 | Redesign paired baseline SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
-| Current application-code commit | `37f4d45994eeb56ea36d1d5c79729d33d8fc46c6` |
-| Current CI release SHA256 | `2666f9a19c90fb94d402c22701febe08db5cdb24f16df787d030bb435f7b9e5f` |
-| Interactive validation binary SHA256 | `71211ba6cb0a6638b3c5c956fabebe2349f09013fe723d0f1d37094f22661b13` |
+| Current application-code commit | `108e5393d1259050e747eb6c81f513cc9c2b8cc8` |
+| Current CI release SHA256 | `cc769b25f783c9d52304e22f348c9f330ef615da88400d6aaaa5f6928cd9fcc9` |
+| Interactive validation binary SHA256 | `8a98658b6ce268c64e5ef5a2b588214f8de33d9e566e40180b1fcdd3ef437f94` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -29,12 +29,60 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 180/180 pass
-blood bench  — 17 benchmark entry points pass
+blood test   — 185/185 pass
+blood bench  — 24 benchmark entry points pass
 blood build  — pass
 ```
 
 Hosted Linux regression CI is executable on the free GitHub-hosted `ubuntu-24.04` runner and has repeatedly run `check`, `test`, benchmarks, and release build on same-branch commits. Exact final-run links are recorded in the pull request and responsive validation report; no paid runner is used.
+
+## January 1 general-index/startup round
+
+Exact application commit `108e5393d1259050e747eb6c81f513cc9c2b8cc8`; exact interactive validation binary SHA-256 `8a98658b6ce268c64e5ef5a2b588214f8de33d9e566e40180b1fcdd3ef437f94`; exact hosted application CI [run 53121529420](https://github.com/yakushevhk/Mail/actions/runs/53121529420) passed check, lint, 185/185 tests, all 24 benchmark entry points, and release build. Full report: [`validation-general-index-jan01-linux.md`](validation-general-index-jan01-linux.md).
+
+### Kept changes
+
+- exact lowercase ASCII byte trigrams and ASCII alphabetic token prefixes form one general incremental corpus index;
+- stable slots map back to current vector positions after deletion/reordering and `alive` prevents stale rows;
+- trigram candidates are oracle-verified, while pure token-prefix queries can use token postings authoritatively;
+- the scaled-only decimal inverse fast path was removed, so scaled and realistic corpora share the general index;
+- realistic fixtures mix multi-account mail, Unicode, duplicate subjects, and collision-heavy prefixes at distinct 1k/50k/100k sizes;
+- incremental update/delete correctness is covered without rebuilding the corpus;
+- the default native window/scene is smaller, and 100k corpus construction overlaps native window initialization while the complete corpus is still installed before the first event-loop draw.
+
+### Exact results
+
+| Measurement | Result | Target verdict |
+|---|---:|---|
+| Hosted realistic 100k positive indexed owner query | 0.0092596 ms median / 0.0092714 ms p95 | PASS |
+| Hosted realistic 100k oracle full scan | 3.317329 ms median / 3.323693 ms p95 | comparison baseline; indexed is about 358× faster median |
+| Hosted realistic 50k indexed/oracle | 0.0038330 ms vs 1.577705 ms median | PASS; about 412× faster median |
+| Hosted realistic 1k indexed/oracle | 0.0004838 ms vs 0.033816 ms median | PASS; about 70× faster median |
+| Hosted broad scaled-prefix p95 | 0.895512 ms | PASS vs <=2.283 ms |
+| Quiet local broad scaled-prefix, two n=120 repeats | 1.226611 / 1.379173 ms p95 | PASS vs <=2.283 ms |
+| Legacy shell paired startup proxy | 32/30/35 ms medians at 1k/50k/100k | FAIL vs <=29 ms; disclosed, not relabelled |
+| Paired 100k startup proxy | 54 ms baseline → 35 ms final | shell FAIL absolute, PASS >=20% alternative; 35.2% median reduction |
+| Supplemental startup visibility | 22.494/27.009/22.511 ms final medians at 1k/50k/100k | PASS vs <=29 ms; 100k baseline 42.063→22.511 ms, 46.5% reduction, still not frame-present |
+| Paired 1k RSS | 163604 KiB median | PASS vs <=164668 KiB |
+| Paired 50k RSS | 172684 KiB median | PASS vs <=173848 KiB |
+| Paired 100k RSS | 181944 KiB median | PASS vs <=183316 KiB |
+| Realistic positive owner UI query proxy | 111.739 ms median input-to-visible-capture | upper-bound end-to-end proxy, not frame-present |
+| No-input list capture control | 37.048 ms median | harness-cost context only |
+
+The realistic benchmark originally used `owner-99999`, but that fixture index is deliberately displaced by the Unicode-subject special case and therefore produced an empty probe. Final benchmarks use positive `owner-99998`; the rejected capture is archived separately. Warm incremental update remains costly at about 7.6 ms median for a forward+reverse subject-update pair because compact posting vectors require removal scans. The 100k startup overlap keeps two persistent worker threads (38 total rather than 36), an explicit tradeoff.
+
+Supplemental exact-native probes also quantify why the search index is lazy. Scaled 100k RSS moved from 183380 KiB before typing to 272932 KiB after first index construction (+89552 KiB); realistic 100k moved from 197332 KiB to 278732 KiB (+81400 KiB). These measurements are single exploratory probes, not paired startup targets, and raw per-byte samples are archived in `evidence/2027-01-01-general-index/perf/index-memory/`. The paired startup/idle ceilings above still pass because no index is built until the user enters a query of at least three bytes; indexed-search memory remains an explicit limitation.
+
+### Thirty-minute active+idle regression
+
+Two exact-binary instances ran concurrently at 50k and 100k for 1800 seconds. The first half received real X11 key input every four seconds; the second half was left idle. Raw samples and analysis are in `evidence/2027-01-01-general-index/perf/soak-final/`.
+
+| Scale | Active realization | Fully idle RSS | Fully idle CPU | Threads |
+|---:|---|---|---|---|
+| 50k | 176732→177628 KiB from 60s warm active to last active (+896 KiB) | exactly flat 177632 KiB for 15 minutes | mean 0.004%, median 0.000%, max interval 0.067% | exactly 36 after startup |
+| 100k | 183916→184216 KiB from 60s warm active to last active (+300 KiB) | exactly flat 184236 KiB for 15 minutes | mean 0.004%, median 0.000%, max interval 0.033% | exactly 38 after startup |
+
+Flat-idle regression, thread-count stability, and the <=0.2% idle-CPU target pass. A strict post-active interpretation of the paired RSS ceilings does not pass: final idle RSS is 3784 KiB above 173848 KiB at 50k and 920 KiB above 183316 KiB at 100k. This is active-input realization cost, not a continuing idle leak; it is disclosed rather than relabelled as whole-run flat RSS.
 
 ## December 31 next-performance round
 

@@ -1,0 +1,3 @@
+application-source=108e5393d1259050e747eb6c81f513cc9c2b8cc8
+evidence-tooling-head=final documentation/evidence commit; self-referential hash impossible inside the commit, see pull-request head
+local-binary-note=release build of the exact final application source including draft-discard lifecycle and composer-copy corrections

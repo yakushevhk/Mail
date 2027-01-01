@@ -1,0 +1,15 @@
+file: /tmp/pair100000-final.csv
+baseline
+  first_window_ms: median=54.000 mean=53.800 min=33.000 max=80.000
+  rss_kb: median=183268.000 mean=183187.733 min=182652.000 max=183560.000
+  pss_kb: median=124314.000 mean=124303.200 min=124059.000 max=124492.000
+  threads: median=36.000 mean=36.000 min=36.000 max=36.000
+  idle_cpu_percent: median=0.000 mean=0.000 min=0.000 max=0.000
+current
+  first_window_ms: median=35.000 mean=41.800 min=28.000 max=107.000
+  rss_kb: median=181944.000 mean=181953.333 min=181624.000 max=182504.000
+  pss_kb: median=123016.000 mean=122980.467 min=122740.000 max=123207.000
+  threads: median=38.000 mean=38.000 min=38.000 max=38.000
+  idle_cpu_percent: median=0.000 mean=0.000 min=0.000 max=0.000
+paired_first_window_delta_ms: median=-10.000 mean=-12.000 min=-47.000 max=27.000 positive=4 negative=11
+

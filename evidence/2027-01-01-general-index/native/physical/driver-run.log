@@ -1,0 +1,28 @@
+=== /tmp/bm-jan1-drivers/bm-drive-desktop.sh 10:07:27
+rc=0
+=== /tmp/bm-jan1-drivers/bm-drive-postcomposer.sh 10:08:23
+rc=0
+=== /tmp/bm-jan1-drivers/bm-drive-composer.sh 10:08:55
+False
+rc=0
+=== /tmp/bm-jan1-drivers/bm-drive-attachment.sh 10:09:28
+rc=0
+=== /tmp/bm-jan1-drivers/bm-drive-settings.sh 10:09:39
+rc=0
+=== /tmp/bm-jan1-drivers/bm-drive-accounts.sh 10:10:10
+rc=0
+=== /tmp/bm-jan1-drivers/bm-drive-narrow.sh 10:10:33
+rc=0
+=== /tmp/bm-jan1-drivers/bm-drive-corrected-final.sh 10:11:14
+rc=0
+=== /tmp/bm-jan1-drivers/bm-drive-narrow-fix.sh 10:11:26
+rc=0
+=== /tmp/bm-jan1-drivers/bm-drive-narrow-discard-final.sh 10:11:48
+rc=0
+=== /tmp/bm-jan1-drivers/bm-retest.sh 10:12:11
+rc=0
+=== /tmp/bm-jan1-drivers/bm-virtual-smoke.sh 10:13:17
+rc=0
+=== /tmp/bm-jan1-drivers/bm-realistic-search-smoke.sh 10:13:30
+rc=0
+done

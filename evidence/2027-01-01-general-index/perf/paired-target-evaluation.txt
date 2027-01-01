@@ -1,0 +1,33 @@
+Paired n=15 target evaluation — final application round
+=========================================================
+
+Baseline binary: /tmp/bloodmail-37f4d45 (exact prior application 37f4d45994eeb56ea36d1d5c79729d33d8fc46c6)
+Current binary: /tmp/bloodmail-current (exact final application 108e5393d1259050e747eb6c81f513cc9c2b8cc8; SHA256 8a98658b6ce268c64e5ef5a2b588214f8de33d9e566e40180b1fcdd3ef437f94)
+Harness: scripts/measure_performance.sh, alternating baseline/current runs, same Linux X11/VNC host, isolated config/state, BLOODMAIL_MEASURE_FIXTURE=1000/50000/100000.
+Startup meaning in this shell harness: process start to first discoverable BloodMail X11 window; nominal 10 ms shell polling plus repeated subprocess overhead. It is a noisy upper-bound proxy, not compositor/frame-present timing.
+
+Shell harness results
+---------------------
+
+1k: baseline startup median/mean 30/33.867 ms; current 32/34.800 ms; paired delta median +1 ms, mean +0.933 ms. RSS baseline/current median 164836/163604 KiB. Threads 36 both; idle CPU median 0.000% both.
+Verdict: RSS PASS vs <=164668 KiB by 1064 KiB. Shell startup FAIL vs <=29 ms and no same-feature improvement is claimed at 1k.
+
+50k: baseline startup median/mean 34/37.000 ms; current 30/34.067 ms; paired delta median -2 ms, mean -2.933 ms. RSS baseline/current median 173848/172684 KiB. Threads 36 both; idle CPU median 0.000% both.
+Verdict: RSS PASS vs <=173848 KiB by 1164 KiB. Shell startup FAIL vs <=29 ms by 1 ms median; median reduction is 11.8%, below the 20% alternative.
+
+100k: baseline startup median/mean 54/53.800 ms; current 35/41.800 ms; paired delta median -10 ms, mean -12.000 ms. RSS baseline/current median 183268/181944 KiB. Threads baseline 36, current 38 (persistent PoolTasks workers). Idle CPU median 0.000% both.
+Verdict: RSS PASS vs <=183316 KiB by 1372 KiB. Shell startup FAIL vs <=29 ms, but same-feature median startup reduction is 35.2%, satisfying the >=20% alternative despite the noisy absolute miss.
+
+Supplemental higher-resolution visibility probe
+-----------------------------------------------
+
+scripts/measure_startup_visibility.py uses the same alternating paired design and isolated fixtures but a 5 ms Python loop rather than the shell harness. It remains a window-visibility proxy, not frame-present timing.
+
+1k: baseline 22.172 ms median; current 22.494 ms; PASS vs <=29 ms, but no improvement is claimed.
+50k: baseline 33.688 ms; current 27.009 ms; PASS vs <=29 ms; median reduction 19.8%, just below the 20% alternative and therefore not claimed as a 20% improvement.
+100k: baseline 42.063 ms; current 22.511 ms; PASS vs <=29 ms and PASS vs >=20% same-feature improvement (46.5% median reduction).
+
+Honest interpretation
+---------------------
+
+The absolute <=29 ms startup target is met in the higher-resolution supplemental probe at all scales. The older shell harness does not meet it at any scale in this final run (32/30/35 ms), so that failure is explicit and the shell result is not relabelled as pass. Large outliers remain in the raw CSVs. RSS ceilings pass at all three scales in the required paired shell harness.

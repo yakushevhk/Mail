@@ -1,0 +1,2 @@
+$ blood lint
+ok: 0 lint findings

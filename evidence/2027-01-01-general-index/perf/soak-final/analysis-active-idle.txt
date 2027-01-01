@@ -1,0 +1,15 @@
+file: evidence/2027-01-01-general-index/perf/soak-final/active-idle-concurrent.csv
+scale 50000:
+  samples=61 duration_seconds=1800
+  rss_first_warm_kb=176732 rss_last_kb=177632 rss_min_kb=176732 rss_max_kb=177632 rss_span_kb=900
+  threads_first=36 threads_last=36 threads_min=36 threads_max=36
+  active_post60s_cpu_percent mean=10.619 median=10.383 min=8.700 max=13.533 samples=28
+  idle_post60s_cpu_percent mean=0.340 median=0.000 min=0.000 max=10.400 samples=31
+  warm_rss_slope_kb_per_minute=39.155
+scale 100000:
+  samples=61 duration_seconds=1800
+  rss_first_warm_kb=183916 rss_last_kb=184236 rss_min_kb=183916 rss_max_kb=184236 rss_span_kb=320
+  threads_first=38 threads_last=38 threads_min=38 threads_max=38
+  active_post60s_cpu_percent mean=10.644 median=10.267 min=8.800 max=13.833 samples=28
+  idle_post60s_cpu_percent mean=0.341 median=0.000 min=0.000 max=10.433 samples=31
+  warm_rss_slope_kb_per_minute=13.020

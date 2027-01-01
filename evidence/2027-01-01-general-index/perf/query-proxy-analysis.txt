@@ -1,0 +1,22 @@
+scaled-exact
+  capture-control-search-no-input n 3 median 63.483 mean 59.5877 min 49.085 max 66.195 positive_pixel_change_rows 0 of 3
+   values: 66.195, 63.483, 49.085
+  cold-index-third-byte n 1 median 2243.12 mean 2243.12 min 2243.12 max 2243.12 positive_pixel_change_rows 1 of 1
+   values: 2243.12
+  warm-full-query-final-byte n 12 median 166.214 mean 184.314 min 100.563 max 343.391 positive_pixel_change_rows 12 of 12
+   values: 103.343, 343.391, 328.384, 101.812, 102.536, 176.347, 282.316, 233.988, 156.081, 100.563, 102.071, 180.93
+  capture-control-list-no-input n 5 median 41.69 mean 41.4588 min 37.805 max 44.55 positive_pixel_change_rows 0 of 5
+   values: 42.712, 41.69, 40.537, 37.805, 44.55
+  note: upper-bound X11 input-to-capture proxy; includes capture/encode/pixel-compare/polling, not frame-present latency
+  scaled query is Scaled conversation 99999; realistic query is owner-99998, a positive terminal subject query
+realistic
+  capture-control-search-no-input n 3 median 34.235 mean 37.982 min 30.364 max 49.347 positive_pixel_change_rows 0 of 3
+   values: 49.347, 34.235, 30.364
+  cold-index-third-byte n 1 median 1177.76 mean 1177.76 min 1177.76 max 1177.76 positive_pixel_change_rows 1 of 1
+   values: 1177.76
+  warm-full-query-final-byte n 12 median 111.739 mean 143.56 min 101.053 max 239.373 positive_pixel_change_rows 12 of 12
+   values: 101.061, 101.053, 106.214, 101.066, 169.372, 173.425, 195.736, 205.055, 239.373, 108.29, 106.887, 115.187
+  capture-control-list-no-input n 5 median 37.048 mean 38.976 min 36.868 max 46.745 positive_pixel_change_rows 0 of 5
+   values: 37.048, 46.745, 36.868, 36.98, 37.239
+  note: upper-bound X11 input-to-capture proxy; includes capture/encode/pixel-compare/polling, not frame-present latency
+  scaled query is Scaled conversation 99999; realistic query is owner-99998, a positive terminal subject query

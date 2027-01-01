@@ -1,0 +1,10 @@
+name                                                 median ns/iter  p95 ns/iter   peak RSS
+-------------------------------------------------------------------------------------------
+bloodmail.bench_realistic_incremental_update_100000         7618535      8308041  117.4 MiB
+bloodmail.bench_realistic_indexed_search_1000                 445.6        477.1    3.2 MiB
+bloodmail.bench_realistic_indexed_search_100000              7935.1        17702  114.4 MiB
+bloodmail.bench_realistic_indexed_search_50000               3145.6       3334.4   57.6 MiB
+bloodmail.bench_realistic_oracle_search_1000                  31386        33200    2.3 MiB
+bloodmail.bench_realistic_oracle_search_100000              3291830      3649956   36.0 MiB
+bloodmail.bench_realistic_oracle_search_50000               1469715      1698358   19.0 MiB
+bench: 7 benchmarks (-O3)

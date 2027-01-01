@@ -80,6 +80,18 @@ This replaced an earlier quadratic nested scan and then replaced the temporary 1
 
 Thread rows use bounded content-variable heights: long subjects and snippets may occupy two measured lines, with deliberate UTF-8-safe ellipsis beyond that bound. Heights are not arbitrary unbounded layout measurement; they are deterministic one-or-two-line rows scaled by density and text zoom. Date headers remain separate shorter rows.
 
+## General search index
+
+Search uses one incremental corpus index for scaled and realistic fixtures; there is no scaled numeric-subject shortcut. `CorpusSearchIndex` stores exact lowercase ASCII byte trigrams in `postings` and ASCII alphabetic token prefixes of length 3–12 in `token_postings`. Values are stable document slots rather than vector positions. `positions` maps a stable slot back to the current thread vector position, while `alive` prevents stale rows after deletion.
+
+The distinction matters for correctness. An eligible pure alphabetic token-prefix query can use token postings authoritatively because prefix presence implies substring presence. A longer arbitrary substring cannot be proved by one trigram, so trigram candidates are still passed through the same oracle matcher used by a full scan. Account, folder/custom-label, unread, sorting, and visibility projection are applied after candidate generation, preserving exact full-scan semantics rather than creating a separate approximate result order.
+
+Incremental updates remove postings for old searchable text and insert postings for new searchable text without rebuilding the corpus. Vector deletion removes the deleted document and shifts stable-slot positions exactly as the source vector shifts. This is correct but intentionally not presented as cheap: compact posting vectors must be scanned during removal, so warm update/delete costs remain much higher than warm queries.
+
+Scaled fixture bodies that are generated on demand are not materialized merely to index them. A query that can match that virtual body text declines the index and uses the exact scan. This preserves semantics and memory bounds instead of claiming indexed speed for text that is not resident.
+
+Differential tests compare indexed row identity and order against a forced oracle scan over distinct realistic 1k/50k/100k corpora containing duplicate subjects, Unicode, collision-heavy prefixes, arbitrary inner substrings, account filtering, update, delete, and compose-draft maintenance. Measurements are in [`performance.md`](performance.md).
+
 ## Scaled fixture memory model
 
 Large deterministic fixtures intentionally separate the resident thread projection from full message bodies. The thread list needs every `ThreadSummary` for truthful filtering, sorting, grouping, search, mailbox counts, and continuous virtualization. It does **not** need a duplicate eager `Message` record for every row.

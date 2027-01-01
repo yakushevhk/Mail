@@ -1,0 +1,12 @@
+scale 1000
+  baseline: median=22.172 mean=23.029 min=19.472 max=28.416
+  current: median=22.494 mean=22.674 min=17.572 max=32.128
+  paired delta: median=0.112 mean=-0.355 positive=8 negative=7
+scale 50000
+  baseline: median=33.688 mean=33.269 min=24.601 max=41.995
+  current: median=27.009 mean=26.423 min=19.511 max=32.758
+  paired delta: median=-11.034 mean=-6.846 positive=3 negative=12
+scale 100000
+  baseline: median=42.063 mean=41.615 min=31.168 max=55.251
+  current: median=22.511 mean=23.497 min=18.836 max=35.644
+  paired delta: median=-18.464 mean=-18.117 positive=0 negative=15

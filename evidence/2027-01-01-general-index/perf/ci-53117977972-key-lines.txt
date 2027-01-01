@@ -1,0 +1,19 @@
+CI 53117977972 exact application head 18d73b2f7d6e86c6c3e1fbeba98ad3df2c0eb4ab
+
+note: test verdict cache disabled for .: native link inputs could not be proved
+ok listed=0 picked=184 executed=184 passed=184 failed=0 skipped=0 refused=0
+
+bloodmail.bench_realistic_incremental_update_100000         5749533      5797509  116.0 MiB
+bloodmail.bench_realistic_indexed_search_1000                 419.8        422.7    3.4 MiB
+bloodmail.bench_realistic_indexed_search_100000              8146.4       8160.7  114.6 MiB
+bloodmail.bench_realistic_indexed_search_50000               3025.0       3032.0   57.9 MiB
+bloodmail.bench_realistic_oracle_search_1000                  34846        36200    2.4 MiB
+bloodmail.bench_realistic_oracle_search_100000              3356657      3374721   36.2 MiB
+bloodmail.bench_realistic_oracle_search_50000               1737740      1745876   19.1 MiB
+bloodmail.bench_typed_search_prefix_update_100000           1376353      1431100  107.2 MiB
+bloodmail.bench_typed_search_update_100000                    12094        12334  106.5 MiB
+bloodmail.bench_typed_search_update_50000                    5388.0       5546.0   53.3 MiB
+bloodmail.bench_virtual_search_100000                         11442        11469  106.5 MiB
+bloodmail.bench_virtual_search_50000                         4186.5       4277.1   53.3 MiB
+
+7eb7f9ea1e45ac9e023d3de6746eb776dfa490e580660a94239ec0bafa64b5bd  bloodmail-ci

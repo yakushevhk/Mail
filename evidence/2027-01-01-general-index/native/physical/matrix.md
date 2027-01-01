@@ -1,0 +1,142 @@
+# BloodMail general-index physical interaction matrix
+
+Exact application source: `108e5393d1259050e747eb6c81f513cc9c2b8cc8`  
+Exact tested binary: `/tmp/bloodmail-current`  
+SHA256: `8a98658b6ce268c64e5ef5a2b588214f8de33d9e566e40180b1fcdd3ef437f94`  
+Environment: native Blood X11 on `DISPLAY :0`, isolated `BLOODMAIL_CONFIG`/`BLOODMAIL_STATE`, deterministic synthetic fixtures only. No real accounts, credentials, OAuth, network mail, external content, or real sends.
+
+Evidence root: `../shots/`; static exact-width pairs are in `../static-before/` and `../static-after/`. The before/after images are expected to be visually identical in this milestone because the committed application changes are general search indexing and memory/startup changes rather than another cosmetic redesign.
+
+## Rows
+
+| # | Area | Physical verification | Result | Evidence |
+|---:|---|---|---|---|
+| 1 | Binary identity | Exact final binary hash was recorded for the tested binary | PASS | `../evidence/binary-sha256.txt` |
+| 2 | Isolation | App instances used isolated synthetic config/state files | PASS | launch scripts/evidence; no production paths |
+| 3 | Static width/theme | 320px dark exact native window: no unintended clipping/overlap | PASS | `../static-after/static-after-320-dark.png` |
+| 4 | Static width/theme | 390px dark exact native window: compact layout readable | PASS | `../static-after/static-after-390-dark.png` |
+| 5 | Static width/theme | 768px dark exact native window: toolbar/list hierarchy readable | PASS | `../static-after/static-after-768-dark.png` |
+| 6 | Static width/theme | 1280px dark exact native window: three-pane hierarchy readable | PASS | `../static-after/static-after-1280-dark.png` |
+| 7 | Static width/theme | 1440px dark exact native window: wide hierarchy readable | PASS | `../static-after/static-after-1440-dark.png` |
+| 8 | Static width/theme | 320px light exact native window: no unintended clipping/overlap | PASS | `../static-after/static-after-320-light.png` |
+| 9 | Static width/theme | 390px light exact native window: compact layout readable | PASS | `../static-after/static-after-390-light.png` |
+| 10 | Static width/theme | 768px light exact native window: toolbar/list hierarchy readable | PASS | `../static-after/static-after-768-light.png` |
+| 11 | Static width/theme | 1280px light exact native window: three-pane hierarchy readable | PASS | `../static-after/static-after-1280-light.png` |
+| 12 | Static width/theme | 1440px light exact native window: wide hierarchy readable | PASS | `../static-after/static-after-1440-light.png` |
+| 13 | Before/after | Baseline/final captures exist for all twelve width/theme pairs; differences are not expected in this non-cosmetic milestone | PASS | `../static-before/`, `../static-after/` |
+| 14 | Density | Message scanlines remain dense single-line controlled rows at narrow and desktop widths | PASS | static width evidence and `../shots/workflow-search-broad.png` |
+| 15 | Navigation | Rail captions/icons remain visible and discoverable at narrow widths | PASS | `../static-after/static-after-320-dark.png` |
+| 16 | Narrow/mobile | True single-pane inbox at 320px; reader is not simultaneously visible | PASS | `../shots/narrow-inbox.png` |
+| 17 | Narrow/mobile | Bottom navigation Menu/New/Unread/Sync/Settings is present and reachable | PASS | `../shots/narrow-inbox.png` |
+| 18 | Narrow/mobile | Opening a thread transitions to single-pane reader | PASS | `../shots/narrow-reader.png` |
+| 19 | Narrow/mobile | Back returns to the single-pane list | PASS | `../shots/narrow-back-list.png` |
+| 20 | Narrow/mobile | Narrow composer opens without clipping primary fields | PASS | `../shots/narrow-composer-open.png` |
+| 21 | Narrow/mobile | Invalid/empty recipient validation blocks send visibly | PASS | `../shots/narrow-composer-validation.png` |
+| 22 | Narrow/mobile | Cc/Bcc expansion remains inside the narrow composer | PASS | `../shots/narrow-composer-cc-bcc.png` |
+| 23 | Narrow/mobile | Synthetic attachment row keeps composer controls reachable | PASS | `../shots/narrow-composer-attachment.png` |
+| 24 | Narrow/mobile | Dirty composer close presents explicit discard confirmation | PASS | `../shots/narrow-composer-close-confirm.png` |
+| 25 | Narrow/mobile | Activating Discard closes the dirty narrow composer, returns to the single-pane inbox, and does not leave the autosaved narrow draft in Drafts | PASS | `../shots/narrow-composer-close-confirm.png`, `../shots/narrow-composer-discarded.png`, `../shots/narrow-discard-drafts-scope.png` |
+| 26 | Narrow/mobile | Menu sheet shows folders/accounts without clipped captions | PASS | `../shots/narrow-menu-sheet.png` |
+| 27 | Narrow/mobile | Empty synthetic account is truthful in narrow layout | PASS | `../shots/narrow-empty-account.png` |
+| 28 | Narrow/mobile | Narrow search accepts query and shows matching result state | PASS | `../shots/narrow-search.png` |
+| 29 | Narrow/mobile | 390px inbox keeps bottom navigation and scanlines usable | PASS | `../shots/narrow390-inbox.png` |
+| 30 | Narrow/mobile | 390px reader keeps message hierarchy readable | PASS | `../shots/narrow390-reader.png` |
+| 31 | Desktop structure | Desktop three-pane inbox renders with rail, folders/accounts, list, reader | PASS | `../shots/workflow-desktop-initial.png` |
+| 32 | Account switching | Personal account row selects personal synthetic account | PASS | `../shots/account-personal.png` |
+| 33 | Account switching | Unified inbox row selects unified synthetic account after corrected coordinate verification | PASS | `../shots/account-unified.png` |
+| 34 | Account switching | Work account row selects work synthetic account | PASS | `../shots/account-work.png` |
+| 35 | Account switching | Empty account row switches to truthful empty account state | PASS | `../shots/account-empty.png` |
+| 36 | Folders | Inbox folder restores normal inbox scope | PASS | `../shots/folder-inbox-restored.png` |
+| 37 | Folders | Starred folder selects starred scope | PASS | `../shots/folder-starred.png` |
+| 38 | Folders | Sent folder selects sent scope | PASS | `../shots/folder-sent.png` |
+| 39 | Folders | Drafts folder selects draft scope | PASS | `../shots/folder-drafts.png` |
+| 40 | Folders | Archive folder selects archive scope and truthful empty state | PASS | `../shots/folder-archive.png` |
+| 41 | Folders | Trash folder selects trash scope and truthful empty state | PASS | `../shots/folder-trash.png` |
+| 42 | Rail | Folders rail action collapses sidebar | PASS | `../shots/rail-sidebar-collapsed.png` |
+| 43 | Rail | Folders rail action restores sidebar | PASS | `../shots/rail-sidebar-restored.png` |
+| 44 | Rail | Unread rail action enables unread filtering | PASS | `../shots/rail-unread-filter.png` |
+| 45 | Loading | Sync rail action enters syncing state and shows local deterministic loading copy plus Cancel | PASS | `../shots/rail-refresh-syncing.png` |
+| 46 | Cancel | Activating Cancel before completion stops fixture refresh and reports cancellation before applying a page | PASS | `../shots/rail-refresh-cancel.png` |
+| 47 | Search | Exact typed search finds intended design thread | PASS | `../shots/workflow-search-exact.png` |
+| 48 | Search | Selecting exact result opens correct reader content | PASS | `../shots/workflow-search-result-open.png` |
+| 49 | Search | No-result query shows truthful empty search state | PASS | `../shots/workflow-search-no-result.png` |
+| 50 | Search | Clearing search restores normal inbox | PASS | `../shots/workflow-search-cleared.png` |
+| 51 | Search | Broad query returns multiple deterministic rows | PASS | `../shots/workflow-search-broad.png` |
+| 52 | Search/filter | Unread filter combines with list state and reduces visible rows | PASS | `../shots/workflow-unread-filter.png` |
+| 53 | Sort | Newest/Oldest control toggles ordering | PASS | `../shots/workflow-sort-toggle.png` |
+| 54 | Reader | Attachment-bearing thread shows subject/sender/body/attachment hierarchy | PASS | `../shots/workflow-attachment-thread.png` |
+| 55 | Reader | Attachment Preview opens local synthetic safe preview | PASS | `../shots/workflow-attachment-preview.png` |
+| 56 | Attachment export | Export requires explicit user confirmation | PASS | `../shots/workflow-attachment-export-armed.png` |
+| 57 | Attachment export | Confirmed export completes and writes the local deterministic sample file | PASS | `../shots/workflow-attachment-export-complete.png`, `../evidence/att-002-empty-states.sketch` |
+| 58 | Reader | Conversation collapse control collapses multi-message conversation | PASS | `../shots/workflow-conversation-collapsed.png` |
+| 59 | Reader | Conversation expand control restores messages | PASS | `../shots/workflow-conversation-expanded.png` |
+| 60 | Reader compose | Reply opens prefilled composer | PASS | `../shots/workflow-reply-composer.png` |
+| 61 | Reader compose | Reply-all opens prefilled composer | PASS | `../shots/workflow-replyall-composer.png` |
+| 62 | Reader compose | Forward opens prefilled composer | PASS | `../shots/workflow-forward-composer.png` |
+| 63 | Composer close | Dirty reply close produces explicit discard confirmation | PASS | `../shots/workflow-composer-close-confirm.png` |
+| 64 | Reader actions | Star/unstar state changes visible row/toolbar state | PASS | `../shots/workflow-star-read-toggles.png` |
+| 65 | Reader actions | Read/unread state changes visible row state | PASS | `../shots/workflow-star-read-toggles.png` |
+| 66 | Archive | Archive action removes conversation and exposes Undo | PASS | `../shots/workflow-archive-undo.png` |
+| 67 | Archive | Undo restores archived conversation/local state | PASS | `../shots/workflow-archive-undo-restored.png` |
+| 68 | Trash | Trash action exposes Undo and updates scope state | PASS | `../shots/workflow-trash-undo.png` |
+| 69 | Trash | Undo restores trashed conversation/local state | PASS | `../shots/workflow-trash-undo-restored.png` |
+| 70 | Multi-select | Checkbox selection opens multi-select count/action bar | PASS | `../shots/workflow-multi-select.png` |
+| 71 | More menu | Reader More menu exposes Mark read/Label/Archive/MIME/Reconnect/Settings | PASS | `../shots/workflow-more-menu.png` |
+| 72 | Label | Label action executes local fixture label change with Undo affordance | PASS | `../shots/workflow-label-action.png` |
+| 73 | Keyboard | Down moves inbox selection and reader follows | PASS | `../shots/workflow-key-down.png` |
+| 74 | Keyboard | PageDown moves selection through the list page | PASS | `../shots/workflow-key-pagedown.png` |
+| 75 | Keyboard | PageUp moves selection back upward | PASS | `../shots/workflow-key-pageup.png` |
+| 76 | Splitter | Dragging list/reader separator changes pane geometry | PASS | `../shots/workflow-splitter-after.png` |
+| 77 | Composer | Compose opens full usable desktop composer | PASS | `../shots/composer-open.png` |
+| 78 | Composer validation | Invalid recipient produces validation and keeps send blocked | PASS | `../shots/composer-invalid-recipient.png` |
+| 79 | Composer recipients | Valid recipient chip is visible/removable | PASS | `../shots/composer-valid-recipient-chip.png` |
+| 80 | Composer typing | Multiline body accepts separate lines | PASS | `../shots/composer-multiline-body.png` |
+| 81 | Composer attachment | Synthetic attachment can be added and autosave state appears | PASS | `../shots/composer-attachment.png` |
+| 82 | Drafts | Save draft completes visibly | PASS | `../shots/composer-draft-saved.png` |
+| 83 | Drafts | Draft appears in Drafts folder | PASS | `../shots/drafts-folder.png` |
+| 84 | Drafts | Saved draft resumes with prior content | PASS | `../shots/draft-resumed.png` |
+| 85 | Mock send | Ctrl+Enter synthetic send completes locally with no network send | PASS | `../shots/composer-send-demo.png` |
+| 86 | Sent | Sent folder shows the locally completed synthetic item | PASS | `../shots/sent-folder-after-send.png` |
+| 87 | Settings | Settings opens over app with visible close control | PASS | `../shots/settings-open.png` |
+| 88 | Settings | Settings scrolls to lower sections without overlap | PASS | `../shots/settings-scrolled.png` |
+| 89 | Theme | Dark theme selection physically verified | PASS | `../shots/settings-theme-dark.png` |
+| 90 | Theme | Light theme selection physically verified | PASS | `../shots/settings-theme-light.png` |
+| 91 | Accessibility | Density/high-contrast/text-zoom controls visibly change state | PASS | `../shots/settings-accessibility-toggled.png` |
+| 92 | Offline | Offline state is truthful local-fixture copy | PASS | `../shots/settings-offline.png`, `../shots/offline-banner.png` |
+| 93 | Failure | Demo sync failure state is truthful local-data copy | PASS | `../shots/settings-failed.png`, `../shots/failure-banner.png` |
+| 94 | Retry | Reconnect/retry in failure/offline state is local-only and truthful | PASS | `../shots/reconnect-failure-retry.png` |
+| 95 | Loading | Settings-triggered sync shows deterministic loading state | PASS | `../shots/settings-syncing.png` |
+| 96 | MIME | Embedded synthetic MIME fixture import succeeds without cwd-dependent external file input | PASS | `../shots/mime-import-embedded-success.png` |
+| 97 | Fixture scale | Fixture scale control changes deterministic fixture scale | PASS | `../shots/fixture-scale-cycle.png` |
+| 98 | Light theme | Light inbox remains readable after closing settings | PASS | `../shots/inbox-light-theme.png` |
+| 99 | Long text | Long sender/subject/snippet rows remain controlled rather than overlapping | PASS | `../shots/workflow-search-broad.png` |
+| 100 | Visual states | Selected/unread/read hierarchy is distinguishable | PASS | `../shots/workflow-star-read-toggles.png` |
+| 101 | Remote content | Reader states remote images/external content are blocked in synthetic safe rendering | PASS | `../shots/workflow-attachment-thread.png` |
+| 102 | Responsive 768 | 768px dark/light captures show coherent adaptive layout | PASS | `../static-after/static-after-768-dark.png`, `../static-after/static-after-768-light.png` |
+| 103 | Responsive 1280 | 1280px dark/light captures show coherent desktop layout | PASS | `../static-after/static-after-1280-dark.png`, `../static-after/static-after-1280-light.png` |
+| 104 | Responsive 1440 | 1440px dark/light captures show coherent wide layout | PASS | `../static-after/static-after-1440-dark.png`, `../static-after/static-after-1440-light.png` |
+| 105 | System theme | True OS theme following cannot be physically validated because Blood 0.0.26 exposes no OS theme query; System remains documented Dark fallback | BLOCKED | `../shots/fixture-scale-cycle.png` |
+| 106 | Accessibility tree | External AT-SPI/accessibility-tree inspection unavailable in this X11/VNC harness; visible labels were physically inspected instead | BLOCKED | settings/menu evidence above |
+| 107 | Frame timing | Exact input-to-present timing cannot be decomposed without correlated input/frame-present timestamps | BLOCKED | performance raw reports |
+| 108 | Responsive 1920 | 1920px dark/light captures show coherent wide desktop layout without clipping/overlap | PASS | `../static-after/static-after-1920-dark.png`, `../static-after/static-after-1920-light.png` |
+| 109 | Static regression | All 12 final before/after width/theme pairs at 320/390/768/1280/1440/1920 dark+light are byte-identical, as expected for non-cosmetic virtualization changes | PASS | `../evidence/static-sha256.txt` |
+| 110 | Virtual scroll | Exact-current 1k initial and PageDown virtual list states fill the viewport | PASS | `../shots/virtual-1k-initial.png`, `../shots/virtual-1k-pagedown.png` |
+| 111 | Virtual scroll | Deep scrolling and PageUp retain filled rows without a blank bottom | PASS | `../shots/virtual-1k-deep.png`, `../shots/virtual-1k-pageup.png` |
+| 112 | Virtual search | Exact generated-subject search after scrolling preserves correct result state | PASS | `../shots/virtual-1k-search.png` |
+| 113 | Virtual search | Opening the exact search result after scrolling shows the intended conversation | PASS | `../shots/virtual-1k-search-open.png` |
+
+| 114 | Realistic indexed search | 100k mixed realistic positive owner query shows a visible result state after physical typing | PASS | `../shots/realistic-100k-positive-search.png` |
+
+## Counts
+
+- PASS: 111
+- FAIL: 0
+- BLOCKED: 3
+- Total rows: 114
+
+## Notes
+
+- No BLOCKED row is counted as PASS.
+- Rows 105, 106, and 107 are harness/platform limitations, not hidden passes.
+- Real Gmail/IMAP/SMTP/OAuth/network sends are intentionally absent and are not treated as defects.
+- The before/after static pairs are visually identical because this milestone intentionally avoided another cosmetic-only pass; the tested changes are general incremental subject/token/prefix indexing, realistic-corpus validation, viewport/memory reductions, parallel large-corpus startup, and local draft-discard lifecycle correction.
