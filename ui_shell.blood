@@ -3135,6 +3135,86 @@ priv fn reader_pane_width(window_width: f32, list_width: f32, sidebar_collapsed:
     window_width - chrome_width(window_width, sidebar_collapsed) - list_width - 6.0
 }
 
+priv fn stamp_mailbox_kind(h: u64, mailbox: MailboxKind) -> u64 {
+    stamp_mix(h, match mailbox {
+        .Inbox => 1u64
+        .Sent => 2u64
+        .Drafts => 3u64
+        .Archive => 4u64
+        .Spam => 5u64
+        .Trash => 6u64
+    })
+}
+
+priv fn stamp_reader_message(seed: u64, message: Message) -> u64 {
+    let h = seed
+    h = stamp_text(h, message.id)
+    h = stamp_text(h, message.thread_id)
+    h = stamp_text(h, message.account_id)
+    h = stamp_text(h, message.from_name)
+    h = stamp_text(h, message.from_email)
+    h = stamp_text(h, message.to)
+    h = stamp_text(h, message.subject)
+    h = stamp_text(h, message.snippet)
+    h = stamp_text(h, message.body_text)
+    h = stamp_mix(h, message.received_at)
+    h = stamp_mix(h, if message.read { 1u64 } else { 0u64 })
+    h = stamp_mix(h, if message.starred { 1u64 } else { 0u64 })
+    h = stamp_mailbox_kind(h, message.mailbox)
+    h = stamp_mix(h, message.attachments.len())
+    for attachment in message.attachments {
+        h = stamp_text(h, attachment.id)
+        h = stamp_text(h, attachment.filename)
+        h = stamp_text(h, attachment.mime_type)
+        h = stamp_mix(h, attachment.size_bytes)
+    }
+    h
+}
+
+priv fn provider_stamp(provider: ProviderKind) -> u64 {
+    match provider {
+        .Gmail => 1u64
+        .Imap => 2u64
+        .Mock => 3u64
+    }
+}
+
+priv fn reader_memo_stamp(s: AppState, p: Palette, compact: bool, width: f32) -> u64 {
+    let h = 1469598103934665603u64
+    h = stamp_text(h, s.selected_thread)
+    h = stamp_mix(h, s.fixture_scale)
+    h = stamp_mix(h, if compact { 1u64 } else { 0u64 })
+    h = stamp_mix(h, width.to_bits().to_u64())
+    h = stamp_mix(h, s.list_width.to_bits().to_u64())
+    h = stamp_mix(h, if s.sidebar_collapsed { 1u64 } else { 0u64 })
+    h = stamp_mix(h, if p.dark { 1u64 } else { 0u64 })
+    h = stamp_mix(h, if s.high_contrast { 1u64 } else { 0u64 })
+    h = stamp_mix(h, s.zoom_level)
+    h = stamp_mix(h, if s.conversation_expanded { 1u64 } else { 0u64 })
+    h = stamp_mix(h, if s.message_actions_open { 1u64 } else { 0u64 })
+    h = stamp_mix(h, provider_stamp(s.account.provider))
+    let found = false
+    for message in s.messages {
+        if message.thread_id == s.selected_thread {
+            found = true
+            h = stamp_reader_message(h, message)
+        }
+    }
+    // Unmaterialized scaled and built-in mock messages are deterministic
+    // functions of the selected id and fixture scale. Once an action edits or
+    // materializes one it appears in s.messages above, so the exact message
+    // fields join the stamp; until then the identity inputs are sufficient and
+    // avoid generating the body merely to decide whether the memo is valid.
+    stamp_mix(h, if found { 1u64 } else { 0u64 })
+}
+
+priv fn draw_reader_memo(s: AppState, p: Palette, compact: bool, width: f32, mut v: ui.View<Msg>) {
+    if v.begin_memo("memo-reader", reader_memo_stamp(s, p, compact, width)) is .Some(memo) {
+        draw_reader(s, p, compact, mut v)
+        v.end_memo(move memo)
+    }
+}
+
 priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
     let pane_style = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 0.0) })
     v.col("reader-pane", ui.Box { w: .Fill, h: .Fill, style: pane_style }) { mut v =>
@@ -4541,7 +4621,7 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
                         divider_h(mut v, "titlebar-divider", p)
                         v.col("single-content", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                             if s.thread_open {
-                                draw_reader(s, p, true, mut v)
+                                draw_reader_memo(s, p, true, width, mut v)
                             } else {
                                 draw_thread_list(s, p, true, mut v)
                             }
@@ -4560,13 +4640,13 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
                         divider_v(mut v, "folder-divider", p)
                     }
                     if compact && s.thread_open {
-                        draw_reader(s, p, true, mut v)
+                        draw_reader_memo(s, p, true, width, mut v)
                     } else {
                         draw_thread_list(s, p, compact, mut v)
                         if !compact {
                             draw_splitter(s, p, mut v)
                             divider_v(mut v, "reader-divider", p)
-                            draw_reader(s, p, false, mut v)
+                            draw_reader_memo(s, p, false, width, mut v)
                         }
                     }
                 }
