@@ -13,10 +13,31 @@ import subprocess
 import time
 from pathlib import Path
 
+from PIL import Image, ImageChops
+
 
 def run(cmd):
     subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
+
+
+def list_region_changed(before_path, after_path):
+    """Return changed pixel count in the message-list region.
+
+    The crop intentionally excludes the search field and caret so a match is
+    evidence that the visible result list changed, not merely that text input
+    focus or caret state changed. Coordinates are physical X11 pixels for the
+    1280x800 window arranged by this script.
+    """
+    try:
+        before = Image.open(before_path).convert("RGB").crop((240, 110, 650, 700))
+        after = Image.open(after_path).convert("RGB").crop((240, 110, 650, 700))
+        if before.size != after.size:
+            return -1
+        diff = ImageChops.difference(before, after).convert("L")
+        return sum(1 for value in diff.getdata() if value > 8)
+    except Exception:
+        return -1
 
 def type_text(wid, text):
     if text:
@@ -58,16 +79,19 @@ def main():
         time.sleep(0.8)
         with open(args.out, "w", newline="") as f:
             writer = csv.writer(f)
-            writer.writerow(["run", "mode", "query_bytes", "input_to_capture_ms", "capture_file_bytes"])
+            writer.writerow(["run", "mode", "query_bytes", "input_to_capture_ms", "capture_file_bytes", "list_region_pixels_changed"])
             # Cold lazy-index creation is triggered by the third byte.
             type_text(wid, args.query[:2])
             time.sleep(0.2)
             target = f"{args.capture_prefix}-cold.png"
+            before_target = f"{args.capture_prefix}-cold-before.png"
+            run(["import", "-window", wid, before_target])
             start = time.perf_counter_ns()
             type_text(wid, args.query[2])
             run(["import", "-window", wid, target])
             end = time.perf_counter_ns()
-            writer.writerow([1, "cold-index-third-byte", 3, round((end - start) / 1_000_000, 3), Path(target).stat().st_size if Path(target).exists() else 0])
+            changed = list_region_changed(before_target, target)
+            writer.writerow([1, "cold-index-third-byte", 3, round((end - start) / 1_000_000, 3), Path(target).stat().st_size if Path(target).exists() else 0, changed])
             f.flush()
             time.sleep(1.0)
             for i in range(1, args.runs + 1):
@@ -76,11 +100,14 @@ def main():
                 type_text(wid, args.query[:-1])
                 time.sleep(0.25)
                 target = f"{args.capture_prefix}-warm-{i}.png"
+                before_target = f"{args.capture_prefix}-warm-{i}-before.png"
+                run(["import", "-window", wid, before_target])
                 start = time.perf_counter_ns()
                 type_text(wid, args.query[-1])
                 run(["import", "-window", wid, target])
                 end = time.perf_counter_ns()
-                writer.writerow([i, "warm-full-query-final-byte", len(args.query.encode()), round((end - start) / 1_000_000, 3), Path(target).stat().st_size if Path(target).exists() else 0])
+                changed = list_region_changed(before_target, target)
+                writer.writerow([i, "warm-full-query-final-byte", len(args.query.encode()), round((end - start) / 1_000_000, 3), Path(target).stat().st_size if Path(target).exists() else 0, changed])
                 f.flush()
                 time.sleep(0.25)
     finally:

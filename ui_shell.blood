@@ -5108,14 +5108,14 @@ pub fn main() -> u8 {
         let fixture = initial_fixture_scale()
         let use_realistic = realistic_fixture > 0u64
         let corpus_scale = if use_realistic { realistic_fixture } else { fixture }
-        let parallel_startup = corpus_scale >= 50000u64
+        let parallel_startup = corpus_scale >= 100000u64
         let (sh, corpus) = if parallel_startup {
             provide { std.tasks.PoolTasks } {
                 scope {
                     // Large corpus construction is independent of native window/GPU
                     // initialization. Run it concurrently and install it before the
                     // first event-loop draw; the shell never shows a partial or wrong
-                    // mailbox, but a 50k/100k startup no longer serializes fixture
+                    // mailbox, but a 100k startup no longer serializes fixture
                     // construction after renderer initialization.
                     let corpus_task = fork { construct_fixture_corpus(corpus_scale, use_realistic) }
                     let sh = ui.Window.open(1024.0, 720.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
@@ -5124,8 +5124,9 @@ pub fn main() -> u8 {
                 }
             }
         } else {
-            // Small fixtures cost only a fraction of a millisecond; keep them on
-            // the main thread so the ordinary app does not retain pool workers.
+            // Below 100k the measured corpus work is too small to overcome the
+            // host startup floor, so keep it on the main thread rather than
+            // retaining pool workers for no material startup benefit.
             let corpus = construct_fixture_corpus(corpus_scale, use_realistic)
             let sh = ui.Window.open(1024.0, 720.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
             (sh, corpus)
