@@ -1580,6 +1580,22 @@ test "general trigram index matches oracle on realistic mixed corpora" {
         ] {
             assert_indexed_rows_match_oracle(mut s, query)
         }
+        // Positive exact owner probes use subjects that are not displaced by the
+        // duplicate/Unicode/collision special cases at each corpus size. This
+        // prevents a no-match query from masquerading as a positive indexed-search
+        // benchmark or correctness proof.
+        let positive_owner = if count == 1000u64 {
+            "owner-998"
+        } else if count == 50000u64 {
+            "owner-49998"
+        } else {
+            "owner-99998"
+        }
+        assert_indexed_rows_match_oracle(mut s, positive_owner)
+        s.search = positive_owner.clone()
+        ensure_corpus_search_index(mut s)
+        assert visible_thread_indices(s).len() > 0u64
+
         // Account filtering happens after candidate generation and must match
         // the full-scan oracle for the multi-account corpus as well.
         s.selected_account = 1u64

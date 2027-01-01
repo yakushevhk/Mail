@@ -5288,7 +5288,7 @@ pub fn bench_realistic_indexed_search_100000(mut b: std.perf.Bencher) -> u64 {
     s.threads = realistic_threads(100000u64)
     s.messages.clear()
     s.fixture_scale = 100000u64
-    s.search = "owner-99999"
+    s.search = "owner-99998"
     ensure_corpus_search_index(mut s)
     let acc = 0u64
     while b.step() {
@@ -5303,7 +5303,7 @@ pub fn bench_realistic_oracle_search_100000(mut b: std.perf.Bencher) -> u64 {
     s.threads = realistic_threads(100000u64)
     s.messages.clear()
     s.fixture_scale = 100000u64
-    s.search = "owner-99999"
+    s.search = "owner-99998"
     let acc = 0u64
     while b.step() {
         let rows = visible_thread_indices(s)
@@ -5321,7 +5321,7 @@ pub fn bench_realistic_incremental_update_100000(mut b: std.perf.Bencher) -> u64
     s.threads = realistic_threads(100000u64)
     s.messages.clear()
     s.fixture_scale = 100000u64
-    s.search = "owner-99999"
+    s.search = "owner-99998"
     ensure_corpus_search_index(mut s)
     let position = 42u64
     let id = s.threads[position].id.clone()
