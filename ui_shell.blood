@@ -5312,6 +5312,33 @@ pub fn bench_realistic_oracle_search_100000(mut b: std.perf.Bencher) -> u64 {
     acc
 }
 
+/// Incremental update cost on a warm realistic index. Each iteration performs
+/// one subject-changing update and then restores the original subject, so the
+/// measured steady state includes removal of old postings and insertion of new
+/// postings without rebuilding the corpus.
+pub fn bench_realistic_incremental_update_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = AppState.mock()
+    s.threads = realistic_threads(100000u64)
+    s.messages.clear()
+    s.fixture_scale = 100000u64
+    s.search = "owner-99999"
+    ensure_corpus_search_index(mut s)
+    let position = 42u64
+    let id = s.threads[position].id.clone()
+    let original_subject = s.threads[position].subject.clone()
+    let original_texts = thread_searchable_texts(s, s.threads[position])
+    s.threads[position].subject = "incremental benchmark zebra subject"
+    let renamed_texts = thread_searchable_texts(s, s.threads[position])
+    s.threads[position].subject = original_subject
+    let acc = 0u64
+    while b.step() {
+        let forward = corpus_search_update_texts(mut s.search_index, id, position, original_texts, renamed_texts)
+        let backward = corpus_search_update_texts(mut s.search_index, id, position, renamed_texts, original_texts)
+        acc = acc.wrapping_add((if forward && backward { 1u64 } else { 0u64 }).black_box())
+    }
+    acc
+}
+
 pub fn bench_thread_row_stamp(mut b: std.perf.Bencher) -> u64 {
     let s = fixture_state(1000u64)
     let p = palette_for(.Dark)

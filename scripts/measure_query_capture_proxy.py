@@ -18,7 +18,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
-LIST_REGION = (240, 110, 650, 700)
+LIST_REGION = (270, 145, 650, 360)
 SEARCH_REGION = (675, 10, 875, 45)
 
 
@@ -74,7 +74,7 @@ def measure_visible_change(wid, before_path, capture_prefix, mode, region, typed
         # Avoid starving the single-threaded X11/render path with continuous
         # ImageMagick captures; this bounded polling quantum is part of the
         # honestly reported upper bound.
-        time.sleep(0.04)
+        time.sleep(0.02)
     size = Path(target).stat().st_size if target and Path(target).exists() else 0
     return round(elapsed_ms, 3), size, changed, attempt
 
