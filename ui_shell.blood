@@ -273,6 +273,7 @@ pub struct AppState {
     pub fixture_message_ledger: FixtureMessageLedger = FixtureMessageLedger {}
     pub sync_checkpoint: SyncCheckpoint = SyncCheckpoint { account_id: "acct-mock", provider: .Mock }
     pub fixture_scale: u64 = 7u64
+    pub search_index: CorpusSearchIndex
     pub thread_open: bool = false
     pub conversation_expanded: bool = true
     pub message_actions_open: bool = false
@@ -502,6 +503,7 @@ pub fn AppState.mock() -> AppState {
         threads: mock_threads(),
         messages: mock_messages(),
         thread_vlist: ThreadVirtualList.empty(),
+        search_index: CorpusSearchIndex.empty(),
     }
     rebuild_thread_vlist(mut s, false)
     s
@@ -574,45 +576,162 @@ priv fn sort_visible_thread_indices(move indices: Vec<u64>, threads: Vec<ThreadS
     indices
 }
 
-/// Generated-subject numeric lookups can use the deterministic scaled fixture
-/// as a tiny inverse index. A parsed query `scaled conversation <decimal>` is
-/// a substring only of generated subjects whose decimal index starts with those
-/// digits (for example `42` also matches `420`). The query cannot occur in the
-/// generated snippet/body fixed text, participant names, attachment names, or
-/// MIME types. This is deliberately limited to an unmodified generated corpus
-/// (`threads.len() == fixture_scale`); once a draft, sent item, or other
-/// non-generated thread is appended, the caller uses the full scan. Large real
-/// providers would make the same architectural trade with a persistent
-/// searchable index rather than scanning every resident row.
-priv fn push_scaled_visible_index(mut filtered: Vec<u64>, s: AppState, ix: u64, kind: LabelKind, custom_name: str) {
-    let thread = s.threads[ix]
-    let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
-    if in_projection && thread_matches_account(s, thread) && (!s.unread_only || thread.unread_count > 0u64) {
-        filtered.push(ix)
+/// Construct the searchable field set for one thread. Scaled large fixtures
+/// store subject/snippet virtually to keep idle RSS low; indexing materializes
+/// those strings transiently without duplicating them as resident thread fields.
+/// Sender addresses and generated attachment metadata are included because the
+/// oracle searches them through the lazy message fallback. The variable body
+/// text is deliberately not indexed for unmaterialized scaled rows; queries
+/// that may match that body decline the index and use the exact scan instead.
+priv fn thread_searchable_texts(s: AppState, thread: ThreadSummary) -> Vec<str> {
+    let texts: Vec<str> = [
+        effective_thread_subject(thread, s.fixture_scale),
+        thread.participants.clone(),
+        effective_thread_snippet(thread, s.fixture_scale),
+    ]
+    if scaled_thread_index(thread.id, s.fixture_scale) is .Some(i) {
+        texts.push(if i % 2u64 == 0u64 { "mina@anomaly.example" } else { "noah@syncsystems.example" })
+        if i % 11u64 == 0u64 {
+            texts.push("scale-fixture-${i}.txt")
+            texts.push("text/plain")
+        }
     }
+    texts
 }
 
-priv fn scaled_subject_visible_index_fast(s: AppState, target: u64) -> Option<Vec<u64>> {
-    if s.fixture_scale == 7u64 || s.threads.len() != s.fixture_scale || target >= s.threads.len() { return .None }
-    let kind = selected_label_kind(s)
-    let custom_name = if kind is .Custom && s.selected_label < s.labels.len() { s.labels[s.selected_label].name.clone() } else { "" }
+priv fn message_searchable_texts(message: Message) -> Vec<str> {
+    let texts: Vec<str> = [
+        message.subject.clone(),
+        message.from_name.clone(),
+        message.from_email.clone(),
+        message.snippet.clone(),
+        message.body_text.clone(),
+    ]
+    for attachment in message.attachments {
+        texts.push(attachment.filename.clone())
+        texts.push(attachment.mime_type.clone())
+    }
+    texts
+}
+
+priv fn rebuild_corpus_search_index(mut s: AppState) {
+    corpus_search_index_clear(mut s.search_index)
+    for position in 0..s.threads.len() {
+        let texts = thread_searchable_texts(s, s.threads[position])
+        let slot = corpus_search_register_thread(mut s.search_index, s.threads[position].id, position)
+        corpus_search_index_texts(mut s.search_index, slot, texts)
+    }
+    // Materialized local/imported messages are part of the same logical
+    // document as their thread summary. Indexing their body and attachment
+    // metadata makes the index complete for realistic/local corpora rather
+    // than only for compressed scaled fixtures.
+    for message in s.messages {
+        if s.search_index.slots_by_id.get_view(message.thread_id) is .Some(slot_view) {
+            let texts = message_searchable_texts(message)
+            s.search_index.dedupe_required = true
+            corpus_search_index_texts(mut s.search_index, slot_view, texts)
+        }
+    }
+    s.search_index.valid = true
+}
+
+priv fn invalidate_corpus_search_index(mut s: AppState) {
+    s.search_index.valid = false
+}
+
+/// Build the lazy index only when a query can actually use it. Empty and
+/// one/two-byte queries already have exact bounded scans and deliberately do
+/// not pay the indexing cost.
+priv fn ensure_corpus_search_index(mut s: AppState) {
+    if s.search.trim().len() < 3u64 || s.search_index.valid { return }
+    rebuild_corpus_search_index(mut s)
+}
+
+priv fn thread_matches_visible_search(s: AppState, thread: ThreadSummary, search: AsciiCiSearch, scaled_subject_possible: bool, scaled_snippet_possible: bool, scaled_body_possible: bool) -> bool {
+    thread_matches_ci_search(thread, search)
+        || scaled_thread_subject_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_subject_possible)
+        || scaled_thread_snippet_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_snippet_possible)
+        || thread_body_matches_ci_search(s, thread, search, scaled_body_possible)
+}
+
+/// Whether the lazy index covers every field the oracle can match. Materialized
+/// message text is indexed. Unmaterialized scaled bodies are not; therefore a
+/// query that may occur in that generated fixed/decimal body conservatively
+/// declines the index. This preserves exact semantics without indexing a large
+/// generated body that is otherwise never resident.
+priv fn corpus_index_covers_query(s: AppState, search: AsciiCiSearch) -> bool {
+    if search.needle.len() < 3u64 || !s.search_index.valid { return false }
+    if scaled_body_fixed_text_can_match(search) { return false }
+    true
+}
+
+/// Candidate-based visible projection. The rarest query trigram selects stable
+/// slots, slots map to current vector positions, and every candidate is then
+/// checked with the exact same oracle as the full scan. Duplicate posting
+/// entries (for example after materialized-message indexing) are removed by a
+/// per-query position set. A missing trigram means no document can match.
+priv fn indexed_visible_thread_indices(s: AppState, search: AsciiCiSearch, scaled_subject_possible: bool, scaled_snippet_possible: bool, scaled_body_possible: bool, kind: LabelKind, custom_name: str) -> Option<Vec<u64>> {
+    if !corpus_index_covers_query(s, search) { return .None }
+    let needle = search.needle
+    let best_key = std.u64.MAX
+    let best_len = std.u64.MAX
+    let missing = for start in 0..(needle.len() - 2u64) {
+        let key = corpus_trigram_key(needle, start)
+        if s.search_index.postings.get_view(key) is .Some(postings) {
+            if postings.len() < best_len {
+                best_len = postings.len()
+                best_key = key
+            }
+        } else {
+            break true
+        }
+    } else { false }
+    if missing { return .Some([]) }
+    if best_key == std.u64.MAX { return .None }
+
+    // A pure ASCII alphabetic query of indexed length can use token-prefix
+    // postings authoritatively: if a token starts with the query, the oracle
+    // substring predicate is necessarily true. Verification is still required
+    // for trigram-only candidates because one trigram is only a necessary,
+    // not sufficient, condition for a longer arbitrary substring.
+    let token_prefix_query = needle.len() >= 3u64 && needle.len() <= 12u64
+    if token_prefix_query {
+        for i in 0..needle.len() {
+            if !ascii_alpha_byte(needle.byte(i)) { token_prefix_query = false }
+        }
+    }
     let filtered: Vec<u64> = []
-    if target == 0u64 {
-        push_scaled_visible_index(mut filtered, s, 0u64, kind, custom_name)
-    } else {
-        // Decimal-prefix matches form ascending numeric blocks:
-        // value, value0..value9, value00..value99, and so on. Stop before any
-        // block whose first index is outside the fixture.
-        let count = s.threads.len()
-        let multiplier = 1u64
-        while multiplier <= count {
-            if target > (count - 1u64) / multiplier { break }
-            let first = target * multiplier
-            let after_block = first.saturating_add(multiplier)
-            let end = if after_block < count { after_block } else { count }
-            for ix in first..end { push_scaled_visible_index(mut filtered, s, ix, kind, custom_name) }
-            if after_block >= count || multiplier > std.u64.MAX / 10u64 { break }
-            multiplier *= 10u64
+    let seen_positions = std.Set.new<u64>()
+    if token_prefix_query && s.search_index.token_postings.get_view(needle) is .Some(postings) {
+        let token_filtered: Vec<u64> = Vec.with_capacity(postings.len())
+        for slot in postings {
+            let slot_ix = slot.to_u64()
+            if slot_ix >= s.search_index.positions.len() || !s.search_index.alive[slot_ix] { continue }
+            let position = s.search_index.positions[slot_ix].to_u64()
+            if position >= s.threads.len() { continue }
+            if s.search_index.dedupe_required && !seen_positions.insert(position) { continue }
+            let thread = s.threads[position]
+            let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
+            if in_projection && thread_matches_account(s, thread) && (!s.unread_only || thread.unread_count > 0u64) {
+                token_filtered.push(position)
+            }
+        }
+        return .Some(sort_visible_thread_indices(move token_filtered, s.threads, s.sort_mode))
+    }
+
+    if s.search_index.postings.get_view(best_key) is .Some(postings) {
+        for slot in postings {
+            let slot_ix = slot.to_u64()
+            if slot_ix >= s.search_index.positions.len() || !s.search_index.alive[slot_ix] { continue }
+            let position = s.search_index.positions[slot_ix].to_u64()
+            if position >= s.threads.len() { continue }
+            if s.search_index.dedupe_required && !seen_positions.insert(position) { continue }
+            let thread = s.threads[position]
+            let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
+            if !(in_projection && thread_matches_account(s, thread) && (!s.unread_only || thread.unread_count > 0u64)) { continue }
+            if thread_matches_visible_search(s, thread, search, scaled_subject_possible, scaled_snippet_possible, scaled_body_possible) {
+                filtered.push(position)
+            }
         }
     }
     .Some(sort_visible_thread_indices(move filtered, s.threads, s.sort_mode))
@@ -626,27 +745,17 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
     let q = std.text.ascii_lower_str(s.search.trim())
     let search = ascii_ci_search_new(q)
     let scaled_subject_possible = scaled_thread_subject_fixed_text_can_match(search)
-    let scaled_subject_matches_all = scaled_thread_subject_fixed_text_matches_all(search)
-    let scaled_exact_subject = scaled_thread_subject_exact_index(search, s.fixture_scale)
     let scaled_snippet_possible = scaled_thread_snippet_fixed_text_can_match(search)
     let scaled_body_possible = scaled_body_fixed_text_can_match(search)
-    if scaled_exact_subject is .Some(target) {
-        if scaled_subject_visible_index_fast(s, target) is .Some(rows) { return rows }
+    if !q.is_empty() {
+        if indexed_visible_thread_indices(s, search, scaled_subject_possible, scaled_snippet_possible, scaled_body_possible, kind, custom_name) is .Some(rows) { return rows }
     }
-    let filtered: Vec<u64> = if q.is_empty() || scaled_subject_matches_all { Vec.with_capacity(s.threads.len()) } else { [] }
+    let filtered: Vec<u64> = []
     for i in 0..s.threads.len() {
         let thread = s.threads[i]
         let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
         if !(in_projection && thread_matches_account(s, thread) && (!s.unread_only || thread.unread_count > 0u64)) { continue }
-        let scaled_ix = scaled_thread_index(thread.id, s.fixture_scale)
-        let scaled_exact_match = scaled_exact_subject is .Some(target) && scaled_ix is .Some(i) && i == target
-        let scaled_all = scaled_subject_matches_all && scaled_ix.is_some()
-        if scaled_exact_match
-            || scaled_all
-            || thread_matches_ci_search(thread, search)
-            || (scaled_exact_subject.is_none() && scaled_thread_subject_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_subject_possible))
-            || scaled_thread_snippet_matches_ci_search_with_prefilter(thread.id, s.fixture_scale, search, scaled_snippet_possible)
-            || thread_body_matches_ci_search(s, thread, search, scaled_body_possible) {
+        if thread_matches_visible_search(s, thread, search, scaled_subject_possible, scaled_snippet_possible, scaled_body_possible) {
             filtered.push(i)
         }
     }
@@ -918,25 +1027,40 @@ priv fn fixture_scale_name(scale: u64) -> str {
     }
 }
 
-priv fn load_fixture_scale(mut s: AppState, scale: u64) {
+/// Install an already constructed fixture corpus. Splitting construction from
+/// installation lets startup build a large deterministic corpus concurrently
+/// with native window/GPU initialization instead of serializing two independent
+/// startup costs.
+priv fn install_fixture_corpus(mut s: AppState, scale: u64, move threads: Vec<ThreadSummary>, realistic: bool, notice: str) {
+    invalidate_corpus_search_index(mut s)
     s.fixture_scale = scale
-    if scale == 7u64 {
-        s.threads = mock_threads()
+    s.threads = move threads
+    if scale == 7u64 && !realistic {
         s.messages = mock_messages()
     } else {
-        s.threads = scaled_threads(scale)
         s.messages.clear()
     }
     s.checked_threads.clear()
     s.undo_available = false
     s.undo_entries.clear()
     s.thread_open = false
-    s.notice = "Loaded ${fixture_scale_name(scale)} deterministic fixture"
+    s.notice = notice.clone()
     if !s.editing_draft.is_empty() {
         ensure_restored_draft_thread(mut s, current_lifecycle_state(s))
     }
     ensure_selection_visible(mut s)
     rebuild_thread_vlist(mut s, false)
+}
+
+priv fn load_fixture_scale(mut s: AppState, scale: u64) {
+    let threads = if scale == 7u64 { mock_threads() } else { scaled_threads(scale) }
+    install_fixture_corpus(mut s, scale, move threads, false, "Loaded ${fixture_scale_name(scale)} deterministic fixture")
+}
+
+/// Load the mixed realistic synthetic corpus used to validate that search is
+/// general rather than tied to the compressible scaled-subject fixture.
+priv fn load_realistic_fixture(mut s: AppState, scale: u64) {
+    install_fixture_corpus(mut s, scale, realistic_threads(scale), true, "Loaded ${scale} mixed realistic synthetic threads")
 }
 
 priv fn select_account(mut s: AppState, i: u64) {
@@ -1630,6 +1754,7 @@ priv fn ensure_selection_visible(mut s: AppState) {
 
 priv fn set_search_query(mut s: AppState, text: str) {
     s.search = text.clone()
+    ensure_corpus_search_index(mut s)
     let visible = visible_thread_indices(s)
     ensure_selection_in_visible(mut s, visible)
     rebuild_thread_vlist_with_visible(mut s, true, visible)
@@ -1928,6 +2053,7 @@ priv fn ensure_restored_draft_thread(mut s: AppState, state: DraftLifecycleState
     let message_id = "${state.draft_id}-message"
     let snippet_end = if state.body.len() > 150u64 { state.body.floor_char_boundary(150u64) } else { state.body.len() }
     let snippet = state.body[0..snippet_end].clone()
+    invalidate_corpus_search_index(mut s)
     s.threads.push(ThreadSummary {
         id: state.draft_id.clone(),
         account_id: state.account_id.clone(),
@@ -3719,6 +3845,7 @@ priv fn import_mime_fixture(mut s: AppState) needs { std.sys.Fs, std.sys.Env } {
         custom_labels: ["Imported"],
         updated_at: 1767096000u64,
     }
+    invalidate_corpus_search_index(mut s)
     let replaced_thread = false
     for i in 0..s.threads.len() {
         if s.threads[i].id == thread_id {
@@ -4266,10 +4393,19 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
     let subject = if s.compose_subject.trim().is_empty() { "(No subject)" } else { s.compose_subject.clone() }
     let recipients = compose_to_value(s)
     if !s.editing_draft.trim().is_empty() {
+        let had_message_before = false
+        let old_message_texts: Vec<str> = []
+        for message in s.messages {
+            if message.thread_id == s.editing_draft && !had_message_before {
+                had_message_before = true
+                old_message_texts = message_searchable_texts(message)
+            }
+        }
         materialize_scaled_message(mut s, s.editing_draft)
         let ix = thread_index(s.threads, s.editing_draft)
         if ix < s.threads.len() {
             let thread_id = s.threads[ix].id.clone()
+            let old_thread_texts = thread_searchable_texts(s, s.threads[ix])
             s.threads[ix].subject = subject.clone()
             s.threads[ix].participants = recipients.clone()
             s.threads[ix].snippet = s.compose_body.clone()
@@ -4287,7 +4423,31 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
                     s.messages[i].received_at = 1767060000u64 + s.messages.len()
                 }
             }
+            if s.search_index.valid {
+                let new_thread_texts = thread_searchable_texts(s, s.threads[ix])
+                if corpus_search_update_texts(mut s.search_index, thread_id, ix, old_thread_texts, new_thread_texts) {
+                    let message_indexed = false
+                    for message in s.messages {
+                        if message.thread_id == thread_id && !message_indexed {
+                            if s.search_index.slots_by_id.get_view(message.thread_id) is .Some(slot_view) {
+                                let new_message_texts = message_searchable_texts(message)
+                                if had_message_before {
+                                    corpus_search_remove_texts(mut s.search_index, slot_view, old_message_texts)
+                                }
+                                s.search_index.dedupe_required = true
+                                corpus_search_index_texts(mut s.search_index, slot_view, new_message_texts)
+                                message_indexed = true
+                            }
+                        }
+                    }
+                } else {
+                    invalidate_corpus_search_index(mut s)
+                }
+            }
             s.threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
+            if s.search_index.valid {
+                corpus_search_reorder(mut s.search_index, s.threads)
+            }
             return thread_id
         }
     }
@@ -4322,6 +4482,20 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
         updated_at: 1767060000u64 + n,
     })
     s.threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
+    if s.search_index.valid {
+        let position = thread_index(s.threads, thread_id)
+        let slot = corpus_search_register_thread(mut s.search_index, thread_id, position)
+        let thread_texts = thread_searchable_texts(s, s.threads[position])
+        corpus_search_index_texts(mut s.search_index, slot, thread_texts)
+        for message in s.messages {
+            if message.thread_id == thread_id {
+                let message_texts = message_searchable_texts(message)
+                s.search_index.dedupe_required = true
+                corpus_search_index_texts(mut s.search_index, slot, message_texts)
+            }
+        }
+        corpus_search_reorder(mut s.search_index, s.threads)
+    }
     thread_id
 }
 
@@ -4896,6 +5070,18 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
     move cmds
 }
 
+priv fn initial_realistic_fixture_scale() -> u64 needs { std.sys.Env } {
+    if std.sys.Env.var("BLOODMAIL_FIXTURE") is .Some(text) {
+        let prefix = "realistic:"
+        if text.starts_with(prefix) && text.len() > prefix.len() {
+            if parse_pref_u64(text[prefix.len()..]) is .Some(scale) {
+                if scale == 1000u64 || scale == 50000u64 || scale == 100000u64 { return scale }
+            }
+        }
+    }
+    0u64
+}
+
 priv fn initial_fixture_scale() -> u64 needs { std.sys.Env } {
     if std.sys.Env.var("BLOODMAIL_FIXTURE") is .Some(text) {
         if parse_pref_u64(text) is .Some(scale) {
@@ -4907,22 +5093,56 @@ priv fn initial_fixture_scale() -> u64 needs { std.sys.Env } {
     7u64
 }
 
+priv fn construct_fixture_corpus(scale: u64, realistic: bool) -> Vec<ThreadSummary> {
+    if realistic { return realistic_threads(scale) }
+    if scale == 7u64 { return mock_threads() }
+    scaled_threads(scale)
+}
+
 /// Launch the native desktop shell against the deterministic mock provider.
 pub fn main() -> u8 {
     provide { std.sys.Host, ui.WindowHost } {
         let initial = AppState.mock()
         load_preferences(mut initial)
+        let realistic_fixture = initial_realistic_fixture_scale()
         let fixture = initial_fixture_scale()
-        if fixture != 7u64 { load_fixture_scale(mut initial, fixture) }
-        let _ = load_lifecycle_state(mut initial)
-        let sh = ui.Window.open(1280.0, 820.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
+        let use_realistic = realistic_fixture > 0u64
+        let corpus_scale = if use_realistic { realistic_fixture } else { fixture }
+        let parallel_startup = corpus_scale >= 50000u64
+        let (sh, corpus) = if parallel_startup {
+            provide { std.tasks.PoolTasks } {
+                scope {
+                    // Large corpus construction is independent of native window/GPU
+                    // initialization. Run it concurrently and install it before the
+                    // first event-loop draw; the shell never shows a partial or wrong
+                    // mailbox, but a 50k/100k startup no longer serializes fixture
+                    // construction after renderer initialization.
+                    let corpus_task = fork { construct_fixture_corpus(corpus_scale, use_realistic) }
+                    let sh = ui.Window.open(1024.0, 720.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
+                    let corpus = std.tasks.Task.join_ok(move corpus_task)
+                    (sh, corpus)
+                }
+            }
+        } else {
+            // Small fixtures cost only a fraction of a millisecond; keep them on
+            // the main thread so the ordinary app does not retain pool workers.
+            let corpus = construct_fixture_corpus(corpus_scale, use_realistic)
+            let sh = ui.Window.open(1024.0, 720.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
+            (sh, corpus)
+        }
         if !sh.is_open() { return 2u8 }
         defer sh.close()
+        if use_realistic {
+            install_fixture_corpus(mut initial, corpus_scale, move corpus, true, "Loaded ${corpus_scale} mixed realistic synthetic threads")
+        } else if corpus_scale != 7u64 {
+            install_fixture_corpus(mut initial, corpus_scale, move corpus, false, "Loaded ${fixture_scale_name(corpus_scale)} deterministic fixture")
+        }
+        let _ = load_lifecycle_state(mut initial)
         // The Linux host already shortens a long poll to the next animation tick
         // while the display link is active. A long idle timeout therefore avoids
         // a permanent 60 Hz timeout loop without reducing animation or input
         // responsiveness; input still wakes poll immediately.
-        let scene = ui.Scene.new<Msg>(1280.0, 820.0)
+        let scene = ui.Scene.new<Msg>(1024.0, 720.0)
         sh.run_with(mut scene, mut initial, 2000u64, draw, on)
         0u8
     }
@@ -4982,6 +5202,7 @@ pub fn bench_search_projection_10000(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_virtual_search_50000(mut b: std.perf.Bencher) -> u64 {
     let s = fixture_state(50000u64)
     s.search = "Scaled conversation 49999"
+    ensure_corpus_search_index(mut s)
     let acc = 0u64
     while b.step() {
         let rows = visible_thread_indices(s)
@@ -4993,6 +5214,95 @@ pub fn bench_virtual_search_50000(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_virtual_search_100000(mut b: std.perf.Bencher) -> u64 {
     let s = fixture_state(100000u64)
     s.search = "Scaled conversation 99999"
+    ensure_corpus_search_index(mut s)
+    let acc = 0u64
+    while b.step() {
+        let rows = visible_thread_indices(s)
+        acc = acc.wrapping_add(rows.len().black_box())
+    }
+    acc
+}
+
+
+pub fn bench_realistic_indexed_search_1000(mut b: std.perf.Bencher) -> u64 {
+    let s = AppState.mock()
+    s.threads = realistic_threads(1000u64)
+    s.messages.clear()
+    s.fixture_scale = 1000u64
+    s.search = "owner-999"
+    ensure_corpus_search_index(mut s)
+    let acc = 0u64
+    while b.step() {
+        let rows = visible_thread_indices(s)
+        acc = acc.wrapping_add(rows.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_realistic_oracle_search_1000(mut b: std.perf.Bencher) -> u64 {
+    let s = AppState.mock()
+    s.threads = realistic_threads(1000u64)
+    s.messages.clear()
+    s.fixture_scale = 1000u64
+    s.search = "owner-999"
+    let acc = 0u64
+    while b.step() {
+        let rows = visible_thread_indices(s)
+        acc = acc.wrapping_add(rows.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_realistic_indexed_search_50000(mut b: std.perf.Bencher) -> u64 {
+    let s = AppState.mock()
+    s.threads = realistic_threads(50000u64)
+    s.messages.clear()
+    s.fixture_scale = 50000u64
+    s.search = "owner-49999"
+    ensure_corpus_search_index(mut s)
+    let acc = 0u64
+    while b.step() {
+        let rows = visible_thread_indices(s)
+        acc = acc.wrapping_add(rows.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_realistic_oracle_search_50000(mut b: std.perf.Bencher) -> u64 {
+    let s = AppState.mock()
+    s.threads = realistic_threads(50000u64)
+    s.messages.clear()
+    s.fixture_scale = 50000u64
+    s.search = "owner-49999"
+    let acc = 0u64
+    while b.step() {
+        let rows = visible_thread_indices(s)
+        acc = acc.wrapping_add(rows.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_realistic_indexed_search_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = AppState.mock()
+    s.threads = realistic_threads(100000u64)
+    s.messages.clear()
+    s.fixture_scale = 100000u64
+    s.search = "owner-99999"
+    ensure_corpus_search_index(mut s)
+    let acc = 0u64
+    while b.step() {
+        let rows = visible_thread_indices(s)
+        acc = acc.wrapping_add(rows.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_realistic_oracle_search_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = AppState.mock()
+    s.threads = realistic_threads(100000u64)
+    s.messages.clear()
+    s.fixture_scale = 100000u64
+    s.search = "owner-99999"
     let acc = 0u64
     while b.step() {
         let rows = visible_thread_indices(s)

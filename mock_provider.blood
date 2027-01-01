@@ -262,6 +262,87 @@ priv fn scaled_recipient(account_id: str) -> str {
     "ada@bloodmail.dev"
 }
 
+/// Generate a deterministic mixed realistic synthetic corpus for validating
+/// the general search index. Unlike `scaled_threads`, subjects and snippets are
+/// resident heterogeneous text rather than a compressible generated pattern.
+/// The corpus intentionally contains duplicate subjects, shared trigrams,
+/// Unicode names/subjects, token prefixes, arbitrary punctuation, multiple
+/// accounts, and all mailbox projections used by the shell. It remains fully
+/// synthetic and uses example domains only.
+pub fn realistic_threads(count: u64) -> Vec<ThreadSummary> {
+    let topics: Vec<str> = [
+        "Quarterly planning",
+        "Invoice review",
+        "Release checklist",
+        "Customer escalation",
+        "Design critique",
+        "Budget approval",
+        "Incident follow-up",
+        "Hiring loop",
+        "Roadmap notes",
+        "Security review",
+    ]
+    let names: Vec<str> = [
+        "Mina Hart",
+        "Noah Chen",
+        "Júlia Fernandes",
+        "Анна Соколова",
+        "Samir Haddad",
+        "Zoë Müller",
+        "Kai Tanaka",
+        "Ada Lovelace",
+    ]
+    let snippets: Vec<str> = [
+        "Can you review the latest numbers before the sync?",
+        "Attached are the annotated notes and the follow-up owners.",
+        "The customer asked for a precise rollback window tomorrow.",
+        "Please confirm whether this blocks the release candidate.",
+        "I added the accessibility findings and keyboard notes.",
+        "Draft looks good; one open question remains unresolved.",
+    ]
+    let threads: Vec<ThreadSummary> = Vec.with_capacity(count)
+    for i in 0..count {
+        let topic = topics[(i * 7u64 + 3u64) % topics.len()]
+        let name = names[(i * 5u64 + 1u64) % names.len()]
+        let snippet_base = snippets[(i * 3u64 + 2u64) % snippets.len()]
+        let subject = if i % 37u64 == 0u64 {
+            // Exact duplicate subject across many independent threads.
+            "Quarterly planning"
+        } else if i % 41u64 == 0u64 {
+            // Unicode and punctuation must be handled byte-exactly.
+            "Résumé café — équipe ${i}"
+        } else if i % 43u64 == 0u64 {
+            // Shared leading trigrams exercise collision-heavy posting lists.
+            "prefix-collision-alpha-${i}"
+        } else if i % 47u64 == 0u64 {
+            "prefix-collision-alpina-${i}"
+        } else {
+            "${topic} #${i % 997u64} owner-${i}"
+        }
+        let snippet = if i % 29u64 == 0u64 {
+            "Unicode snippet: café, naïve, Москва,  — case bytes stay exact ${i}"
+        } else {
+            "${snippet_base} Ref ${i}"
+        }
+        let mailbox = if i % 17u64 == 16u64 { MailboxKind.Archive } else if i % 29u64 == 28u64 { MailboxKind.Sent } else if i % 31u64 == 30u64 { MailboxKind.Drafts } else { MailboxKind.Inbox }
+        threads.push(ThreadSummary {
+            id: "real-thr-${i}",
+            account_id: scaled_account_id(i),
+            subject,
+            participants: name.clone(),
+            snippet,
+            message_count: 1u64,
+            unread_count: if i % 3u64 == 0u64 { 1u64 } else { 0u64 },
+            attachment_count: if i % 11u64 == 0u64 { 1u64 + i % 3u64 } else { 0u64 },
+            starred: i % 13u64 == 0u64,
+            mailbox,
+            custom_labels: [],
+            updated_at: 1767000000u64 + (count - i) * 60u64,
+        })
+    }
+    threads
+}
+
 /// Generate a deterministic scalable thread corpus for model, pagination,
 /// sorting, search, and rendering-cost tests. The data is synthetic and uses
 /// example domains only; it never represents a real mailbox.

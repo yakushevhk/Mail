@@ -1543,3 +1543,105 @@ test "flattened date sections preserve exact fixed section order across sort mod
         assert entries[5] == 2u64
     }
 }
+
+priv fn assert_indexed_rows_match_oracle(mut s: AppState, query: str) {
+    s.search = query.clone()
+    ensure_corpus_search_index(mut s)
+    assert s.search_index.valid
+    let indexed = visible_thread_indices(s)
+    s.search_index.valid = false
+    let oracle = visible_thread_indices(s)
+    s.search_index.valid = true
+    assert indexed.len() == oracle.len()
+    for i in 0..oracle.len() {
+        assert indexed[i] == oracle[i]
+    }
+}
+
+test "general trigram index matches oracle on realistic mixed corpora" {
+    for count in [1000u64, 50000u64, 100000u64] {
+        let s = AppState.mock()
+        s.threads = realistic_threads(count)
+        s.messages.clear()
+        s.fixture_scale = count
+        invalidate_corpus_search_index(mut s)
+        for query in [
+            "quarterly planning",
+            "Résumé café",
+            "prefix-collision-alp",
+            "ollision-alpha-1",
+            "owner-42",
+            "accessibility findings",
+            "unicode snippet",
+            "zxq-not-present",
+        ] {
+            assert_indexed_rows_match_oracle(mut s, query)
+        }
+        // Account filtering happens after candidate generation and must match
+        // the full-scan oracle for the multi-account corpus as well.
+        s.selected_account = 1u64
+        s.unified_inbox = false
+        assert_indexed_rows_match_oracle(mut s, "quarterly planning")
+    }
+}
+
+test "general search index handles incremental update and delete correctly" {
+    let s = AppState.mock()
+    s.threads = realistic_threads(1000u64)
+    s.messages.clear()
+    s.fixture_scale = 1000u64
+    invalidate_corpus_search_index(mut s)
+    s.search = "owner-42"
+    ensure_corpus_search_index(mut s)
+    assert s.search_index.valid
+
+    // In-place update: remove the old field trigrams, insert the new ones,
+    // and compare against the exact scan with no rebuild.
+    let update_pos = 42u64
+    let update_id = s.threads[update_pos].id.clone()
+    let old_texts = thread_searchable_texts(s, s.threads[update_pos])
+    s.threads[update_pos].subject = "incrementally renamed zebra subject"
+    let new_texts = thread_searchable_texts(s, s.threads[update_pos])
+    assert corpus_search_update_texts(mut s.search_index, update_id, update_pos, old_texts, new_texts)
+    assert_indexed_rows_match_oracle(mut s, "zebra subject")
+    assert_indexed_rows_match_oracle(mut s, "owner-42")
+
+    // Vector-delete: postings are removed incrementally and positions after
+    // the removed row shift exactly as the source vector shifts.
+    let delete_pos = 100u64
+    let delete_id = s.threads[delete_pos].id.clone()
+    let delete_subject = s.threads[delete_pos].subject.clone()
+    let delete_texts = thread_searchable_texts(s, s.threads[delete_pos])
+    let _ = s.threads.remove(delete_pos)?
+    assert corpus_search_delete_texts(mut s.search_index, delete_id, delete_pos, delete_texts)
+    assert_indexed_rows_match_oracle(mut s, delete_subject)
+    assert_indexed_rows_match_oracle(mut s, "prefix-collision-alp")
+}
+
+test "general scaled search uses trigram index rather than numeric inverse fast path" {
+    let s = fixture_state(1000u64)
+    s.search = "Scaled conversation 42"
+    ensure_corpus_search_index(mut s)
+    assert s.search_index.valid
+    let rows = visible_thread_indices(s)
+    assert rows.len() == 10u64
+    assert rows[0] == 42u64
+    assert s.search_index.postings.len() > 0u64
+}
+
+test "compose edits keep warm general search index incrementally correct" {
+    let s = fixture_state(1000u64)
+    s.search = "scaled conversation 42"
+    ensure_corpus_search_index(mut s)
+    assert s.search_index.valid
+    s.editing_draft = "scale-thr-42"
+    s.compose_to_tokens = ["ada@bloodmail.dev"]
+    s.compose_subject = "incremental compose zebra"
+    s.compose_body = "body with incremental-compose-token"
+    let thread_id = update_compose_target(mut s, .Drafts)
+    assert thread_id == "scale-thr-42"
+    assert s.search_index.valid
+    assert_indexed_rows_match_oracle(mut s, "incremental compose zebra")
+    assert_indexed_rows_match_oracle(mut s, "incremental-compose-token")
+    assert_indexed_rows_match_oracle(mut s, "scaled conversation 42")
+}

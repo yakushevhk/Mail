@@ -290,6 +290,238 @@ pub fn message_matches_ci_search(message: Message, search: AsciiCiSearch) -> boo
     false
 }
 
+/// Incremental byte-trigram index used by the interactive shell for substring,
+/// token-prefix, and subject search. Keys are exact lowercased ASCII byte
+/// triples (non-ASCII bytes are preserved), so hash collisions in `std.Map` do
+/// not change results: candidates are always verified by the same oracle used
+/// by the full scan. Postings store stable slots rather than vector positions;
+/// `positions` maps a slot back to the current source vector index after edits
+/// or ordering changes. The index is intentionally lazy in the application so
+/// startup and idle memory do not pay for search data the user never invokes.
+pub struct CorpusSearchIndex {
+    pub postings: std.Map<u64, Vec<u32>>
+    pub token_postings: std.Map<str, Vec<u32>>
+    pub positions: Vec<u32>
+    pub slots_by_id: std.Map<str, u32>
+    pub alive: Vec<bool>
+    pub dedupe_required: bool
+    pub valid: bool
+}
+
+pub fn CorpusSearchIndex.empty() -> CorpusSearchIndex {
+    CorpusSearchIndex {
+        postings: std.Map.new(),
+        token_postings: std.Map.new(),
+        positions: [],
+        slots_by_id: std.Map.new(),
+        alive: [],
+        dedupe_required: false,
+        valid: false,
+    }
+}
+
+pub fn corpus_search_index_clear(mut index: CorpusSearchIndex) {
+    index.postings.clear()
+    index.token_postings.clear()
+    index.positions.clear()
+    index.slots_by_id.clear()
+    index.alive.clear()
+    index.dedupe_required = false
+    index.valid = false
+}
+
+pub fn corpus_trigram_key(text: str, start: u64) -> u64 {
+    (ascii_lower_byte(text.byte(start)).to_u64() << 16u64)
+        | (ascii_lower_byte(text.byte(start + 1u64)).to_u64() << 8u64)
+        | ascii_lower_byte(text.byte(start + 2u64)).to_u64()
+}
+
+/// Collect the unique byte trigrams in one text. Short strings deliberately
+/// produce no keys; the shell falls back to the exact scan for one/two-byte
+/// queries rather than weakening result semantics.
+pub fn corpus_search_trigrams(text: str) -> Vec<u64> {
+    let keys = std.Set.new<u64>()
+    if text.len() >= 3u64 {
+        for start in 0..(text.len() - 2u64) {
+            keys.insert(corpus_trigram_key(text, start))
+        }
+    }
+    keys.items()
+}
+
+priv fn corpus_search_insert_posting(mut index: CorpusSearchIndex, key: u64, slot: u32) {
+    let postings = if index.postings.remove(key) is .Some(existing) { existing } else { [] }
+    postings.push(slot)
+    index.postings.insert(key, move postings)
+}
+
+priv fn corpus_search_insert_token_posting(mut index: CorpusSearchIndex, key: str, slot: u32) {
+    let postings = if index.token_postings.remove(key) is .Some(existing) { existing } else { [] }
+    postings.push(slot)
+    index.token_postings.insert(key.clone(), move postings)
+}
+
+priv fn ascii_alpha_byte(b: u8) -> bool {
+    (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8)
+}
+
+/// Add ASCII alphabetic token prefixes (three through twelve bytes, capped at
+/// the token length) to `keys`. Numeric and punctuation-heavy queries still use
+/// the trigram postings; these prefixes make broad token-prefix queries
+/// authoritative without copying every numeric token in a large corpus.
+priv fn corpus_search_collect_token_prefixes(text: str, mut keys: std.Set<str>) {
+    let start = text.len()
+    let i = 0u64
+    while i <= text.len() {
+        let alpha = i < text.len() && ascii_alpha_byte(text.byte(i))
+        if alpha {
+            if start == text.len() { start = i }
+        } else if start != text.len() {
+            let token_len = i - start
+            if token_len >= 3u64 {
+                let limit = if token_len < 12u64 { token_len } else { 12u64 }
+                let prefix_len = 3u64
+                while prefix_len <= limit {
+                    let prefix_owned = text[start..start + prefix_len].clone()
+                    keys.insert(std.text.ascii_lower_str(prefix_owned))
+                    prefix_len += 1u64
+                }
+            }
+            start = text.len()
+        }
+        i += 1u64
+    }
+}
+
+/// Index several independent fields as one logical document. A per-document
+/// set prevents repeated words inside a field from repeating the slot in one
+/// posting list; candidates are still verified by the oracle afterwards.
+pub fn corpus_search_index_texts(mut index: CorpusSearchIndex, slot: u32, texts: Vec<str>) {
+    let keys = std.Set.new<u64>()
+    let token_keys = std.Set.new<str>()
+    for text in texts {
+        if text.len() >= 3u64 {
+            for start in 0..(text.len() - 2u64) {
+                keys.insert(corpus_trigram_key(text, start))
+            }
+        }
+        corpus_search_collect_token_prefixes(text, mut token_keys)
+    }
+    for key in keys.items() {
+        corpus_search_insert_posting(mut index, key, slot)
+    }
+    for token_key in token_keys.items() {
+        corpus_search_insert_token_posting(mut index, token_key, slot)
+    }
+}
+
+priv fn corpus_search_remove_key_slot(mut index: CorpusSearchIndex, key: u64, slot: u32) {
+    if index.postings.remove(key) is .Some(postings) {
+        let kept: Vec<u32> = []
+        for existing in postings {
+            if existing != slot { kept.push(existing) }
+        }
+        if kept.len() > 0u64 {
+            index.postings.insert(key, move kept)
+        }
+    }
+}
+
+priv fn corpus_search_remove_token_slot(mut index: CorpusSearchIndex, key: str, slot: u32) {
+    if index.token_postings.remove(key) is .Some(postings) {
+        let kept: Vec<u32> = []
+        for existing in postings {
+            if existing != slot { kept.push(existing) }
+        }
+        if kept.len() > 0u64 {
+            index.token_postings.insert(key.clone(), move kept)
+        }
+    }
+}
+
+/// Remove all keys for independent fields belonging to one logical document.
+pub fn corpus_search_remove_texts(mut index: CorpusSearchIndex, slot: u32, texts: Vec<str>) {
+    let keys = std.Set.new<u64>()
+    let token_keys = std.Set.new<str>()
+    for text in texts {
+        if text.len() >= 3u64 {
+            for start in 0..(text.len() - 2u64) {
+                keys.insert(corpus_trigram_key(text, start))
+            }
+        }
+        corpus_search_collect_token_prefixes(text, mut token_keys)
+    }
+    for key in keys.items() {
+        corpus_search_remove_key_slot(mut index, key, slot)
+    }
+    for token_key in token_keys.items() {
+        corpus_search_remove_token_slot(mut index, token_key, slot)
+    }
+}
+
+/// Register a thread at its current vector position and return the stable slot.
+/// Slots are append-only; deleted slots stay as tombstones until the next full
+/// lazy rebuild, which keeps deletion simple and avoids rewriting every posting.
+pub fn corpus_search_register_thread(mut index: CorpusSearchIndex, id: str, position: u64) -> u32 {
+    let slot = index.positions.len().to_u32()
+    index.positions.push(position.to_u32())
+    index.alive.push(true)
+    index.slots_by_id.insert(id.clone(), slot)
+    slot
+}
+
+/// Refresh slot positions after the source vector was reordered. Threads absent
+/// from the vector become tombstones. This is O(thread count), not O(indexed
+/// text size), and is required only after explicit reorder operations.
+pub fn corpus_search_reorder(mut index: CorpusSearchIndex, threads: Vec<ThreadSummary>) {
+    for i in 0..index.positions.len() {
+        index.positions[i] = std.u32.MAX
+        index.alive[i] = false
+    }
+    for position in 0..threads.len() {
+        if index.slots_by_id.get_view(threads[position].id) is .Some(slot_view) {
+            let slot = slot_view.to_u64()
+            index.positions[slot] = position.to_u32()
+            index.alive[slot] = true
+        }
+    }
+}
+
+/// Update one in-place document from its old searchable fields to its new
+/// searchable fields. The caller supplies both field sets because the index
+/// deliberately does not duplicate large document text inside the index.
+pub fn corpus_search_update_texts(mut index: CorpusSearchIndex, id: str, position: u64, old_texts: Vec<str>, new_texts: Vec<str>) -> bool {
+    if index.slots_by_id.get_view(id) is .Some(slot_view) {
+        let slot = slot_view
+        corpus_search_remove_texts(mut index, slot, old_texts)
+        corpus_search_index_texts(mut index, slot, new_texts)
+        index.positions[slot.to_u64()] = position.to_u32()
+        index.alive[slot.to_u64()] = true
+        return true
+    }
+    false
+}
+
+/// Delete a document whose source vector element was removed at `position`.
+/// Postings are removed incrementally and only the compact slot-position table
+/// is shifted; indexed text is never rescanned.
+priv fn corpus_search_delete_texts(mut index: CorpusSearchIndex, id: str, position: u64, texts: Vec<str>) -> bool {
+    if index.slots_by_id.get_view(id) is .Some(slot_view) {
+        let slot = slot_view
+        corpus_search_remove_texts(mut index, slot, texts)
+        index.alive[slot.to_u64()] = false
+        index.positions[slot.to_u64()] = std.u32.MAX
+        let _ = index.slots_by_id.remove(id)
+        for i in 0..index.positions.len() {
+            if index.positions[i] != std.u32.MAX && index.positions[i].to_u64() > position {
+                index.positions[i] = (index.positions[i].to_u64() - 1u64).to_u32()
+            }
+        }
+        return true
+    }
+    false
+}
+
 priv fn thread_matches_lower_query(thread: ThreadSummary, q: str) -> bool {
     thread_matches_ci_search(thread, ascii_ci_search_new(q))
 }
