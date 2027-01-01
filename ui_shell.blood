@@ -3518,7 +3518,7 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 text_button(mut v, "save-draft", "Save draft", p, false, false, false, .SaveDraft)
                 glyph_button(mut v, "close-composer", "Close composer", "×", p, false, false, .CloseComposer)
             }
-            draw_composer_field(mut v, "to-row", ComposerFieldCopy { label: "To", placeholder: "recipient@example.com" }, s.compose_to, p, 0u64, |move text| .SetComposeTo(move text))
+            draw_composer_field(mut v, "to-row", ComposerFieldCopy { label: "To", placeholder: "Add recipient" }, s.compose_to, p, 0u64, |move text| .SetComposeTo(move text))
             draw_recipient_chips(mut v, "to-chips", 0u64, s.compose_to_tokens, p)
             let has_secondary_recipients = !s.compose_cc.is_empty() || !s.compose_bcc.is_empty() || s.compose_cc_tokens.len() > 0u64 || s.compose_bcc_tokens.len() > 0u64
             let show_secondary_recipients = !full_width || s.composer_recipients_expanded || has_secondary_recipients
@@ -3598,7 +3598,7 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 v.row("discard-confirm", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
                     v.text("discard-copy", "Discard this unsent demo draft?", error)
                     v.space()
-                    text_button(mut v, "cancel-discard", "Keep editing", p, false, false, false, .CancelDiscard)
+                    text_button(mut v, "cancel-discard", if full_width { "Keep" } else { "Keep editing" }, p, false, false, false, .CancelDiscard)
                     text_button(mut v, "confirm-discard", "Discard", p, false, true, false, .DiscardComposer)
                 }
             }
