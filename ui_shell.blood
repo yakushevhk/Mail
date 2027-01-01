@@ -5705,31 +5705,21 @@ pub fn main() -> u8 {
         // corpus work. The window is not run or drawn until the selected corpus
         // is installed below, so visible behavior is unchanged; moving independent
         // local work after the map request merely avoids adding it to the X11
-        // startup-to-visible path. Large fixtures still construct concurrently
-        // with native window/GPU initialization.
+        // startup-to-visible path. Corpus construction is deliberately serial
+        // after the open: measured fixture construction is only a few
+        // milliseconds even at 100k rows, while scheduling it on the task pool
+        // retained worker threads and made resident memory vary by roughly
+        // 1-2 MiB through allocator-arena timing. Deterministic memory is more
+        // important here than hiding that small local construction cost behind
+        // native GPU initialization.
         let realistic_fixture = initial_realistic_fixture_scale()
         let fixture = initial_fixture_scale()
         let use_realistic = realistic_fixture > 0u64
         let corpus_scale = if use_realistic { realistic_fixture } else { fixture }
-        let parallel_startup = corpus_scale >= 50000u64
-        let (sh, initial, corpus) = if parallel_startup {
-            provide { std.tasks.PoolTasks } {
-                scope {
-                    let corpus_task = fork { construct_fixture_corpus(corpus_scale, use_realistic) }
-                    let sh = ui.Window.open(1024.0, 720.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
-                    let initial = AppState.shell()
-                    load_preferences(mut initial)
-                    let corpus = std.tasks.Task.join_ok(move corpus_task)
-                    (sh, initial, corpus)
-                }
-            }
-        } else {
-            let sh = ui.Window.open(1024.0, 720.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
-            let initial = AppState.shell()
-            load_preferences(mut initial)
-            let corpus = construct_fixture_corpus(corpus_scale, use_realistic)
-            (sh, initial, corpus)
-        }
+        let sh = ui.Window.open(1024.0, 720.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
+        let initial = AppState.shell()
+        load_preferences(mut initial)
+        let corpus = construct_fixture_corpus(corpus_scale, use_realistic)
         if !sh.is_open() { return 2u8 }
         defer sh.close()
         if use_realistic {
@@ -5765,6 +5755,15 @@ pub fn bench_fixture_build_10000(mut b: std.perf.Bencher) -> u64 {
     let acc = 0u64
     while b.step() {
         let threads = scaled_threads(10000u64)
+        acc = acc.wrapping_add(threads.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_fixture_build_100000(mut b: std.perf.Bencher) -> u64 {
+    let acc = 0u64
+    while b.step() {
+        let threads = scaled_threads(100000u64)
         acc = acc.wrapping_add(threads.len().black_box())
     }
     acc
