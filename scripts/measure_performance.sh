@@ -54,7 +54,10 @@ a,b,t=map(float,sys.argv[1:])
 print(f"{((b-a)/t/3.0*100.0):.3f}")
 PY
 )
-  kill "$pid" 2>/dev/null || true
+  # Sampling is complete at this point. Terminate the fixture process
+  # immediately; graceful UI shutdown can otherwise dominate harness wall
+  # time without changing any sampled startup/RSS/CPU value.
+  kill -KILL "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
   printf '%s,%s,%s,%s,%s,%s,%s\n' "$run" "$label" "$(( (end-start)/1000000 ))" "$rss" "$pss" "$threads" "$cpu" >> "$OUT"
 }
