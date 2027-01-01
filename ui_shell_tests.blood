@@ -1651,18 +1651,17 @@ test "general search index handles incremental update and delete correctly" {
     let old_texts = thread_searchable_texts(s, s.threads[update_pos])
     s.threads[update_pos].subject = "incrementally renamed zebra subject"
     let new_texts = thread_searchable_texts(s, s.threads[update_pos])
-    assert corpus_search_update_texts(mut s.search_index, update_id, update_pos, old_texts, new_texts)
+    assert corpus_search_update_texts(mut s.search_index, s.threads, update_id, update_pos, old_texts, new_texts)
     assert_indexed_rows_match_oracle(mut s, "zebra subject")
     assert_indexed_rows_match_oracle(mut s, "owner-42")
 
     // Vector-delete: postings are removed incrementally and positions after
     // the removed row shift exactly as the source vector shifts.
     let delete_pos = 100u64
-    let delete_id = s.threads[delete_pos].id.clone()
     let delete_subject = s.threads[delete_pos].subject.clone()
     let delete_texts = thread_searchable_texts(s, s.threads[delete_pos])
     let _ = s.threads.remove(delete_pos)?
-    assert corpus_search_delete_texts(mut s.search_index, delete_id, delete_pos, delete_texts)
+    assert corpus_search_delete_texts(mut s.search_index, delete_pos, delete_texts)
     assert_indexed_rows_match_oracle(mut s, delete_subject)
     assert_indexed_rows_match_oracle(mut s, "prefix-collision-alp")
 }
@@ -1735,6 +1734,24 @@ test "general scaled search uses trigram index rather than numeric inverse fast 
     assert rows.len() == 10u64
     assert rows[0] == 42u64
     assert s.search_index.postings.len() > 0u64
+}
+
+test "compose source order stays stable while visible Sent order remains newest" {
+    let s = fixture_state(1000u64)
+    s.compose_to_tokens = ["ada@bloodmail.dev"]
+    s.compose_subject = "local sent ordering proof"
+    s.compose_body = "sent ordering body"
+    let before_len = s.threads.len()
+    let thread_id = update_compose_target(mut s, .Sent)
+    let position = thread_index(s.threads, thread_id)
+    // Display ordering is a projection concern. Keeping the source vector
+    // append-stable avoids invalidating or rewriting every stable search slot
+    // merely because a new newest message arrived.
+    assert position == before_len
+    s.selected_label = label_index_by_kind(s.labels, .Sent)
+    let visible = visible_thread_indices(s)
+    assert visible.len() > 0u64
+    assert visible[0] == position
 }
 
 test "compose edits keep warm general search index incrementally correct" {

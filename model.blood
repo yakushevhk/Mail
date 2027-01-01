@@ -319,7 +319,6 @@ pub struct CorpusSearchIndex {
     pub token_postings: std.Map<u64, u32>
     pub token_posting_lists: Vec<PostingList>
     pub positions: Vec<u32>
-    pub slots_by_id: std.Map<str, u32>
     pub alive: Vec<bool>
     pub dedupe_required: bool
     pub valid: bool
@@ -332,7 +331,6 @@ pub fn CorpusSearchIndex.empty() -> CorpusSearchIndex {
         token_postings: std.Map.new(),
         token_posting_lists: [],
         positions: [],
-        slots_by_id: std.Map.new(),
         alive: [],
         dedupe_required: false,
         valid: false,
@@ -345,7 +343,6 @@ pub fn corpus_search_index_clear(mut index: CorpusSearchIndex) {
     index.token_postings.clear()
     index.token_posting_lists.clear()
     index.positions.clear()
-    index.slots_by_id.clear()
     index.alive.clear()
     index.dedupe_required = false
     index.valid = false
@@ -715,37 +712,48 @@ pub fn corpus_search_remove_texts(mut index: CorpusSearchIndex, slot: u32, texts
 /// Register a thread at its current vector position and return the stable slot.
 /// Slots are append-only; deleted slots stay as tombstones until the next full
 /// lazy rebuild, which keeps deletion simple and avoids rewriting every posting.
-pub fn corpus_search_register_thread(mut index: CorpusSearchIndex, id: str, position: u64) -> u32 {
+pub fn corpus_search_register_thread(mut index: CorpusSearchIndex, position: u64) -> u32 {
     let slot = index.positions.len().to_u32()
     index.positions.push(position.to_u32())
     index.alive.push(true)
-    index.slots_by_id.insert(id.clone(), slot)
     slot
 }
 
-/// Refresh slot positions after the source vector was reordered. Threads absent
-/// from the vector become tombstones. This is O(thread count), not O(indexed
-/// text size), and is required only after explicit reorder operations.
-pub fn corpus_search_reorder(mut index: CorpusSearchIndex, threads: Vec<ThreadSummary>) {
-    for i in 0..index.positions.len() {
-        index.positions[i] = std.u32.MAX
-        index.alive[i] = false
-    }
-    for position in 0..threads.len() {
-        if index.slots_by_id.get_view(threads[position].id) is .Some(slot_view) {
-            let slot = slot_view.to_u64()
-            index.positions[slot] = position.to_u32()
-            index.alive[slot] = true
+/// Find the stable slot for a thread id without duplicating every id string in
+/// the index. Mutations are rare compared with queries and already touch many
+/// posting lists, so one compact slot scan is a deliberate memory/time tradeoff.
+/// The scan compares the authoritative source-vector id rather than trusting a
+/// hash or a caller-supplied position, preserving exact behavior for arbitrary
+/// colliding/generated identifiers.
+pub fn corpus_search_slot_for_id(index: CorpusSearchIndex, threads: Vec<ThreadSummary>, id: str) -> Option<u32> {
+    for slot in 0..index.positions.len() {
+        if !index.alive[slot] { continue }
+        let position = index.positions[slot].to_u64()
+        if position < threads.len() && threads[position].id == id {
+            return .Some(slot.to_u32())
         }
     }
+    .None
+}
+
+/// Find a slot by its pre-delete source-vector position. Deletion callers use
+/// this after the source element has already been removed, when scanning for
+/// the deleted id would be impossible; positions are still pre-shift index
+/// positions at that point.
+pub fn corpus_search_slot_for_position(index: CorpusSearchIndex, position: u64) -> Option<u32> {
+    for slot in 0..index.positions.len() {
+        if index.alive[slot] && index.positions[slot].to_u64() == position {
+            return .Some(slot.to_u32())
+        }
+    }
+    .None
 }
 
 /// Update one in-place document from its old searchable fields to its new
 /// searchable fields. The caller supplies both field sets because the index
 /// deliberately does not duplicate large document text inside the index.
-pub fn corpus_search_update_texts(mut index: CorpusSearchIndex, id: str, position: u64, old_texts: Vec<str>, new_texts: Vec<str>) -> bool {
-    if index.slots_by_id.get_view(id) is .Some(slot_view) {
-        let slot = slot_view
+pub fn corpus_search_update_texts(mut index: CorpusSearchIndex, threads: Vec<ThreadSummary>, id: str, position: u64, old_texts: Vec<str>, new_texts: Vec<str>) -> bool {
+    if corpus_search_slot_for_id(index, threads, id) is .Some(slot) {
         corpus_search_remove_texts(mut index, slot, old_texts)
         corpus_search_index_texts(mut index, slot, new_texts)
         index.positions[slot.to_u64()] = position.to_u32()
@@ -758,13 +766,11 @@ pub fn corpus_search_update_texts(mut index: CorpusSearchIndex, id: str, positio
 /// Delete a document whose source vector element was removed at `position`.
 /// Postings are removed incrementally and only the compact slot-position table
 /// is shifted; indexed text is never rescanned.
-pub fn corpus_search_delete_texts(mut index: CorpusSearchIndex, id: str, position: u64, texts: Vec<str>) -> bool {
-    if index.slots_by_id.get_view(id) is .Some(slot_view) {
-        let slot = slot_view
+pub fn corpus_search_delete_texts(mut index: CorpusSearchIndex, position: u64, texts: Vec<str>) -> bool {
+    if corpus_search_slot_for_position(index, position) is .Some(slot) {
         corpus_search_remove_texts(mut index, slot, texts)
         index.alive[slot.to_u64()] = false
         index.positions[slot.to_u64()] = std.u32.MAX
-        let _ = index.slots_by_id.remove(id)
         for i in 0..index.positions.len() {
             if index.positions[i] != std.u32.MAX && index.positions[i].to_u64() > position {
                 index.positions[i] = (index.positions[i].to_u64() - 1u64).to_u32()

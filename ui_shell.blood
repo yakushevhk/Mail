@@ -626,7 +626,7 @@ priv fn rebuild_corpus_search_index(mut s: AppState) {
     let token_scratch = std.Set.new<u64>()
     for position in 0..s.threads.len() {
         let texts = thread_searchable_texts(s, s.threads[position])
-        let slot = corpus_search_register_thread(mut s.search_index, s.threads[position].id, position)
+        let slot = corpus_search_register_thread(mut s.search_index, position)
         corpus_search_index_texts_with_scratch(mut s.search_index, slot, texts, mut trigram_scratch, mut token_scratch)
     }
     // Materialized local/imported messages are part of the same logical
@@ -634,7 +634,7 @@ priv fn rebuild_corpus_search_index(mut s: AppState) {
     // metadata makes the index complete for realistic/local corpora rather
     // than only for compressed scaled fixtures.
     for message in s.messages {
-        if s.search_index.slots_by_id.get_view(message.thread_id) is .Some(slot_view) {
+        if corpus_search_slot_for_id(s.search_index, s.threads, message.thread_id) is .Some(slot_view) {
             let texts = message_searchable_texts(message)
             s.search_index.dedupe_required = true
             corpus_search_index_texts(mut s.search_index, slot_view, texts)
@@ -4189,6 +4189,7 @@ priv fn import_mime_fixture(mut s: AppState) needs { std.sys.Fs, std.sys.Env } {
     }
     if !replaced_message { s.messages.push(message) }
     s.threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
+    invalidate_corpus_search_index(mut s)
     s.selected_label = 0u64
     s.selected_thread = thread_id
     rebuild_thread_vlist(mut s, false)
@@ -4751,11 +4752,11 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
             }
             if s.search_index.valid {
                 let new_thread_texts = thread_searchable_texts(s, s.threads[ix])
-                if corpus_search_update_texts(mut s.search_index, thread_id, ix, old_thread_texts, new_thread_texts) {
+                if corpus_search_update_texts(mut s.search_index, s.threads, thread_id, ix, old_thread_texts, new_thread_texts) {
                     let message_indexed = false
                     for message in s.messages {
                         if message.thread_id == thread_id && !message_indexed {
-                            if s.search_index.slots_by_id.get_view(message.thread_id) is .Some(slot_view) {
+                            if corpus_search_slot_for_id(s.search_index, s.threads, message.thread_id) is .Some(slot_view) {
                                 let new_message_texts = message_searchable_texts(message)
                                 if had_message_before {
                                     corpus_search_remove_texts(mut s.search_index, slot_view, old_message_texts)
@@ -4769,10 +4770,6 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
                 } else {
                     invalidate_corpus_search_index(mut s)
                 }
-            }
-            s.threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
-            if s.search_index.valid {
-                corpus_search_reorder(mut s.search_index, s.threads)
             }
             return thread_id
         }
@@ -4807,10 +4804,9 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
         mailbox: target,
         updated_at: 1767060000u64 + n,
     })
-    s.threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
     if s.search_index.valid {
         let position = thread_index(s.threads, thread_id)
-        let slot = corpus_search_register_thread(mut s.search_index, thread_id, position)
+        let slot = corpus_search_register_thread(mut s.search_index, position)
         let thread_texts = thread_searchable_texts(s, s.threads[position])
         corpus_search_index_texts(mut s.search_index, slot, thread_texts)
         for message in s.messages {
@@ -4820,7 +4816,6 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
                 corpus_search_index_texts(mut s.search_index, slot, message_texts)
             }
         }
-        corpus_search_reorder(mut s.search_index, s.threads)
     }
     thread_id
 }
@@ -4879,13 +4874,13 @@ priv fn remove_discarded_draft_thread(mut s: AppState, thread_id: str) -> bool {
     let old_thread_texts = thread_searchable_texts(s, s.threads[ix])
     let index_updated = false
     if s.search_index.valid {
-        if s.search_index.slots_by_id.get_view(thread_id) is .Some(slot_view) {
+        if corpus_search_slot_for_id(s.search_index, s.threads, thread_id) is .Some(slot_view) {
             for message in s.messages {
                 if message.thread_id == thread_id {
                     corpus_search_remove_texts(mut s.search_index, slot_view, message_searchable_texts(message))
                 }
             }
-            index_updated = corpus_search_delete_texts(mut s.search_index, thread_id, ix, old_thread_texts)
+            index_updated = corpus_search_delete_texts(mut s.search_index, ix, old_thread_texts)
         }
         if !index_updated { invalidate_corpus_search_index(mut s) }
     }
@@ -5742,8 +5737,8 @@ pub fn bench_realistic_incremental_update_100000(mut b: std.perf.Bencher) -> u64
     s.threads[position].subject = original_subject
     let acc = 0u64
     while b.step() {
-        let forward = corpus_search_update_texts(mut s.search_index, id, position, original_texts, renamed_texts)
-        let backward = corpus_search_update_texts(mut s.search_index, id, position, renamed_texts, original_texts)
+        let forward = corpus_search_update_texts(mut s.search_index, s.threads, id, position, original_texts, renamed_texts)
+        let backward = corpus_search_update_texts(mut s.search_index, s.threads, id, position, renamed_texts, original_texts)
         acc = acc.wrapping_add((if forward && backward { 1u64 } else { 0u64 }).black_box())
     }
     acc
