@@ -1,0 +1,14 @@
+file: evidence/2027-01-01-startup-render-ux/perf/paired-startup-50000-n30.csv
+baseline
+  first_window_ms: median=30.000 mean=31.733 min=27.000 max=48.000
+  rss_kb: median=172564.000 mean=172536.933 min=172032.000 max=172988.000
+  pss_kb: median=113515.500 mean=113519.333 min=113149.000 max=113802.000
+  threads: median=38.000 mean=38.000 min=38.000 max=38.000
+  idle_cpu_percent: median=0.000 mean=0.011 min=0.000 max=0.333
+current
+  first_window_ms: median=29.000 mean=29.467 min=14.000 max=39.000
+  rss_kb: median=172670.000 mean=172706.133 min=172336.000 max=173276.000
+  pss_kb: median=113674.500 mean=113642.967 min=113398.000 max=113952.000
+  threads: median=38.000 mean=38.000 min=38.000 max=38.000
+  idle_cpu_percent: median=0.000 mean=0.000 min=0.000 max=0.000
+paired_first_window_delta_ms: median=-1.000 mean=-2.267 min=-19.000 max=9.000 positive=9 negative=19

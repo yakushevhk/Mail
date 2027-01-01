@@ -16,9 +16,9 @@ This page records measured evidence for the deterministic native demo. It separa
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
 | Redesign paired baseline commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
 | Redesign paired baseline SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
-| Current application-code commit | `bec41946af332955ae52dd3413b3d3909f0e4f33` |
-| Current CI release SHA256 | `0b4f171bc104d95a506f6e5707dcb960756595f09746bcfc639f1997534452d3` |
-| Interactive validation binary SHA256 | `85dfbbb6887ff7cb185161ce7c2a7e517182f4ef1b0ebc2cf314d9ebaf9a06ae` |
+| Current application-code commit | `225c29adfea1c60afaeb33e528e0cb9b415956bb` |
+| Current CI release SHA256 | `7589367e5f811e2bb1b69cf6050fce312f4dbfa56a0e0f11a386b892bea50526` |
+| Interactive validation binary SHA256 | `be617d4db1946f2711c79c259bcb5f7849626fe8d1f287435fc6a624348a42bf` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -29,12 +29,48 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 189/189 pass
-blood bench  — 26 benchmark entry points pass
+blood test   — 193/193 pass
+blood bench  — 29 benchmark entry points pass
 blood build  — pass
 ```
 
 Hosted Linux regression CI is executable on the free GitHub-hosted `ubuntu-24.04` runner and has repeatedly run `check`, `test`, benchmarks, and release build on same-branch commits. Exact final-run links are recorded in the pull request and responsive validation report; no paid runner is used.
+
+## January 1 startup/render/UX round
+
+Exact application commit `225c29adfea1c60afaeb33e528e0cb9b415956bb`; exact interactive validation binary SHA-256 `be617d4db1946f2711c79c259bcb5f7849626fe8d1f287435fc6a624348a42bf`; exact hosted application CI [run 53179780744](https://github.com/yakushevhk/Mail/actions/runs/53179780744) passed check, lint, 193/193 tests, all 29 benchmark entry points, and release build. Full report: [`validation-startup-render-ux-jan01-linux.md`](validation-startup-render-ux-jan01-linux.md).
+
+### Kept changes
+
+- warm incremental indexing diffs unique sorted trigram/token key sets and uses binary-search plus in-place posting mutation instead of rebuild-style removal/insertion;
+- token-prefix postings use adaptive sparse/dense logical-set representations; dense broad-token queries keep exact semantics through cardinality equality or merged oracle-verified candidates;
+- identity-position corpora resolve warm updates in O(1) only after comparing authoritative source-vector ids; deleted/reordered corpora fall back to exact stable-slot resolution;
+- a bounded one-entry row-projection cache is invalidated by row revision and all query/filter/account/sort/index keys;
+- exact hot broad-token projection removes redundant per-row indirection only when unified-Inbox/Newest, unfiltered, duplicate-free, identity-position, and cardinality preconditions hold;
+- independent startup state moves after the native window map request without painting before corpus installation; large-corpus construction again overlaps native window initialization after the map request to reduce measured mixing of transient corpus construction with the main render/input allocation stream; singleton reader conversation counting avoids materializing the same generated scaled message twice;
+- visible thread-row regions and the reader pane are memoized with stamps covering content, theme, density, zoom, geometry, selection, expansion, attachments, and menus, reducing unchanged-frame redraw work without dropping event handlers;
+- narrow rows use compact timestamps only where horizontal budget requires them, and bottom-navigation captions use more legible type without shrinking hit targets.
+
+### Exact results
+
+| Measurement | Result | Target verdict |
+|---|---:|---|
+| First-use scaled 100k index RSS delta | 38632→9712 KiB | PASS; 74.86% lower |
+| First-use realistic mixed Unicode/multi-account 100k index RSS delta | 37312→17760 KiB | PASS; 52.40% lower |
+| Hosted benchmark peak RSS, broad typed-prefix update 100k | 56.8→28.2 MiB | 50.4% lower |
+| Hosted benchmark peak RSS, realistic indexed search 100k | 71.4→52.4 MiB | 26.6% lower |
+| Hosted broad scaled-prefix p95 | 297287 ns | PASS vs <=940287 ns |
+| Local sustained broad scaled-prefix p95, n=120 | 697967 ns | PASS vs <=940287 ns; margin 242320 ns |
+| Hosted warm incremental p95 | 25101 ns | PASS vs <=7980000 ns |
+| Local sustained warm incremental p95, n=60 | 41470 ns | PASS vs <=7980000 ns |
+| Required shell startup proxy, paired n=30 | final medians 32/29/29.5 ms at 1k/50k/100k | MIXED/FAIL vs <=29 ms: only 50k meets it; baseline medians 31/30/30 ms |
+| Paired RSS medians | 163420/172670/181870 KiB at 1k/50k/100k | PASS vs 164668/173848/183316 KiB |
+| High-resolution window visibility | 18.875/18.743 ms medians at 1k/100k | diagnostic, not harness replacement |
+| First observable content | 263.156/286.975 ms medians at 1k/100k | upstream GPU/font/render initialization dominates; paired content deltas -5.357/-3.684 ms medians, still capture upper bounds |
+| Realistic 100k final-byte input-to-visible proxy | 98.860 ms median final vs 94.481 ms exact-baseline recheck | PASS vs <=111.739 ms, but no meaningful app improvement/regression claim because both are near the X11/VNC capture floor; upper bound not frame-present |
+| Fully idle/post-active soak | exactly flat 173320/182260 KiB at 50k/100k for 15 idle minutes | PASS vs 173848/183316 KiB; idle CPU median 0.000%, threads constant 38 |
+
+The strict all-scale startup failure is not hidden. High-resolution probes show zero median major page faults in final runs and almost no CPU before window visibility; one isolated baseline 100k major-fault outlier is retained in the raw table, while final 1k/100k runs had zero; first meaningful content occurs much later in the native GPU/font/render path. Because direct serial 100k fixture construction is only about 3.3 ms and large construction overlaps native initialization after the window map request, the remaining startup floor is not fixture or search-index work. Raw CSVs, strace phase archives, keystroke data, benchmark output, static visual diffs, and matrix evidence are in [`../evidence/2027-01-01-startup-render-ux/`](../evidence/2027-01-01-startup-render-ux/).
 
 ## January 1 posting-memory/startup round
 

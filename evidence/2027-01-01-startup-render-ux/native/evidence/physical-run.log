@@ -1,0 +1,28 @@
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-drive-desktop.sh 19:11:13
+rc=0
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-drive-postcomposer.sh 19:12:08
+rc=0
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-drive-composer.sh 19:12:40
+False
+rc=0
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-drive-attachment.sh 19:13:13
+rc=0
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-drive-settings.sh 19:13:23
+rc=0
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-drive-accounts.sh 19:13:55
+rc=0
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-drive-narrow.sh 19:14:18
+rc=0
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-drive-corrected-final.sh 19:14:59
+rc=0
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-drive-narrow-fix.sh 19:15:11
+rc=0
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-drive-narrow-discard-final.sh 19:15:32
+rc=0
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-retest.sh 19:15:56
+rc=0
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-virtual-smoke.sh 19:17:01
+rc=0
+=== evidence/2027-01-01-startup-render-ux/native/drivers/bm-realistic-search-smoke.sh 19:17:15
+rc=0
+done

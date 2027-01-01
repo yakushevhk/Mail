@@ -1,0 +1,5 @@
+current 50000: rss_samples=[173876, 173212, 173724] median=173724 spread=664 threads=[38, 38, 38]
+current 100000: rss_samples=[184396, 181732, 183072] median=183072 spread=2664 threads=[38, 38, 38]
+serial 50000: rss_samples=[173024, 172056, 172232] median=172232 spread=968 threads=[36, 36, 36]
+serial 100000: rss_samples=[182544, 181540, 181532] median=181540 spread=1012 threads=[36, 36, 36]
+current=pool-backed corpus construction probe; serial=serial-after-open probe. One-minute concurrent harness, sample at 30s. Exploratory diagnostic, not final 30-minute regression.

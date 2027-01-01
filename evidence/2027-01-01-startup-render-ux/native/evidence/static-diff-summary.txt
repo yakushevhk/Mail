@@ -1,0 +1,12 @@
+320 dark: changed_pixels=2823 bbox=(27, 207, 311, 788) identical=False
+320 light: changed_pixels=2870 bbox=(27, 207, 311, 788) identical=False
+390 dark: changed_pixels=2546 bbox=(39, 204, 381, 788) identical=False
+390 light: changed_pixels=2586 bbox=(39, 204, 381, 788) identical=False
+768 dark: changed_pixels=0 bbox=None identical=True
+768 light: changed_pixels=0 bbox=None identical=True
+1280 dark: changed_pixels=853 bbox=(523, 208, 580, 637) identical=False
+1280 light: changed_pixels=861 bbox=(523, 208, 580, 637) identical=False
+1440 dark: changed_pixels=853 bbox=(523, 208, 580, 637) identical=False
+1440 light: changed_pixels=861 bbox=(523, 208, 580, 637) identical=False
+1920 dark: changed_pixels=853 bbox=(543, 208, 600, 637) identical=False
+1920 light: changed_pixels=861 bbox=(543, 208, 600, 637) identical=False

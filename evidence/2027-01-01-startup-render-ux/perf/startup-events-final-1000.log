@@ -1,0 +1,732 @@
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)
+/home/ubuntu/repos/Mail/scripts/profile_startup_events.py:71: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for r, g, b in im.getdata() if max(r, g, b) > 20)

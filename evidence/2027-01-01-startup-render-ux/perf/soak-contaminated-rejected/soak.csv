@@ -1,0 +1,5 @@
+scale,sample,elapsed_seconds,phase,pid,rss_kb,threads,cpu_ticks
+50000,0,0,active,601467,13344,3,0
+100000,0,0,active,601468,11988,3,0
+50000,1,30,active,601467,173724,38,494
+100000,1,30,active,601468,182856,38,516

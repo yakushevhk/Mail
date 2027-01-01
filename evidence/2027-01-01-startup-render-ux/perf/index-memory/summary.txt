@@ -1,0 +1,7 @@
+scaled-100000 baseline: before 182996 after 221628 delta +38632
+scaled-100000 current:  before 183092 after 192804 delta +9712
+scaled delta reduction: 74.86%
+
+realistic-100000 baseline: before 197444 after 234756 delta +37312
+realistic-100000 current:  before 197656 after 215416 delta +17760
+realistic delta reduction: 52.40%

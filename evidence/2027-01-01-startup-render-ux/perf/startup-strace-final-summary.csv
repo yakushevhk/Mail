@@ -1,0 +1,3 @@
+binary,exec_to_compose_open_ms,compose_open_to_x11_connect_ms,exec_to_x11_connect_ms,exec_to_xkb_rules_ms,exec_to_window_title_write_ms,exec_to_gpu_dri3_ms,exec_to_first_nonblack_large_x_write_ms,first_nonblack_large_x_write_bytes,main_log
+baseline,14.589,2.191,16.78,20.063,31.556,151.255,510.014,2510620,/tmp/strace-final/baseline-strace.652486
+current,15.54,2.259,17.799,22.293,31.962,190.236,477.391,2693340,/tmp/strace-final/current-strace.652525

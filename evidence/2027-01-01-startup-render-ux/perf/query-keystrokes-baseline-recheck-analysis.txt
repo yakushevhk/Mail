@@ -1,0 +1,4 @@
+list_ms: n=55 median=99.594 mean=133.311 p95=247.162 min=90.882 max=360.158
+search_ms: n=55 median=125.179 mean=134.513 p95=172.466 min=116.299 max=310.799
+elapsed_budget_ms: n=55 median=127.125 mean=152.187 p95=247.166 min=116.302 max=360.161
+per-key list_ms medians: 1:191.8 2:178.9 3:247.2 4:98.2 5:99.4 6:104.2 7:96.8 8:100.8 9:98.7 10:96.0 11:94.5
