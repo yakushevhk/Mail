@@ -5583,39 +5583,34 @@ priv fn construct_fixture_corpus(scale: u64, realistic: bool) -> Vec<ThreadSumma
 /// Launch the native desktop shell against the deterministic mock provider.
 pub fn main() -> u8 {
     provide { std.sys.Host, ui.WindowHost } {
-        // Start with an empty shell rather than constructing the seven-row mock
-        // corpus only to discard it for a measurement fixture. The selected
-        // corpus is installed before the first event-loop draw, so visible
-        // startup behavior is unchanged while large fixtures avoid duplicate
-        // construction and small fixtures avoid fixed mock-corpus work.
-        let initial = AppState.shell()
-        load_preferences(mut initial)
+        // Open the native window before doing application-local preference and
+        // corpus work. The window is not run or drawn until the selected corpus
+        // is installed below, so visible behavior is unchanged; moving independent
+        // local work after the map request merely avoids adding it to the X11
+        // startup-to-visible path. Large fixtures still construct concurrently
+        // with native window/GPU initialization.
         let realistic_fixture = initial_realistic_fixture_scale()
         let fixture = initial_fixture_scale()
         let use_realistic = realistic_fixture > 0u64
         let corpus_scale = if use_realistic { realistic_fixture } else { fixture }
         let parallel_startup = corpus_scale >= 50000u64
-        let (sh, corpus) = if parallel_startup {
+        let (sh, initial, corpus) = if parallel_startup {
             provide { std.tasks.PoolTasks } {
                 scope {
-                    // Large corpus construction is independent of native window/GPU
-                    // initialization. Run it concurrently and install it before the
-                    // first event-loop draw; the shell never shows a partial or wrong
-                    // mailbox, but a 100k startup no longer serializes fixture
-                    // construction after renderer initialization.
                     let corpus_task = fork { construct_fixture_corpus(corpus_scale, use_realistic) }
                     let sh = ui.Window.open(1024.0, 720.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
+                    let initial = AppState.shell()
+                    load_preferences(mut initial)
                     let corpus = std.tasks.Task.join_ok(move corpus_task)
-                    (sh, corpus)
+                    (sh, initial, corpus)
                 }
             }
         } else {
-            // Below 100k the measured corpus work is too small to overcome the
-            // host startup floor, so keep it on the main thread rather than
-            // retaining pool workers for no material startup benefit.
-            let corpus = construct_fixture_corpus(corpus_scale, use_realistic)
             let sh = ui.Window.open(1024.0, 720.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
-            (sh, corpus)
+            let initial = AppState.shell()
+            load_preferences(mut initial)
+            let corpus = construct_fixture_corpus(corpus_scale, use_realistic)
+            (sh, initial, corpus)
         }
         if !sh.is_open() { return 2u8 }
         defer sh.close()
