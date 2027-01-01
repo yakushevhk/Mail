@@ -1422,9 +1422,8 @@ priv fn fixture_scale_name(scale: u64) -> str {
 }
 
 /// Install an already constructed fixture corpus. Splitting construction from
-/// installation lets startup build a large deterministic corpus concurrently
-/// with native window/GPU initialization instead of serializing two independent
-/// startup costs.
+/// installation keeps fixture construction out of the window-open call and lets
+/// the caller overlap large corpus construction with native initialization.
 priv fn install_fixture_corpus(mut s: AppState, scale: u64, move threads: Vec<ThreadSummary>, realistic: bool, notice: str) {
     invalidate_corpus_search_index(mut s)
     s.fixture_scale = scale
@@ -3026,6 +3025,20 @@ priv fn selected_messages(s: AppState) -> Vec<Message> {
     conversation
 }
 
+/// Count the selected conversation without materializing a generated scaled
+/// message. Reader drawing already owns one materialized message; using this
+/// count avoids generating the same large fixture message a second time merely
+/// to discover that there is no expandable conversation.
+priv fn selected_conversation_count_without_materializing(s: AppState) -> u64 {
+    let count = 0u64
+    for message in s.messages {
+        if message.thread_id == s.selected_thread { count += 1u64 }
+    }
+    if count > 0u64 { return count }
+    if scaled_thread_index(s.selected_thread, s.fixture_scale) is .Some(_) { return 1u64 }
+    0u64
+}
+
 priv fn attachment_summary(message: Message) -> str {
     if message.attachments.len() == 0u64 { return "No attachments" }
     let total = 0u64
@@ -3399,11 +3412,12 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                 draw_attachment_card(attachment, p, mut v)
                             }
                         }
-                        let conversation = selected_messages(s)
-                        if conversation.len() > 1u64 {
+                        let conversation_count = selected_conversation_count_without_materializing(s)
+                        let conversation = if conversation_count > 1u64 { selected_messages(s) } else { [] }
+                        if conversation_count > 1u64 && conversation.len() > 1u64 {
                             v.row("conversation-controls", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
                                 let convo_title = v.style(text_style(p, 13.0, ui.FACE_SEMIBOLD))
-                                v.text("conversation-title", "Conversation · ${conversation.len()} messages", convo_title)
+                                v.text("conversation-title", "Conversation · ${conversation_count} messages", convo_title)
                                 v.space()
                                 text_button(mut v, "toggle-conversation", if s.conversation_expanded { "Collapse" } else { "Expand" }, p, false, false, false, .ToggleConversation)
                             }
@@ -3443,7 +3457,7 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                     }
                                 }
                             } else {
-                                v.text("conversation-collapsed", "${conversation.len() - 1u64} older messages hidden", v.style(subtle_style(p, 12.0)))
+                                v.text("conversation-collapsed", "${conversation_count - 1u64} older messages hidden", v.style(subtle_style(p, 12.0)))
                             }
                         }
                         if message.mailbox is .Drafts {
@@ -5705,21 +5719,33 @@ pub fn main() -> u8 {
         // corpus work. The window is not run or drawn until the selected corpus
         // is installed below, so visible behavior is unchanged; moving independent
         // local work after the map request merely avoids adding it to the X11
-        // startup-to-visible path. Corpus construction is deliberately serial
-        // after the open: measured fixture construction is only a few
-        // milliseconds even at 100k rows, while scheduling it on the task pool
-        // retained worker threads and made resident memory vary by roughly
-        // 1-2 MiB through allocator-arena timing. Deterministic memory is more
-        // important here than hiding that small local construction cost behind
-        // native GPU initialization.
+        // startup-to-visible path. Large fixtures construct concurrently with
+        // native window/GPU initialization. Keeping that generated corpus in a
+        // worker arena also avoids mixing the large transient construction
+        // allocation pattern with the main thread's later render/input arena.
         let realistic_fixture = initial_realistic_fixture_scale()
         let fixture = initial_fixture_scale()
         let use_realistic = realistic_fixture > 0u64
         let corpus_scale = if use_realistic { realistic_fixture } else { fixture }
-        let sh = ui.Window.open(1024.0, 720.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
-        let initial = AppState.shell()
-        load_preferences(mut initial)
-        let corpus = construct_fixture_corpus(corpus_scale, use_realistic)
+        let parallel_startup = corpus_scale >= 50000u64
+        let (sh, initial, corpus) = if parallel_startup {
+            provide { std.tasks.PoolTasks } {
+                scope {
+                    let corpus_task = fork { construct_fixture_corpus(corpus_scale, use_realistic) }
+                    let sh = ui.Window.open(1024.0, 720.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
+                    let initial = AppState.shell()
+                    load_preferences(mut initial)
+                    let corpus = std.tasks.Task.join_ok(move corpus_task)
+                    (sh, initial, corpus)
+                }
+            }
+        } else {
+            let sh = ui.Window.open(1024.0, 720.0, "BloodMail", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
+            let initial = AppState.shell()
+            load_preferences(mut initial)
+            let corpus = construct_fixture_corpus(corpus_scale, use_realistic)
+            (sh, initial, corpus)
+        }
         if !sh.is_open() { return 2u8 }
         defer sh.close()
         if use_realistic {

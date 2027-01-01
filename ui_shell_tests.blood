@@ -1842,3 +1842,19 @@ test "compose edits keep warm general search index incrementally correct" {
     assert_indexed_rows_match_oracle(mut s, "incremental-compose-token")
     assert_indexed_rows_match_oracle(mut s, "scaled conversation 42")
 }
+
+test "reader conversation count avoids materializing scaled singleton messages" {
+    let s = fixture_state(1000u64)
+    s.selected_thread = "scale-thr-42"
+    assert s.messages.len() == 0u64
+    assert selected_conversation_count_without_materializing(s) == 1u64
+    assert s.messages.len() == 0u64
+    assert selected_messages(s).len() == 1u64
+}
+
+test "reader conversation count preserves resident multi-message mock threads" {
+    let s = fixture_state(7u64)
+    s.selected_thread = "thr-001"
+    assert selected_conversation_count_without_materializing(s) == 2u64
+    assert selected_messages(s).len() == 2u64
+}
