@@ -314,8 +314,10 @@ pub fn posting_list_len(postings: PostingList) -> u64 {
 }
 
 pub struct CorpusSearchIndex {
-    pub postings: std.Map<u64, PostingList>
-    pub token_postings: std.Map<u64, PostingList>
+    pub postings: std.Map<u64, u32>
+    pub posting_lists: Vec<PostingList>
+    pub token_postings: std.Map<u64, u32>
+    pub token_posting_lists: Vec<PostingList>
     pub positions: Vec<u32>
     pub slots_by_id: std.Map<str, u32>
     pub alive: Vec<bool>
@@ -326,7 +328,9 @@ pub struct CorpusSearchIndex {
 pub fn CorpusSearchIndex.empty() -> CorpusSearchIndex {
     CorpusSearchIndex {
         postings: std.Map.new(),
+        posting_lists: [],
         token_postings: std.Map.new(),
+        token_posting_lists: [],
         positions: [],
         slots_by_id: std.Map.new(),
         alive: [],
@@ -337,12 +341,34 @@ pub fn CorpusSearchIndex.empty() -> CorpusSearchIndex {
 
 pub fn corpus_search_index_clear(mut index: CorpusSearchIndex) {
     index.postings.clear()
+    index.posting_lists.clear()
     index.token_postings.clear()
+    index.token_posting_lists.clear()
     index.positions.clear()
     index.slots_by_id.clear()
     index.alive.clear()
     index.dedupe_required = false
     index.valid = false
+}
+
+/// Logical posting payload bytes and entry counts for regression evidence.
+/// This deliberately excludes hash-map buckets and allocator padding because
+/// those depend on the runtime allocator; it is a stable representation-level
+/// measurement of sparse `u32` slots plus dense bitmap words.
+pub fn corpus_search_posting_stats(index: CorpusSearchIndex) -> (u64, u64, u64, u64) {
+    let trigram_bytes = 0u64
+    let trigram_entries = 0u64
+    for postings in index.posting_lists {
+        trigram_bytes += postings.sparse.len() * 4u64 + postings.words.len() * 8u64
+        trigram_entries += postings.count
+    }
+    let token_bytes = 0u64
+    let token_entries = 0u64
+    for postings in index.token_posting_lists {
+        token_bytes += postings.sparse.len() * 4u64 + postings.words.len() * 8u64
+        token_entries += postings.count
+    }
+    (trigram_bytes, trigram_entries, token_bytes, token_entries)
 }
 
 pub fn corpus_trigram_key(text: str, start: u64) -> u64 {
@@ -502,15 +528,27 @@ priv fn posting_list_remove(mut postings: PostingList, slot: u32, slot_capacity:
 }
 
 priv fn corpus_search_insert_posting(mut index: CorpusSearchIndex, key: u64, slot: u32) {
-    let postings = if index.postings.remove(key) is .Some(existing) { existing } else { PostingList.empty() }
-    posting_list_insert(mut postings, slot, index.positions.len(), true)
-    index.postings.insert(key, move postings)
+    let posting_ix = if index.postings.get_view(key) is .Some(existing_ix) {
+        existing_ix.to_u64()
+    } else {
+        index.posting_lists.push(PostingList.empty())
+        let created = index.posting_lists.len() - 1u64
+        index.postings.insert(key, created.to_u32())
+        created
+    }
+    posting_list_insert(mut index.posting_lists[posting_ix], slot, index.positions.len(), true)
 }
 
 priv fn corpus_search_insert_token_posting(mut index: CorpusSearchIndex, key: u64, slot: u32) {
-    let postings = if index.token_postings.remove(key) is .Some(existing) { existing } else { PostingList.empty() }
-    posting_list_insert(mut postings, slot, index.positions.len(), false)
-    index.token_postings.insert(key, move postings)
+    let posting_ix = if index.token_postings.get_view(key) is .Some(existing_ix) {
+        existing_ix.to_u64()
+    } else {
+        index.token_posting_lists.push(PostingList.empty())
+        let created = index.token_posting_lists.len() - 1u64
+        index.token_postings.insert(key, created.to_u32())
+        created
+    }
+    posting_list_insert(mut index.token_posting_lists[posting_ix], slot, index.positions.len(), false)
 }
 
 priv fn ascii_alpha_byte(b: u8) -> bool {
@@ -562,6 +600,37 @@ priv fn corpus_search_collect_token_prefixes(text: str, mut keys: std.Set<u64>) 
     }
 }
 
+/// Index token prefixes directly. Posting insertion is a logical-set operation,
+/// so repeated prefixes across fields are suppressed at the posting bitmap/vector
+/// without first paying for a second per-document hash set.
+priv fn corpus_search_index_token_prefixes(mut index: CorpusSearchIndex, slot: u32, text: str) {
+    let start = text.len()
+    let i = 0u64
+    while i <= text.len() {
+        let alpha = i < text.len() && ascii_alpha_byte(text.byte(i))
+        if alpha {
+            if start == text.len() { start = i }
+        } else if start != text.len() {
+            let token_len = i - start
+            if token_len >= 3u64 {
+                let limit = if token_len < 12u64 { token_len } else { 12u64 }
+                let rolling = 0u64
+                let prefix_len = 1u64
+                while prefix_len <= limit {
+                    let letter = ascii_lower_byte(text.byte(start + prefix_len - 1u64)).to_u64() - 96u64
+                    rolling = rolling | (letter << ((prefix_len - 1u64) * 5u64))
+                    if prefix_len >= 3u64 {
+                        corpus_search_insert_token_posting(mut index, (prefix_len << 60u64) | rolling, slot)
+                    }
+                    prefix_len += 1u64
+                }
+            }
+            start = text.len()
+        }
+        i += 1u64
+    }
+}
+
 priv fn corpus_search_collect_document_keys(texts: Vec<str>, mut keys: std.Set<u64>, mut token_keys: std.Set<u64>) {
     keys.clear()
     token_keys.clear()
@@ -579,12 +648,20 @@ priv fn corpus_search_collect_document_keys(texts: Vec<str>, mut keys: std.Set<u
 /// caller's key sets. Bulk lazy construction uses this to avoid allocating a
 /// fresh pair of hash sets and temporary token strings for every document.
 pub fn corpus_search_index_texts_with_scratch(mut index: CorpusSearchIndex, slot: u32, texts: Vec<str>, mut keys: std.Set<u64>, mut token_keys: std.Set<u64>) {
-    corpus_search_collect_document_keys(texts, mut keys, mut token_keys)
-    for key in keys.items_view() {
-        corpus_search_insert_posting(mut index, key, slot)
-    }
-    for token_key in token_keys.items_view() {
-        corpus_search_insert_token_posting(mut index, token_key, slot)
+    // The scratch parameters remain part of the public incremental API for
+    // callers/tests compiled against the first lazy-index implementation, but
+    // posting insertion now suppresses duplicates directly. Avoiding a second
+    // per-document hash-set layer removes a large fraction of build-time hash
+    // traffic and temporary allocator pressure.
+    let _ = keys
+    let _ = token_keys
+    for text in texts {
+        if text.len() >= 3u64 {
+            for start in 0..(text.len() - 2u64) {
+                corpus_search_insert_posting(mut index, corpus_trigram_key(text, start), slot)
+            }
+        }
+        corpus_search_index_token_prefixes(mut index, slot, text)
     }
 }
 
@@ -596,17 +673,19 @@ pub fn corpus_search_index_texts(mut index: CorpusSearchIndex, slot: u32, texts:
 }
 
 priv fn corpus_search_remove_key_slot(mut index: CorpusSearchIndex, key: u64, slot: u32) {
-    if index.postings.remove(key) is .Some(postings) {
-        if posting_list_remove(mut postings, slot, index.positions.len()) {
-            index.postings.insert(key, move postings)
+    if index.postings.get_view(key) is .Some(posting_ix_view) {
+        let posting_ix = posting_ix_view.to_u64()
+        if !posting_list_remove(mut index.posting_lists[posting_ix], slot, index.positions.len()) {
+            let _ = index.postings.remove(key)
         }
     }
 }
 
 priv fn corpus_search_remove_token_slot(mut index: CorpusSearchIndex, key: u64, slot: u32) {
-    if index.token_postings.remove(key) is .Some(postings) {
-        if posting_list_remove(mut postings, slot, index.positions.len()) {
-            index.token_postings.insert(key, move postings)
+    if index.token_postings.get_view(key) is .Some(posting_ix_view) {
+        let posting_ix = posting_ix_view.to_u64()
+        if !posting_list_remove(mut index.token_posting_lists[posting_ix], slot, index.positions.len()) {
+            let _ = index.token_postings.remove(key)
         }
     }
 }

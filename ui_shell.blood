@@ -694,7 +694,8 @@ priv fn indexed_visible_thread_indices(s: AppState, search: AsciiCiSearch, scale
     let best_len = std.u64.MAX
     let missing = for start in 0..(needle.len() - 2u64) {
         let key = corpus_trigram_key(needle, start)
-        if s.search_index.postings.get_view(key) is .Some(postings) {
+        if s.search_index.postings.get_view(key) is .Some(posting_ix) {
+            let postings = s.search_index.posting_lists[posting_ix.to_u64()]
             if posting_list_len(postings) < best_len {
                 best_len = posting_list_len(postings)
                 best_key = key
@@ -719,7 +720,8 @@ priv fn indexed_visible_thread_indices(s: AppState, search: AsciiCiSearch, scale
     }
     let filtered: Vec<u64> = []
     let seen_positions = std.Set.new<u64>()
-    if token_prefix_query && s.search_index.token_postings.get_view(corpus_token_prefix_key(needle, 0u64, needle.len())) is .Some(postings) {
+    if token_prefix_query && s.search_index.token_postings.get_view(corpus_token_prefix_key(needle, 0u64, needle.len())) is .Some(posting_ix) {
+        let postings = s.search_index.token_posting_lists[posting_ix.to_u64()]
         let token_filtered: Vec<u64> = Vec.with_capacity(posting_list_len(postings))
         if postings.dense {
             for word_ix in 0..postings.words.len() {
@@ -743,7 +745,8 @@ priv fn indexed_visible_thread_indices(s: AppState, search: AsciiCiSearch, scale
         return .Some(sort_visible_thread_indices(move token_filtered, s.threads, s.sort_mode))
     }
 
-    if s.search_index.postings.get_view(best_key) is .Some(postings) {
+    if s.search_index.postings.get_view(best_key) is .Some(posting_ix) {
+        let postings = s.search_index.posting_lists[posting_ix.to_u64()]
         if postings.dense {
             for word_ix in 0..postings.words.len() {
                 let word = postings.words[word_ix]
@@ -870,6 +873,44 @@ priv fn flatten_thread_entries(visible: Vec<u64>, threads: Vec<ThreadSummary>, m
     entries
 }
 
+priv fn flatten_thread_entries_newest_meta(visible: Vec<u64>, threads: Vec<ThreadSummary>) -> (Vec<u64>, u64, u64, u64, u64) {
+    let entries: Vec<u64> = Vec.with_capacity(visible.len() + 3u64)
+    let header0 = std.u64.MAX
+    let header1 = std.u64.MAX
+    let header2 = std.u64.MAX
+    let header_slot = 0u64
+    let first_thread = std.u64.MAX
+    let current_group = std.u64.MAX
+    for source_ix in visible {
+        let group = date_group(threads[source_ix].updated_at)
+        if group != current_group {
+            if header_slot == 0u64 { header0 = entries.len() }
+            if header_slot == 1u64 { header1 = entries.len() }
+            if header_slot == 2u64 { header2 = entries.len() }
+            header_slot += 1u64
+            entries.push(thread_entry_header(group))
+            current_group = group
+        }
+        if first_thread == std.u64.MAX { first_thread = source_ix }
+        entries.push(source_ix)
+    }
+    (entries, header0, header1, header2, first_thread)
+}
+
+priv fn build_thread_vlist_newest_meta(s: AppState, entry_count: u64, header0: u64, header1: u64, header2: u64, first_thread: u64) -> ThreadVirtualList {
+    let list = ThreadVirtualList.empty()
+    list.count = entry_count
+    list.row_height = ui.engine.units(thread_row_height(s))
+    list.header_height = ui.engine.units(thread_header_height(s))
+    list.header0 = header0
+    list.header1 = header1
+    list.header2 = header2
+    if first_thread < s.threads.len() {
+        list.row_height = ui.engine.units(thread_content_height(s, s.threads[first_thread]))
+    }
+    list
+}
+
 priv fn build_thread_vlist(s: AppState, entries: Vec<u64>) -> ThreadVirtualList {
     let list = ThreadVirtualList.empty()
     list.count = entries.len()
@@ -952,6 +993,15 @@ priv fn install_thread_rows(mut s: AppState, preserve_offset: bool, move next_vl
 }
 
 priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool, visible: Vec<u64>) {
+    if s.sort_mode is .Newest {
+        // Fuse header/first-row metadata discovery into the flattening pass.
+        // At 50k-100k rows this removes one full vector scan from every search
+        // or projection rebuild while preserving the exact same compact vlist.
+        let (entries, header0, header1, header2, first_thread) = flatten_thread_entries_newest_meta(visible, s.threads)
+        let next_vlist = build_thread_vlist_newest_meta(s, entries.len(), header0, header1, header2, first_thread)
+        install_thread_rows(mut s, preserve_offset, move next_vlist, move entries)
+        return
+    }
     let entries = flatten_thread_entries(visible, s.threads, s.sort_mode)
     let next_vlist = build_thread_vlist(s, entries)
     install_thread_rows(mut s, preserve_offset, move next_vlist, move entries)
@@ -5426,6 +5476,32 @@ pub fn bench_realistic_oracle_search_100000(mut b: std.perf.Bencher) -> u64 {
 /// one subject-changing update and then restores the original subject, so the
 /// measured steady state includes removal of old postings and insertion of new
 /// postings without rebuilding the corpus.
+pub fn bench_realistic_index_build_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = AppState.mock()
+    s.threads = realistic_threads(100000u64)
+    s.messages.clear()
+    s.fixture_scale = 100000u64
+    s.search = "owner-99998"
+    let acc = 0u64
+    while b.step() {
+        corpus_search_index_clear(mut s.search_index)
+        rebuild_corpus_search_index(mut s)
+        let (trigram_bytes, trigram_entries, token_bytes, token_entries) = corpus_search_posting_stats(s.search_index)
+        acc = acc.wrapping_add((trigram_bytes + trigram_entries + token_bytes + token_entries).black_box())
+    }
+    acc
+}
+
+pub fn bench_scaled_navigation_keyscan_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = fixture_state(100000u64)
+    let acc = 0u64
+    while b.step() {
+        select_by_delta(mut s, true, 1u64)
+        acc = acc.wrapping_add(s.thread_entries.len().black_box())
+    }
+    acc
+}
+
 pub fn bench_realistic_incremental_update_100000(mut b: std.perf.Bencher) -> u64 {
     let s = AppState.mock()
     s.threads = realistic_threads(100000u64)

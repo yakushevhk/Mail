@@ -1671,11 +1671,9 @@ test "adaptive posting storage uses dense trigrams and direct token vectors" {
 
     let dense_trigrams = 0u64
     let sparse_trigrams = 0u64
-    for key in s.search_index.postings.keys_view() {
-        if s.search_index.postings.get_view(key) is .Some(postings) {
-            assert postings.count <= 1000u64
-            if postings.dense { dense_trigrams += 1u64 } else { sparse_trigrams += 1u64 }
-        }
+    for postings in s.search_index.posting_lists {
+        assert postings.count <= 1000u64
+        if postings.dense { dense_trigrams += 1u64 } else { sparse_trigrams += 1u64 }
     }
     assert dense_trigrams > 0u64
     assert sparse_trigrams > 0u64
@@ -1684,14 +1682,18 @@ test "adaptive posting storage uses dense trigrams and direct token vectors" {
     // the hot broad-query path, while trigram storage carries the adaptive
     // memory compression. This test protects that measured hybrid contract.
     let token_keys = 0u64
-    for key in s.search_index.token_postings.keys_view() {
-        if s.search_index.token_postings.get_view(key) is .Some(postings) {
-            assert !postings.dense
-            assert postings.count <= 1000u64
-            token_keys += 1u64
-        }
+    for postings in s.search_index.token_posting_lists {
+        assert !postings.dense
+        assert postings.count <= 1000u64
+        token_keys += 1u64
     }
     assert token_keys > 0u64
+
+    let (trigram_bytes, trigram_entries, token_bytes, token_entries) = corpus_search_posting_stats(s.search_index)
+    assert trigram_entries > 0u64
+    assert token_entries > 0u64
+    assert trigram_bytes < trigram_entries * 4u64
+    assert token_bytes == token_entries * 4u64
 }
 
 test "general scaled search uses trigram index rather than numeric inverse fast path" {
