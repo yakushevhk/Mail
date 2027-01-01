@@ -1567,6 +1567,9 @@ test "general trigram index matches oracle on realistic mixed corpora" {
         invalidate_corpus_search_index(mut s)
         for query in [
             "quarterly planning",
+            "quar",
+            "quart",
+            "quarte",
             "Résumé café",
             "prefix-collision-alp",
             "ollision-alpha-1",

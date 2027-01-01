@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Measure native search-input-to-image-capture upper-bound proxies.
+"""Measure native search-input-to-visible-capture upper-bound proxies.
 
 The warm full-query measurement types all but the final query byte first, then
-measures the final byte through X11 input delivery and ImageMagick window capture.
-This is not frame-present latency and includes capture/encode time. The cold-index
-measurement separately measures the third byte that lazily constructs the index.
+measures the final byte until a cropped X11 capture proves that the message-list
+pixels changed. The cold-index measurement separately measures the third byte
+that lazily constructs the index until the search field itself becomes visible.
+These are real end-to-end UI input-to-observable-update upper bounds, not
+frame-present latency: capture/encode time and capture polling quantization are
+included.
 """
 import argparse
 import csv
@@ -15,33 +18,65 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
+LIST_REGION = (240, 110, 650, 700)
+SEARCH_REGION = (675, 10, 875, 45)
+
 
 def run(cmd):
     subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
-
-def list_region_changed(before_path, after_path):
-    """Return changed pixel count in the message-list region.
-
-    The crop intentionally excludes the search field and caret so a match is
-    evidence that the visible result list changed, not merely that text input
-    focus or caret state changed. Coordinates are physical X11 pixels for the
-    1280x800 window arranged by this script.
-    """
-    try:
-        before = Image.open(before_path).convert("RGB").crop((240, 110, 650, 700))
-        after = Image.open(after_path).convert("RGB").crop((240, 110, 650, 700))
-        if before.size != after.size:
-            return -1
-        diff = ImageChops.difference(before, after).convert("L")
-        return sum(1 for value in diff.getdata() if value > 8)
-    except Exception:
-        return -1
-
 def type_text(wid, text):
     if text:
         run(["xdotool", "type", "--window", wid, "--delay", "1", text])
+
+
+def capture_region(wid, target, region):
+    x1, y1, x2, y2 = region
+    geometry = f"{x2 - x1}x{y2 - y1}+{x1}+{y1}"
+    run(["import", "-window", wid, "-crop", geometry, target])
+
+
+def pixels_changed(before_path, after_path):
+    try:
+        before = Image.open(before_path).convert("RGB")
+        after = Image.open(after_path).convert("RGB")
+        if before.size != after.size:
+            return -1
+        diff = ImageChops.difference(before, after).convert("L")
+        return sum(1 for value in diff.tobytes() if value > 8)
+    except Exception:
+        return -1
+
+
+def measure_visible_change(wid, before_path, capture_prefix, mode, region, typed_text, timeout_s=2.5):
+    """Type text and poll cropped captures until the region visibly changes.
+
+    The reported timestamp is completion of the first capture that observed the
+    changed pixels. It therefore remains an upper bound even though the crop
+    makes capture cost much smaller than a full-window PNG encode.
+    """
+    start = time.perf_counter_ns()
+    type_text(wid, typed_text)
+    deadline = time.perf_counter() + timeout_s
+    attempt = 0
+    changed = 0
+    target = ""
+    elapsed_ms = timeout_s * 1000.0
+    while time.perf_counter() < deadline:
+        attempt += 1
+        target = f"{capture_prefix}-{mode}-{attempt}.png"
+        capture_region(wid, target, region)
+        changed = pixels_changed(before_path, target)
+        if changed > 0:
+            elapsed_ms = (time.perf_counter_ns() - start) / 1_000_000
+            break
+        # Avoid starving the single-threaded X11/render path with continuous
+        # ImageMagick captures; this bounded polling quantum is part of the
+        # honestly reported upper bound.
+        time.sleep(0.04)
+    size = Path(target).stat().st_size if target and Path(target).exists() else 0
+    return round(elapsed_ms, 3), size, changed, attempt
 
 
 def main():
@@ -75,39 +110,32 @@ def main():
         run(["xdotool", "windowactivate", wid])
         time.sleep(0.5)
         # Focus the command-bar search field in the exact native window.
-        run(["xdotool", "mousemove", "--window", wid, "760", "48", "click", "1"])
+        run(["xdotool", "mousemove", "--window", wid, "760", "25", "click", "1"])
         time.sleep(0.8)
         with open(args.out, "w", newline="") as f:
             writer = csv.writer(f)
-            writer.writerow(["run", "mode", "query_bytes", "input_to_capture_ms", "capture_file_bytes", "list_region_pixels_changed"])
-            # Cold lazy-index creation is triggered by the third byte.
+            writer.writerow(["run", "mode", "query_bytes", "input_to_visible_capture_ms", "capture_file_bytes", "pixels_changed", "capture_attempts"])
+            # Cold lazy-index creation is triggered by the third byte. The
+            # search-field crop proves that the input update became observable
+            # after the synchronous event/index work rather than merely being
+            # delivered to the X server.
             type_text(wid, args.query[:2])
-            time.sleep(0.2)
-            target = f"{args.capture_prefix}-cold.png"
-            before_target = f"{args.capture_prefix}-cold-before.png"
-            run(["import", "-window", wid, before_target])
-            start = time.perf_counter_ns()
-            type_text(wid, args.query[2])
-            run(["import", "-window", wid, target])
-            end = time.perf_counter_ns()
-            changed = list_region_changed(before_target, target)
-            writer.writerow([1, "cold-index-third-byte", 3, round((end - start) / 1_000_000, 3), Path(target).stat().st_size if Path(target).exists() else 0, changed])
+            time.sleep(0.4)
+            before = f"{args.capture_prefix}-cold-before.png"
+            capture_region(wid, before, SEARCH_REGION)
+            elapsed, size, changed, attempts = measure_visible_change(wid, before, args.capture_prefix, "cold", SEARCH_REGION, args.query[2])
+            writer.writerow([1, "cold-index-third-byte", 3, elapsed, size, changed, attempts])
             f.flush()
             time.sleep(1.0)
             for i in range(1, args.runs + 1):
                 run(["xdotool", "key", "--window", wid, "ctrl+a"])
                 time.sleep(0.1)
                 type_text(wid, args.query[:-1])
-                time.sleep(0.25)
-                target = f"{args.capture_prefix}-warm-{i}.png"
-                before_target = f"{args.capture_prefix}-warm-{i}-before.png"
-                run(["import", "-window", wid, before_target])
-                start = time.perf_counter_ns()
-                type_text(wid, args.query[-1])
-                run(["import", "-window", wid, target])
-                end = time.perf_counter_ns()
-                changed = list_region_changed(before_target, target)
-                writer.writerow([i, "warm-full-query-final-byte", len(args.query.encode()), round((end - start) / 1_000_000, 3), Path(target).stat().st_size if Path(target).exists() else 0, changed])
+                time.sleep(0.35)
+                before = f"{args.capture_prefix}-warm-{i}-before.png"
+                capture_region(wid, before, LIST_REGION)
+                elapsed, size, changed, attempts = measure_visible_change(wid, before, args.capture_prefix, f"warm-{i}", LIST_REGION, args.query[-1])
+                writer.writerow([i, "warm-full-query-final-byte", len(args.query.encode()), elapsed, size, changed, attempts])
                 f.flush()
                 time.sleep(0.25)
     finally:
