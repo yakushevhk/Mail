@@ -49,6 +49,16 @@ def pixels_changed(before_path, after_path):
         return -1
 
 
+def measure_capture_control(wid, before_path, target, region):
+    """Measure one no-input capture+compare cycle for harness-cost context."""
+    start = time.perf_counter_ns()
+    capture_region(wid, target, region)
+    changed = pixels_changed(before_path, target)
+    elapsed_ms = (time.perf_counter_ns() - start) / 1_000_000
+    size = Path(target).stat().st_size if Path(target).exists() else 0
+    return round(elapsed_ms, 3), size, changed
+
+
 def measure_visible_change(wid, before_path, capture_prefix, mode, region, typed_text, timeout_s=2.5):
     """Type text and poll cropped captures until the region visibly changes.
 
@@ -123,6 +133,11 @@ def main():
             time.sleep(0.4)
             before = f"{args.capture_prefix}-cold-before.png"
             capture_region(wid, before, SEARCH_REGION)
+            for control in range(1, 4):
+                elapsed, size, changed = measure_capture_control(wid, before, f"{args.capture_prefix}-search-control-{control}.png", SEARCH_REGION)
+                writer.writerow([0, "capture-control-search-no-input", 0, elapsed, size, changed, 1])
+            before = f"{args.capture_prefix}-cold-before.png"
+            capture_region(wid, before, SEARCH_REGION)
             elapsed, size, changed, attempts = measure_visible_change(wid, before, args.capture_prefix, "cold", SEARCH_REGION, args.query[2])
             writer.writerow([1, "cold-index-third-byte", 3, elapsed, size, changed, attempts])
             f.flush()
@@ -138,6 +153,15 @@ def main():
                 writer.writerow([i, "warm-full-query-final-byte", len(args.query.encode()), elapsed, size, changed, attempts])
                 f.flush()
                 time.sleep(0.25)
+            # No-input list captures quantify the lower-bound harness cost included
+            # in every warm measurement. They are context, not a subtraction that
+            # would turn the proxy into exact frame-present latency.
+            control_before = f"{args.capture_prefix}-list-control-before.png"
+            capture_region(wid, control_before, LIST_REGION)
+            for control in range(1, 6):
+                elapsed, size, changed = measure_capture_control(wid, control_before, f"{args.capture_prefix}-list-control-{control}.png", LIST_REGION)
+                writer.writerow([0, "capture-control-list-no-input", 0, elapsed, size, changed, 1])
+                f.flush()
     finally:
         proc.terminate()
         try:
