@@ -16,9 +16,9 @@ This page records measured evidence for the deterministic native demo. It separa
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
 | Redesign paired baseline commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
 | Redesign paired baseline SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
-| Current application-code commit | `225c29adfea1c60afaeb33e528e0cb9b415956bb` |
-| Current CI release SHA256 | `7589367e5f811e2bb1b69cf6050fce312f4dbfa56a0e0f11a386b892bea50526` |
-| Interactive validation binary SHA256 | `be617d4db1946f2711c79c259bcb5f7849626fe8d1f287435fc6a624348a42bf` |
+| Current application-code commit | `4b31dee8d74f93f06a592ecbbaa63e3959dfa62d` |
+| Current measurement-tooling commit | `082e74fdf148ec40ccef46790e7c20e974baf572` |
+| Interactive validation binary SHA256 | `bfe2c74162372fd41d19bea392dc11f2a67a5e93c6bc7923189d1bd68a71bc79` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -35,6 +35,41 @@ blood build  — pass
 ```
 
 Hosted Linux regression CI is executable on the free GitHub-hosted `ubuntu-24.04` runner and has repeatedly run `check`, `test`, benchmarks, and release build on same-branch commits. Exact final-run links are recorded in the pull request and responsive validation report; no paid runner is used.
+
+## January 2 first-visible-content/input round
+
+Exact application commit `4b31dee8d74f93f06a592ecbbaa63e3959dfa62d`; exact measurement-tooling commit `082e74fdf148ec40ccef46790e7c20e974baf572`; exact interactive validation binary SHA-256 `bfe2c74162372fd41d19bea392dc11f2a67a5e93c6bc7923189d1bd68a71bc79`. Exact hosted measurement-head CI [run 53213843782](https://github.com/yakushevhk/Mail/actions/runs/53213843782) passed check, lint, 193/193 tests, all 29 benchmark entry points, and release build. Full report: [`validation-first-content-jan02-linux.md`](validation-first-content-jan02-linux.md).
+
+### Kept changes
+
+- the root shell no longer paints an invisible full-screen quad underneath opaque panes that already tile the client area;
+- transient startup toast overlays are not spent in the critical first paint when startup state is already visible in account/status chrome;
+- responsive folder rows use a wider 900–1279 px pane so labels such as Operations remain readable, and folder names ellipsize deliberately;
+- attachment filename width is measured from actual reader width and a redundant flexible spacer no longer halves the attachment copy column;
+- measurement harnesses use direct XCB pixel counting/hashing instead of roughly 100 ms ImageMagick capture/PNG encoding; this improves observer fidelity but still does not provide frame-present timing;
+- a reproducible LD_PRELOAD stage tracer is committed for diagnostic attribution only and is not linked into the application.
+
+A progressive-reader prototype was measured and rejected: it reduced first-frame glyph/quad counts but did not meaningfully improve list-first wall time and delayed complete reader readiness to a second frame.
+
+### Exact results
+
+| Measurement | Result | Target verdict |
+|---|---:|---|
+| First observable content, direct-XCB paired n=30 at 1k | 257.176→243.394 ms median | improvement, below 10% target |
+| First observable content, direct-XCB paired n=30 at 50k | 261.909→240.056 ms median | improvement, below 10% target |
+| First observable content, direct-XCB paired n=30 at 100k | 334.591→294.560 ms median | 11.96% median-of-medians reduction; paired-ratio median 8.01%, so all-statistic target not claimed |
+| Content-time user CPU medians | 53→36 / 53→36 / 61→43 ticks at 1k/50k/100k | PASS attribution improvement; major faults zero in final runs |
+| Required shell startup proxy, paired n=30 | current medians 31/33.5/36.5 ms versus baseline 31/32/33 ms | noisy/non-causal because visibility precedes GPU/first-frame work; not hidden |
+| Paired RSS medians | 162878/172248/181352 KiB | PASS versus 164668/173848/183316 KiB |
+| Hosted broad scaled-prefix p95 | 648438 ns | PASS versus <=940287 ns |
+| Local sustained broad scaled-prefix p95, n=120 | 672095 ns | PASS versus <=940287 ns |
+| Hosted warm incremental p95 | 30406 ns | PASS versus <=7.98 ms |
+| Local sustained warm incremental p95, n=60 | first 70729 ns; replication 28709 ns | PASS; spread retained as host jitter |
+| Realistic 100k warm final-byte input-to-visible proxy | 84.928→58.365 ms median | 31.3% improvement; upper-bound X11 capture, not frame-present |
+| Thirty-minute active+idle soak | post-active RSS exactly flat 173380/182608 KiB for 15 idle minutes | PASS versus 173848/183316 KiB; idle CPU median 0.000%, threads constant 38 |
+| First `wgpuSurfacePresent` representative duration | 62.597→43.775 ms at 1k; 73.481→43.214 ms at 100k | app scene cost reduced; fixed GPU instance/device/pipeline/font initialization dominates remaining wall time |
+
+The strict >=10% first-content target is not uniformly met across all scales/statistics even though paired medians improved at every scale and 25/30, 27/30, and 22/30 pairs improved. Raw CSVs, stage traces, paired data, benchmark logs, static visual diffs, input captures, and matrix evidence are in [`../evidence/2027-01-02-first-content/`](../evidence/2027-01-02-first-content/).
 
 ## January 1 startup/render/UX round
 

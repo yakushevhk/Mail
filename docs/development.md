@@ -80,9 +80,20 @@ python3 scripts/soak_concurrent_scales.py ./bloodmail --minutes 30 --scales 5000
 
 # deterministic light/dark, contrast, density, and zoom window atlas
 ./scripts/capture_accessibility_atlas.sh ./bloodmail assets
+
+# alternating direct-XCB first-visible-content probes; n>=30 is used for release evidence
+python3 scripts/profile_startup_events.py /path/to/baseline-bloodmail ./bloodmail --fixture 100000 --runs 30 --out /tmp/first-content.csv
+
+# direct-XCB actual-input visible-change probes on a realistic mixed 100k fixture
+python3 scripts/measure_query_capture_proxy.py ./bloodmail --fixture realistic:100000 --runs 12 --out /tmp/input-latency.csv
+
+# optional diagnostic dynamic-library stage tracer (not linked into the app)
+cc -O2 -shared -fPIC $(pkg-config --cflags freetype2 fontconfig harfbuzz xkbcommon xcb) \
+  scripts/startup_stage_trace.c -o /tmp/bloodmail-stage-trace.so \
+  -lxcb -lwgpu_native -lfontconfig -lfreetype -lharfbuzz -lxkbcommon -ldl -lpthread
 ```
 
-These scripts use isolated `BLOODMAIL_CONFIG`/`BLOODMAIL_STATE` files and synthetic fixtures. `BLOODMAIL_SOAK_FIXTURE`, `BLOODMAIL_SOAK_CONFIG`, and `BLOODMAIL_SOAK_STATE` can isolate concurrent fixture-scale soak runs. The performance script waits for a newly created BloodMail window id, so pre-existing passive soak windows do not create false zero millisecond startup measurements. They do not access real accounts or networks.
+These scripts use isolated `BLOODMAIL_CONFIG`/`BLOODMAIL_STATE` files and synthetic fixtures. `BLOODMAIL_SOAK_FIXTURE`, `BLOODMAIL_SOAK_CONFIG`, and `BLOODMAIL_SOAK_STATE` can isolate concurrent fixture-scale soak runs. The performance script waits for a newly created BloodMail window id, so pre-existing passive soak windows do not create false zero millisecond startup measurements. They do not access real accounts or networks. Direct-XCB timing helpers reduce observer cost but still report observable-capture upper bounds, not compositor frame-present timing.
 
 ## Style expectations
 

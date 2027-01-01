@@ -1,0 +1,12 @@
+320 dark: changed_pixels=0 bbox=None identical=True
+320 light: changed_pixels=0 bbox=None identical=True
+390 dark: changed_pixels=0 bbox=None identical=True
+390 light: changed_pixels=0 bbox=None identical=True
+768 dark: changed_pixels=0 bbox=None identical=True
+768 light: changed_pixels=0 bbox=None identical=True
+1280 dark: changed_pixels=0 bbox=None identical=True
+1280 light: changed_pixels=0 bbox=None identical=True
+1440 dark: changed_pixels=0 bbox=None identical=True
+1440 light: changed_pixels=0 bbox=None identical=True
+1920 dark: changed_pixels=0 bbox=None identical=True
+1920 light: changed_pixels=0 bbox=None identical=True

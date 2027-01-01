@@ -1,0 +1,32 @@
+name                                                    median ns/iter  p95 ns/iter  peak RSS
+---------------------------------------------------------------------------------------------
+bloodmail.bench_fixture_build_1000                               35124        38827   2.2 MiB
+bloodmail.bench_fixture_build_10000                             329151       337050   3.8 MiB
+bloodmail.bench_fixture_build_100000                           3521809      3805019  19.6 MiB
+bloodmail.bench_legacy_full_undo_snapshot_100000               2743702      4372233  37.5 MiB
+bloodmail.bench_realistic_incremental_update_100000              22016        29552  53.0 MiB
+bloodmail.bench_realistic_index_build_100000                 232824680    257285743  52.5 MiB
+bloodmail.bench_realistic_indexed_search_1000                    988.8       1106.9   2.8 MiB
+bloodmail.bench_realistic_indexed_search_100000                 9921.0        10389  52.1 MiB
+bloodmail.bench_realistic_indexed_search_50000                  3837.7       3976.9  27.2 MiB
+bloodmail.bench_realistic_oracle_search_1000                     41970        42538   2.4 MiB
+bloodmail.bench_realistic_oracle_search_100000                 4030196      4072624  36.0 MiB
+bloodmail.bench_realistic_oracle_search_50000                  1930045      6906045  19.1 MiB
+bloodmail.bench_scaled_navigation_keyscan_100000                 43326        46918  19.9 MiB
+bloodmail.bench_search_projection_10000                         674216       688858   3.9 MiB
+bloodmail.bench_targeted_undo_capture_100000                    425761       466020  19.9 MiB
+bloodmail.bench_thread_row_stamp                                 50.99        52.00   2.2 MiB
+bloodmail.bench_typed_search_cold_update_100000                  14088        18876  27.8 MiB
+bloodmail.bench_typed_search_prefix_cold_update_100000          573421       628206  28.1 MiB
+bloodmail.bench_typed_search_prefix_update_100000                90.00        127.0  28.1 MiB
+bloodmail.bench_typed_search_update_100000                       116.0        177.0  27.8 MiB
+bloodmail.bench_typed_search_update_50000                        108.0        172.0  14.6 MiB
+bloodmail.bench_virtual_entries_50000                           196393       336500  11.3 MiB
+bloodmail.bench_virtual_rebuild_50000                           321200       328653  11.1 MiB
+bloodmail.bench_virtual_search_100000                            17606        38901  27.8 MiB
+bloodmail.bench_virtual_search_50000                            5180.8        12577  14.6 MiB
+bloodmail.bench_virtual_window_scroll_100000                    4677.7       4947.9  19.9 MiB
+bloodmail.bench_virtual_window_scroll_50000                     3890.3       4947.3  11.0 MiB
+bloodmail.bench_visible_projection_1000                         4953.4       5716.7   2.2 MiB
+bloodmail.bench_visible_projection_10000                         47208        53042   3.9 MiB
+bench: 29 benchmarks (-O3)

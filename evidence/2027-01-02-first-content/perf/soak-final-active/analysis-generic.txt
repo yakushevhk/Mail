@@ -1,0 +1,15 @@
+file: evidence/2027-01-02-first-content/perf/soak-final-active/soak.csv
+scale 50000:
+  samples=61 duration_seconds=1800
+  rss_first_warm_kb=172676 rss_last_kb=173380 rss_min_kb=172676 rss_max_kb=173380 rss_span_kb=704
+  threads_first=38 threads_last=38 threads_min=38 threads_max=38
+  active_post60s_cpu_percent mean=5.535 median=5.467 min=5.000 max=6.400 samples=28
+  idle_post60s_cpu_percent mean=0.175 median=0.000 min=0.000 max=5.333 samples=31
+  warm_rss_slope_kb_per_minute=31.720
+scale 100000:
+  samples=61 duration_seconds=1800
+  rss_first_warm_kb=182396 rss_last_kb=182608 rss_min_kb=182396 rss_max_kb=182608 rss_span_kb=212
+  threads_first=38 threads_last=38 threads_min=38 threads_max=38
+  active_post60s_cpu_percent mean=5.700 median=5.483 min=4.933 max=6.633 samples=28
+  idle_post60s_cpu_percent mean=0.187 median=0.000 min=0.000 max=5.667 samples=31
+  warm_rss_slope_kb_per_minute=7.047

@@ -1,0 +1,4 @@
+name                                                 median ns/iter  p95 ns/iter   peak RSS
+-------------------------------------------------------------------------------------------
+bloodmail.bench_realistic_incremental_update_100000           19493        28709  159.1 MiB
+bench: 1 benchmark (-O3)

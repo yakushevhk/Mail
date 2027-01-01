@@ -4,6 +4,27 @@ All captures are real Linux native windows rendered by the Blood application. Th
 
 The full row-level atlas is in [`../evidence/2026-12-30-polish/native/shots/`](../evidence/2026-12-30-polish/native/shots/) and the final Undo addendum atlas is in [`../evidence/2026-12-30-polish/native/undo-addendum/shots/`](../evidence/2026-12-30-polish/native/undo-addendum/shots/).
 
+
+## January 2 first-content/UX round
+
+These captures are exact-final native windows for application commit `4b31dee8d74f93f06a592ecbbaa63e3959dfa62d` and binary SHA256 `bfe2c74162372fd41d19bea392dc11f2a67a5e93c6bc7923189d1bd68a71bc79`. They cover the refreshed 114-row physical matrix; raw hashes are in [`../evidence/2027-01-02-first-content/native/evidence/shots-sha256.txt`](../evidence/2027-01-02-first-content/native/evidence/shots-sha256.txt).
+
+| Unified inbox | Reply composer | Forward composer |
+|---|---|---|
+| ![Unified inbox](../evidence/2027-01-02-first-content/native/shots/workflow-desktop-initial.png) | ![Reply composer](../evidence/2027-01-02-first-content/native/shots/workflow-reply-composer.png) | ![Forward composer](../evidence/2027-01-02-first-content/native/shots/workflow-forward-composer.png) |
+
+| Draft resumed | Archive Undo | Search |
+|---|---|---|
+| ![Draft resumed](../evidence/2027-01-02-first-content/native/shots/draft-resumed.png) | ![Archive undo](../evidence/2027-01-02-first-content/native/shots/workflow-archive-undo.png) | ![Search](../evidence/2027-01-02-first-content/native/shots/workflow-search-exact.png) |
+
+| Narrow inbox | Narrow dirty-composer confirmation | Realistic 100k search |
+|---|---|---|
+| ![Narrow inbox](../evidence/2027-01-02-first-content/native/shots/narrow-inbox.png) | ![Narrow discard confirmation](../evidence/2027-01-02-first-content/native/shots/narrow-composer-close-confirm.png) | ![Realistic 100k search](../evidence/2027-01-02-first-content/native/shots/realistic-100k-positive-search.png) |
+
+| Settings | Offline state | Failure state |
+|---|---|---|
+| ![Settings](../evidence/2027-01-02-first-content/native/shots/settings-scrolled.png) | ![Offline state](../evidence/2027-01-02-first-content/native/shots/offline-banner.png) | ![Failure state](../evidence/2027-01-02-first-content/native/shots/failure-banner.png) |
+
 ## Core workflow
 
 | Unified inbox/thread | Search results | Composer |

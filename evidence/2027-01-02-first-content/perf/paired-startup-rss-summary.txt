@@ -1,0 +1,33 @@
+1000
+baseline first_window_ms median 31.0 mean 31.2 min 16.0 max 40.0
+baseline rss_kb median 163566.0 mean 163545.6 min 163120.0 max 163936.0
+baseline pss_kb median 104524.5 mean 104516.067 min 104302.0 max 104680.0
+baseline threads median 36.0 mean 36.0 min 36.0 max 36.0
+baseline idle_cpu_percent median 0.0 mean 0.011 min 0.0 max 0.333
+current first_window_ms median 31.0 mean 33.967 min 26.0 max 61.0
+current rss_kb median 162878.0 mean 162876.8 min 162560.0 max 163360.0
+current pss_kb median 104203.5 mean 104222.067 min 104082.0 max 104508.0
+current threads median 36.0 mean 36.0 min 36.0 max 36.0
+current idle_cpu_percent median 0.0 mean 0.0 min 0.0 max 0.0
+50000
+baseline first_window_ms median 32.0 mean 35.7 min 27.0 max 66.0
+baseline rss_kb median 172744.0 mean 172730.933 min 172412.0 max 173032.0
+baseline pss_kb median 113642.0 mean 113637.667 min 113368.0 max 113877.0
+baseline threads median 38.0 mean 38.0 min 38.0 max 38.0
+baseline idle_cpu_percent median 0.0 mean 0.011 min 0.0 max 0.333
+current first_window_ms median 33.5 mean 36.267 min 28.0 max 61.0
+current rss_kb median 172248.0 mean 172266.533 min 171732.0 max 172648.0
+current pss_kb median 113559.0 mean 113544.233 min 113311.0 max 113833.0
+current threads median 38.0 mean 38.0 min 38.0 max 38.0
+current idle_cpu_percent median 0.0 mean 0.011 min 0.0 max 0.333
+100000
+baseline first_window_ms median 33.0 mean 37.0 min 22.0 max 67.0
+baseline rss_kb median 181812.0 mean 181810.0 min 181456.0 max 182208.0
+baseline pss_kb median 122779.0 mean 122799.2 min 122525.0 max 123091.0
+baseline threads median 38.0 mean 38.0 min 38.0 max 38.0
+baseline idle_cpu_percent median 0.0 mean 0.011 min 0.0 max 0.333
+current first_window_ms median 36.5 mean 38.533 min 19.0 max 81.0
+current rss_kb median 181352.0 mean 181341.467 min 180952.0 max 181760.0
+current pss_kb median 122613.0 mean 122634.4 min 122414.0 max 122874.0
+current threads median 38.0 mean 38.0 min 38.0 max 38.0
+current idle_cpu_percent median 0.0 mean 0.0 min 0.0 max 0.0

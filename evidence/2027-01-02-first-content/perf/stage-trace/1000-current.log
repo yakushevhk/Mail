@@ -1,0 +1,1000 @@
+STAGE 9.787 9.815 0.028 xkb_context_new exit
+STAGE 11.894 12.026 0.132 xcb_connect exit
+STAGE 12.194 14.619 2.425 xkb_keymap_new_from_names exit
+STAGE 16.610 16.610 0.001 xcb_map_window exit
+STAGE 16.631 58.302 41.671 wgpuCreateInstance exit
+error: XDG_RUNTIME_DIR not set in the environment.
+STAGE 58.968 59.228 0.259 xcb_connect exit
+error: XDG_RUNTIME_DIR not set in the environment.
+STAGE 59.476 59.568 0.092 xcb_connect exit
+error: XDG_RUNTIME_DIR not set in the environment.
+STAGE 59.777 59.835 0.058 xcb_connect exit
+error: XDG_RUNTIME_DIR not set in the environment.
+STAGE 60.061 60.123 0.063 xcb_connect exit
+STAGE 58.325 60.461 2.136 wgpuInstanceEnumerateAdapters exit
+STAGE 60.467 60.692 0.224 wgpuInstanceCreateSurface exit
+error: XDG_RUNTIME_DIR not set in the environment.
+STAGE 60.858 60.922 0.064 xcb_connect exit
+error: XDG_RUNTIME_DIR not set in the environment.
+STAGE 61.140 61.195 0.055 xcb_connect exit
+error: XDG_RUNTIME_DIR not set in the environment.
+STAGE 61.386 61.434 0.048 xcb_connect exit
+error: XDG_RUNTIME_DIR not set in the environment.
+STAGE 61.630 61.677 0.047 xcb_connect exit
+STAGE 60.697 62.293 1.595 wgpuInstanceRequestAdapter call-exit
+STAGE 62.304 74.280 11.977 wgpuAdapterRequestDevice call-exit
+STAGE 74.301 74.464 0.163 wgpuSurfaceGetCapabilities exit
+STAGE 74.497 74.515 0.019 hb_buffer_create exit
+STAGE 74.523 74.557 0.035 FT_Init_FreeType exit
+STAGE 74.560 78.081 3.520 FcInit exit
+STAGE 78.159 78.356 0.197 FcFontMatch exit
+STAGE 78.412 78.603 0.191 FcFontMatch exit
+STAGE 78.653 78.841 0.188 FcFontMatch exit
+STAGE 78.890 79.086 0.196 FcFontMatch exit
+STAGE 79.132 79.280 0.149 FcFontMatch exit
+STAGE 79.332 79.524 0.192 FcFontMatch exit
+STAGE 79.568 79.714 0.146 FcFontMatch exit
+STAGE 79.771 79.964 0.193 FcFontMatch exit
+STAGE 82.648 86.850 4.202 wgpuDeviceCreateShaderModule exit
+STAGE 86.869 86.893 0.024 wgpuDeviceCreateBindGroupLayout exit
+STAGE 86.896 86.899 0.002 wgpuDeviceCreateBindGroupLayout exit
+STAGE 86.902 86.919 0.017 wgpuDeviceCreatePipelineLayout exit
+STAGE 86.921 86.923 0.002 wgpuDeviceCreatePipelineLayout exit
+STAGE 86.926 97.601 10.676 wgpuDeviceCreateRenderPipeline exit
+STAGE 97.618 102.007 4.388 wgpuDeviceCreateRenderPipeline exit
+STAGE 102.022 107.323 5.301 wgpuDeviceCreateRenderPipeline exit
+STAGE 107.340 110.160 2.821 wgpuDeviceCreateRenderPipeline exit
+STAGE 110.174 124.390 14.216 wgpuDeviceCreateRenderPipeline exit
+STAGE 124.406 127.773 3.367 wgpuDeviceCreateRenderPipeline exit
+STAGE 127.793 127.812 0.019 wgpuDeviceCreateBuffer exit
+STAGE 127.815 127.816 0.001 wgpuDeviceCreateBuffer exit
+STAGE 127.819 127.821 0.002 wgpuDeviceCreateBuffer exit
+STAGE 127.823 127.824 0.002 wgpuDeviceCreateBuffer exit
+STAGE 127.826 127.828 0.002 wgpuDeviceCreateBuffer exit
+STAGE 127.829 127.830 0.001 wgpuDeviceCreateBuffer exit
+STAGE 127.832 127.833 0.001 wgpuDeviceCreateBuffer exit
+STAGE 127.836 127.851 0.016 wgpuDeviceCreateTexture exit
+STAGE 153.805 153.819 0.013 wgpuDeviceCreateBuffer exit
+STAGE 156.188 156.284 0.096 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 156.462 156.464 0.002 hb_buffer_create exit
+STAGE 156.469 156.475 0.007 FT_Init_FreeType exit
+STAGE 156.478 156.479 0.001 FcInit exit
+STAGE 156.602 156.857 0.254 FcFontMatch exit
+STAGE 156.918 157.223 0.305 FcFontMatch exit
+STAGE 157.296 157.499 0.203 FcFontMatch exit
+STAGE 157.552 157.752 0.200 FcFontMatch exit
+STAGE 157.801 157.960 0.158 FcFontMatch exit
+STAGE 158.020 158.223 0.203 FcFontMatch exit
+STAGE 158.273 158.423 0.150 FcFontMatch exit
+STAGE 158.482 158.683 0.202 FcFontMatch exit
+STAGE 158.711 158.761 0.050 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 158.899 hb_shape_agg count=1 total_ms=0.096
+STAGE 158.910 158.942 0.032 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 159.076 159.098 0.022 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 159.151 hb_shape_agg count=2 total_ms=0.142
+STAGE 159.163 hb_shape_agg count=3 total_ms=0.150
+STAGE 159.169 159.195 0.026 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 159.310 159.344 0.034 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 159.412 hb_shape_agg count=4 total_ms=0.198
+STAGE 159.417 159.452 0.036 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 159.581 159.604 0.023 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 159.654 hb_shape_agg count=5 total_ms=0.244
+STAGE 159.659 159.682 0.022 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 159.790 159.813 0.023 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 160.089 hb_shape_agg count=6 total_ms=0.515
+STAGE 160.122 160.200 0.078 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 160.389 160.426 0.037 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 160.535 hb_shape_agg count=7 total_ms=0.615
+STAGE 160.546 160.600 0.053 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf
+STAGE 160.910 160.944 0.035 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf
+STAGE 161.259 hb_shape_agg count=8 total_ms=0.659
+STAGE 161.314 161.352 0.037 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 161.488 161.520 0.032 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 161.591 hb_shape_agg count=9 total_ms=0.723
+STAGE 161.598 161.631 0.033 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 161.838 161.865 0.028 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 161.871 161.896 0.025 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 161.956 hb_shape_agg count=10 total_ms=0.779
+STAGE 161.962 161.991 0.029 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 162.108 162.132 0.024 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 162.193 hb_shape_agg count=11 total_ms=0.831
+STAGE 162.200 162.231 0.031 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 162.333 162.357 0.024 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 162.362 162.385 0.023 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 162.439 hb_shape_agg count=12 total_ms=0.881
+STAGE 162.446 162.472 0.026 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 162.584 162.609 0.025 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 162.666 hb_shape_agg count=13 total_ms=0.929
+STAGE 162.672 hb_shape_agg count=14 total_ms=0.930
+STAGE 162.680 hb_shape_agg count=15 total_ms=0.931
+STAGE 162.688 hb_shape_agg count=16 total_ms=0.932
+STAGE 162.693 hb_shape_agg count=17 total_ms=0.933
+STAGE 162.700 hb_shape_agg count=18 total_ms=0.934
+STAGE 162.709 hb_shape_agg count=19 total_ms=0.934
+STAGE 162.717 hb_shape_agg count=20 total_ms=0.935
+STAGE 162.726 hb_shape_agg count=21 total_ms=0.936
+STAGE 162.743 hb_shape_agg count=22 total_ms=0.945
+STAGE 162.807 162.836 0.029 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 162.977 hb_shape_agg count=23 total_ms=0.955
+STAGE 162.989 hb_shape_agg count=24 total_ms=0.960
+STAGE 162.998 hb_shape_agg count=25 total_ms=0.964
+STAGE 163.016 hb_shape_agg count=26 total_ms=0.967
+STAGE 163.019 163.047 0.028 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 163.175 163.198 0.024 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 163.257 hb_shape_agg count=27 total_ms=1.020
+STAGE 163.263 hb_shape_agg count=28 total_ms=1.021
+STAGE 163.278 hb_shape_agg count=29 total_ms=1.028
+STAGE 163.289 hb_shape_agg count=30 total_ms=1.032
+STAGE 163.300 hb_shape_agg count=31 total_ms=1.035
+STAGE 163.312 hb_shape_agg count=32 total_ms=1.037
+STAGE 163.329 hb_shape_agg count=33 total_ms=1.044
+STAGE 163.344 hb_shape_agg count=34 total_ms=1.050
+STAGE 163.361 hb_shape_agg count=35 total_ms=1.053
+STAGE 163.366 163.407 0.040 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 163.540 163.566 0.027 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 163.631 hb_shape_agg count=36 total_ms=1.112
+STAGE 163.643 hb_shape_agg count=37 total_ms=1.118
+STAGE 163.652 hb_shape_agg count=38 total_ms=1.122
+STAGE 163.669 hb_shape_agg count=39 total_ms=1.127
+STAGE 163.675 hb_shape_agg count=40 total_ms=1.130
+STAGE 163.685 hb_shape_agg count=41 total_ms=1.134
+STAGE 163.696 hb_shape_agg count=42 total_ms=1.137
+STAGE 163.706 hb_shape_agg count=43 total_ms=1.139
+STAGE 163.715 hb_shape_agg count=44 total_ms=1.144
+STAGE 163.721 hb_shape_agg count=45 total_ms=1.146
+STAGE 163.729 hb_shape_agg count=46 total_ms=1.150
+STAGE 163.735 hb_shape_agg count=47 total_ms=1.153
+STAGE 163.743 hb_shape_agg count=48 total_ms=1.157
+STAGE 163.748 hb_shape_agg count=49 total_ms=1.158
+STAGE 163.759 hb_shape_agg count=50 total_ms=1.160
+STAGE 163.765 hb_shape_agg count=51 total_ms=1.162
+STAGE 163.777 hb_shape_agg count=52 total_ms=1.171
+STAGE 163.781 hb_shape_agg count=53 total_ms=1.172
+STAGE 163.793 hb_shape_agg count=54 total_ms=1.180
+STAGE 163.803 hb_shape_agg count=55 total_ms=1.185
+STAGE 163.812 hb_shape_agg count=56 total_ms=1.187
+STAGE 163.823 hb_shape_agg count=57 total_ms=1.193
+STAGE 163.826 163.858 0.032 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 163.971 163.996 0.026 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 164.014 164.043 0.030 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 164.107 hb_shape_agg count=58 total_ms=1.244
+STAGE 164.114 164.143 0.029 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 164.272 164.297 0.025 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 164.355 hb_shape_agg count=59 total_ms=1.298
+STAGE 164.369 hb_shape_agg count=60 total_ms=1.308
+STAGE 164.379 hb_shape_agg count=61 total_ms=1.312
+STAGE 164.385 hb_shape_agg count=62 total_ms=1.313
+STAGE 164.388 hb_shape_agg count=63 total_ms=1.315
+STAGE 164.394 hb_shape_agg count=64 total_ms=1.316
+STAGE 164.402 hb_shape_agg count=65 total_ms=1.319
+STAGE 164.408 hb_shape_agg count=66 total_ms=1.321
+STAGE 164.411 164.442 0.031 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 164.558 164.586 0.029 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 164.651 hb_shape_agg count=67 total_ms=1.380
+STAGE 164.654 164.680 0.026 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 164.789 164.816 0.027 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 164.874 hb_shape_agg count=68 total_ms=1.433
+STAGE 164.880 hb_shape_agg count=69 total_ms=1.435
+STAGE 164.882 164.910 0.028 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 165.047 165.073 0.026 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 165.141 hb_shape_agg count=70 total_ms=1.490
+STAGE 165.150 hb_shape_agg count=71 total_ms=1.494
+STAGE 165.155 hb_shape_agg count=72 total_ms=1.496
+STAGE 165.159 hb_shape_agg count=73 total_ms=1.497
+STAGE 165.163 hb_shape_agg count=74 total_ms=1.498
+STAGE 165.172 hb_shape_agg count=75 total_ms=1.503
+STAGE 165.177 hb_shape_agg count=76 total_ms=1.504
+STAGE 165.183 hb_shape_agg count=77 total_ms=1.507
+STAGE 165.189 hb_shape_agg count=78 total_ms=1.508
+STAGE 165.196 hb_shape_agg count=79 total_ms=1.512
+STAGE 165.199 165.227 0.028 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 165.357 hb_shape_agg count=80 total_ms=1.520
+STAGE 165.361 hb_shape_agg count=81 total_ms=1.521
+STAGE 165.367 hb_shape_agg count=82 total_ms=1.524
+STAGE 165.373 hb_shape_agg count=83 total_ms=1.525
+STAGE 165.380 hb_shape_agg count=84 total_ms=1.526
+STAGE 165.386 hb_shape_agg count=85 total_ms=1.528
+STAGE 165.389 hb_shape_agg count=86 total_ms=1.529
+STAGE 165.393 hb_shape_agg count=87 total_ms=1.529
+STAGE 165.398 hb_shape_agg count=88 total_ms=1.532
+STAGE 165.401 hb_shape_agg count=89 total_ms=1.533
+STAGE 165.406 hb_shape_agg count=90 total_ms=1.535
+STAGE 165.410 hb_shape_agg count=91 total_ms=1.536
+STAGE 165.413 hb_shape_agg count=92 total_ms=1.536
+STAGE 165.417 hb_shape_agg count=93 total_ms=1.538
+STAGE 165.420 hb_shape_agg count=94 total_ms=1.538
+STAGE 165.424 hb_shape_agg count=95 total_ms=1.539
+STAGE 165.428 hb_shape_agg count=96 total_ms=1.541
+STAGE 165.432 hb_shape_agg count=97 total_ms=1.541
+STAGE 165.435 hb_shape_agg count=98 total_ms=1.542
+STAGE 165.442 165.471 0.029 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 165.591 165.615 0.024 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+STAGE 165.685 hb_shape_agg count=99 total_ms=1.606
+STAGE 165.689 hb_shape_agg count=100 total_ms=1.607
+STAGE 165.695 hb_shape_agg count=101 total_ms=1.610
+STAGE 165.704 hb_shape_agg count=102 total_ms=1.616
+STAGE 165.707 165.735 0.028 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 165.863 hb_shape_agg count=103 total_ms=1.620
+STAGE 165.875 hb_shape_agg count=104 total_ms=1.626
+STAGE 165.883 hb_shape_agg count=105 total_ms=1.631
+STAGE 165.890 hb_shape_agg count=106 total_ms=1.631
+STAGE 165.893 165.922 0.029 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 166.041 166.066 0.024 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 166.126 hb_shape_agg count=107 total_ms=1.685
+STAGE 166.132 hb_shape_agg count=108 total_ms=1.686
+STAGE 166.137 hb_shape_agg count=109 total_ms=1.689
+STAGE 166.142 hb_shape_agg count=110 total_ms=1.691
+STAGE 166.146 hb_shape_agg count=111 total_ms=1.692
+STAGE 166.152 hb_shape_agg count=112 total_ms=1.695
+STAGE 166.156 hb_shape_agg count=113 total_ms=1.695
+STAGE 166.162 hb_shape_agg count=114 total_ms=1.699
+STAGE 166.168 hb_shape_agg count=115 total_ms=1.702
+STAGE 166.175 hb_shape_agg count=116 total_ms=1.705
+STAGE 166.180 hb_shape_agg count=117 total_ms=1.707
+STAGE 166.184 hb_shape_agg count=118 total_ms=1.709
+STAGE 166.189 hb_shape_agg count=119 total_ms=1.711
+STAGE 166.194 hb_shape_agg count=120 total_ms=1.713
+STAGE 166.211 hb_shape_agg count=121 total_ms=1.720
+STAGE 166.214 hb_shape_agg count=122 total_ms=1.721
+STAGE 166.218 hb_shape_agg count=123 total_ms=1.723
+STAGE 166.223 hb_shape_agg count=124 total_ms=1.725
+STAGE 166.228 hb_shape_agg count=125 total_ms=1.727
+STAGE 166.243 hb_shape_agg count=126 total_ms=1.731
+STAGE 166.248 hb_shape_agg count=127 total_ms=1.733
+STAGE 166.252 hb_shape_agg count=128 total_ms=1.734
+STAGE 166.260 hb_shape_agg count=129 total_ms=1.739
+STAGE 166.265 hb_shape_agg count=130 total_ms=1.740
+STAGE 166.270 hb_shape_agg count=131 total_ms=1.742
+STAGE 166.273 hb_shape_agg count=132 total_ms=1.742
+STAGE 166.277 hb_shape_agg count=133 total_ms=1.743
+STAGE 166.281 hb_shape_agg count=134 total_ms=1.745
+STAGE 166.285 hb_shape_agg count=135 total_ms=1.747
+STAGE 166.296 hb_shape_agg count=136 total_ms=1.748
+STAGE 166.302 hb_shape_agg count=137 total_ms=1.751
+STAGE 166.306 hb_shape_agg count=138 total_ms=1.752
+STAGE 166.310 hb_shape_agg count=139 total_ms=1.754
+STAGE 166.313 hb_shape_agg count=140 total_ms=1.754
+STAGE 166.317 hb_shape_agg count=141 total_ms=1.755
+STAGE 166.321 hb_shape_agg count=142 total_ms=1.757
+STAGE 166.325 hb_shape_agg count=143 total_ms=1.759
+STAGE 166.328 hb_shape_agg count=144 total_ms=1.760
+STAGE 166.332 hb_shape_agg count=145 total_ms=1.761
+STAGE 166.337 hb_shape_agg count=146 total_ms=1.764
+STAGE 166.341 hb_shape_agg count=147 total_ms=1.765
+STAGE 166.345 hb_shape_agg count=148 total_ms=1.767
+STAGE 166.348 hb_shape_agg count=149 total_ms=1.768
+STAGE 166.352 hb_shape_agg count=150 total_ms=1.770
+STAGE 166.357 hb_shape_agg count=151 total_ms=1.772
+STAGE 166.721 167.260 0.540 wgpuSurfaceConfigure exit
+STAGE 167.273 167.317 0.044 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 167.517 hb_shape_agg count=152 total_ms=1.834
+STAGE 167.535 ft_render_agg count=27 total_ms=3.257
+STAGE 167.540 ft_render_agg count=29 total_ms=3.258
+STAGE 167.549 ft_render_agg count=31 total_ms=3.265
+STAGE 167.557 ft_render_agg count=33 total_ms=3.270
+STAGE 167.567 ft_render_agg count=35 total_ms=3.278
+STAGE 167.575 ft_render_agg count=37 total_ms=3.284
+STAGE 167.582 ft_render_agg count=39 total_ms=3.289
+STAGE 167.590 ft_render_agg count=41 total_ms=3.295
+STAGE 167.598 ft_render_agg count=43 total_ms=3.300
+STAGE 167.605 hb_shape_agg count=153 total_ms=1.837
+STAGE 167.615 ft_render_agg count=45 total_ms=3.305
+STAGE 167.622 ft_render_agg count=47 total_ms=3.310
+STAGE 167.628 ft_render_agg count=49 total_ms=3.314
+STAGE 167.640 ft_render_agg count=51 total_ms=3.318
+STAGE 167.645 ft_render_agg count=53 total_ms=3.321
+STAGE 167.650 ft_render_agg count=55 total_ms=3.325
+STAGE 167.657 ft_render_agg count=57 total_ms=3.330
+STAGE 167.663 hb_shape_agg count=154 total_ms=1.839
+STAGE 167.674 ft_render_agg count=59 total_ms=3.337
+STAGE 167.682 ft_render_agg count=61 total_ms=3.341
+STAGE 167.691 ft_render_agg count=63 total_ms=3.348
+STAGE 167.699 ft_render_agg count=65 total_ms=3.354
+STAGE 167.703 hb_shape_agg count=155 total_ms=1.841
+STAGE 167.711 ft_render_agg count=67 total_ms=3.357
+STAGE 167.716 ft_render_agg count=69 total_ms=3.361
+STAGE 167.724 ft_render_agg count=71 total_ms=3.366
+STAGE 167.726 167.758 0.032 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 168.106 hb_shape_agg count=156 total_ms=1.899
+STAGE 168.118 ft_render_agg count=74 total_ms=3.658
+STAGE 168.124 ft_render_agg count=76 total_ms=3.662
+STAGE 168.129 ft_render_agg count=78 total_ms=3.665
+STAGE 168.144 ft_render_agg count=80 total_ms=3.678
+STAGE 168.151 ft_render_agg count=82 total_ms=3.683
+STAGE 168.158 ft_render_agg count=84 total_ms=3.688
+STAGE 168.160 168.188 0.028 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 168.344 hb_shape_agg count=157 total_ms=1.949
+STAGE 168.353 ft_render_agg count=87 total_ms=3.797
+STAGE 168.360 ft_render_agg count=89 total_ms=3.801
+STAGE 168.368 ft_render_agg count=91 total_ms=3.807
+STAGE 168.373 ft_render_agg count=93 total_ms=3.811
+STAGE 168.379 ft_render_agg count=95 total_ms=3.815
+STAGE 168.385 ft_render_agg count=97 total_ms=3.819
+STAGE 168.388 ft_render_agg count=99 total_ms=3.820
+STAGE 168.395 ft_render_agg count=101 total_ms=3.825
+STAGE 168.400 ft_render_agg count=103 total_ms=3.828
+STAGE 168.403 ft_render_agg count=105 total_ms=3.830
+STAGE 168.408 hb_shape_agg count=158 total_ms=1.952
+STAGE 168.416 ft_render_agg count=107 total_ms=3.835
+STAGE 168.422 ft_render_agg count=109 total_ms=3.839
+STAGE 168.429 ft_render_agg count=111 total_ms=3.844
+STAGE 168.431 ft_render_agg count=113 total_ms=3.845
+STAGE 168.435 ft_render_agg count=115 total_ms=3.846
+STAGE 168.437 ft_render_agg count=117 total_ms=3.847
+STAGE 168.445 ft_render_agg count=119 total_ms=3.853
+STAGE 168.453 ft_render_agg count=121 total_ms=3.859
+STAGE 168.461 ft_render_agg count=123 total_ms=3.865
+STAGE 168.469 ft_render_agg count=125 total_ms=3.871
+STAGE 168.476 ft_render_agg count=127 total_ms=3.876
+STAGE 168.478 168.505 0.027 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 168.674 hb_shape_agg count=159 total_ms=2.007
+STAGE 168.717 ft_render_agg count=130 total_ms=4.027
+STAGE 168.721 hb_shape_agg count=160 total_ms=2.008
+STAGE 168.744 ft_render_agg count=132 total_ms=4.049
+STAGE 168.747 168.772 0.026 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 168.934 hb_shape_agg count=161 total_ms=2.058
+STAGE 168.942 ft_render_agg count=135 total_ms=4.159
+STAGE 168.950 ft_render_agg count=137 total_ms=4.166
+STAGE 168.955 ft_render_agg count=139 total_ms=4.168
+STAGE 168.959 ft_render_agg count=141 total_ms=4.170
+STAGE 168.964 hb_shape_agg count=162 total_ms=2.061
+STAGE 168.969 ft_render_agg count=143 total_ms=4.173
+STAGE 168.975 ft_render_agg count=145 total_ms=4.177
+STAGE 168.978 ft_render_agg count=147 total_ms=4.178
+STAGE 168.985 ft_render_agg count=149 total_ms=4.184
+STAGE 168.992 ft_render_agg count=151 total_ms=4.188
+STAGE 168.998 ft_render_agg count=153 total_ms=4.192
+STAGE 169.015 ft_render_agg count=155 total_ms=4.198
+STAGE 169.021 hb_shape_agg count=163 total_ms=2.063
+STAGE 169.032 ft_render_agg count=157 total_ms=4.202
+STAGE 169.039 ft_render_agg count=159 total_ms=4.206
+STAGE 169.043 ft_render_agg count=161 total_ms=4.209
+STAGE 169.049 ft_render_agg count=163 total_ms=4.213
+STAGE 169.056 ft_render_agg count=165 total_ms=4.218
+STAGE 169.061 hb_shape_agg count=164 total_ms=2.065
+STAGE 169.067 ft_render_agg count=167 total_ms=4.223
+STAGE 169.073 ft_render_agg count=169 total_ms=4.227
+STAGE 169.078 ft_render_agg count=171 total_ms=4.230
+STAGE 169.084 ft_render_agg count=173 total_ms=4.234
+STAGE 169.093 hb_shape_agg count=165 total_ms=2.068
+STAGE 169.100 ft_render_agg count=175 total_ms=4.239
+STAGE 169.108 ft_render_agg count=177 total_ms=4.244
+STAGE 169.113 ft_render_agg count=179 total_ms=4.247
+STAGE 169.118 ft_render_agg count=181 total_ms=4.249
+STAGE 169.126 ft_render_agg count=183 total_ms=4.256
+STAGE 169.133 ft_render_agg count=185 total_ms=4.261
+STAGE 169.135 169.165 0.030 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 169.333 hb_shape_agg count=166 total_ms=2.120
+STAGE 169.341 ft_render_agg count=188 total_ms=4.375
+STAGE 169.396 hb_shape_agg count=167 total_ms=2.173
+STAGE 169.403 ft_render_agg count=190 total_ms=4.380
+STAGE 169.411 ft_render_agg count=192 total_ms=4.386
+STAGE 169.416 ft_render_agg count=194 total_ms=4.388
+STAGE 169.429 ft_render_agg count=196 total_ms=4.399
+STAGE 169.436 ft_render_agg count=198 total_ms=4.404
+STAGE 169.443 ft_render_agg count=200 total_ms=4.409
+STAGE 169.446 ft_render_agg count=202 total_ms=4.410
+STAGE 169.450 ft_render_agg count=204 total_ms=4.412
+STAGE 169.455 ft_render_agg count=206 total_ms=4.416
+STAGE 169.463 ft_render_agg count=208 total_ms=4.421
+STAGE 169.469 ft_render_agg count=210 total_ms=4.426
+STAGE 169.475 ft_render_agg count=212 total_ms=4.430
+STAGE 169.532 hb_shape_agg count=168 total_ms=2.227
+STAGE 169.542 ft_render_agg count=214 total_ms=4.438
+STAGE 169.545 ft_render_agg count=216 total_ms=4.438
+STAGE 169.551 ft_render_agg count=218 total_ms=4.443
+STAGE 169.557 ft_render_agg count=220 total_ms=4.447
+STAGE 169.562 ft_render_agg count=222 total_ms=4.450
+STAGE 169.568 ft_render_agg count=224 total_ms=4.454
+STAGE 169.574 ft_render_agg count=226 total_ms=4.458
+STAGE 169.580 ft_render_agg count=228 total_ms=4.462
+STAGE 169.585 ft_render_agg count=230 total_ms=4.465
+STAGE 169.589 ft_render_agg count=232 total_ms=4.467
+STAGE 169.594 ft_render_agg count=234 total_ms=4.470
+STAGE 169.605 ft_render_agg count=236 total_ms=4.479
+STAGE 169.611 ft_render_agg count=238 total_ms=4.483
+STAGE 169.615 ft_render_agg count=240 total_ms=4.486
+STAGE 169.622 ft_render_agg count=242 total_ms=4.490
+STAGE 169.627 ft_render_agg count=244 total_ms=4.493
+STAGE 169.633 ft_render_agg count=246 total_ms=4.498
+STAGE 169.640 ft_render_agg count=248 total_ms=4.503
+STAGE 169.646 ft_render_agg count=250 total_ms=4.507
+STAGE 169.651 ft_render_agg count=252 total_ms=4.510
+STAGE 169.657 ft_render_agg count=254 total_ms=4.514
+STAGE 169.662 ft_render_agg count=256 total_ms=4.517
+STAGE 169.667 ft_render_agg count=258 total_ms=4.520
+STAGE 169.674 ft_render_agg count=260 total_ms=4.524
+STAGE 169.676 169.701 0.026 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 169.869 hb_shape_agg count=169 total_ms=2.282
+STAGE 169.877 ft_render_agg count=263 total_ms=4.638
+STAGE 169.882 ft_render_agg count=265 total_ms=4.641
+STAGE 169.886 ft_render_agg count=267 total_ms=4.643
+STAGE 169.890 ft_render_agg count=269 total_ms=4.645
+STAGE 169.895 ft_render_agg count=271 total_ms=4.648
+STAGE 169.900 ft_render_agg count=273 total_ms=4.651
+STAGE 169.903 ft_render_agg count=275 total_ms=4.651
+STAGE 169.907 ft_render_agg count=277 total_ms=4.654
+STAGE 169.913 ft_render_agg count=279 total_ms=4.657
+STAGE 169.917 ft_render_agg count=281 total_ms=4.660
+STAGE 169.926 ft_render_agg count=283 total_ms=4.664
+STAGE 169.935 ft_render_agg count=285 total_ms=4.671
+STAGE 169.940 ft_render_agg count=287 total_ms=4.673
+STAGE 169.946 hb_shape_agg count=170 total_ms=2.286
+STAGE 169.954 ft_render_agg count=289 total_ms=4.678
+STAGE 169.963 ft_render_agg count=291 total_ms=4.686
+STAGE 169.968 ft_render_agg count=293 total_ms=4.689
+STAGE 169.977 ft_render_agg count=295 total_ms=4.695
+STAGE 169.979 ft_render_agg count=297 total_ms=4.696
+STAGE 169.988 ft_render_agg count=299 total_ms=4.702
+STAGE 169.993 ft_render_agg count=301 total_ms=4.706
+STAGE 169.998 ft_render_agg count=303 total_ms=4.708
+STAGE 170.014 ft_render_agg count=305 total_ms=4.713
+STAGE 170.017 ft_render_agg count=307 total_ms=4.715
+STAGE 170.023 ft_render_agg count=309 total_ms=4.718
+STAGE 170.028 hb_shape_agg count=171 total_ms=2.288
+STAGE 170.035 ft_render_agg count=311 total_ms=4.721
+STAGE 170.042 ft_render_agg count=313 total_ms=4.726
+STAGE 170.046 ft_render_agg count=315 total_ms=4.728
+STAGE 170.053 ft_render_agg count=317 total_ms=4.733
+STAGE 170.057 ft_render_agg count=319 total_ms=4.735
+STAGE 170.065 ft_render_agg count=321 total_ms=4.742
+STAGE 170.073 ft_render_agg count=323 total_ms=4.747
+STAGE 170.081 hb_shape_agg count=172 total_ms=2.294
+STAGE 170.111 ft_render_agg count=325 total_ms=4.775
+STAGE 170.165 hb_shape_agg count=173 total_ms=2.347
+STAGE 170.196 ft_render_agg count=327 total_ms=4.803
+STAGE 170.198 170.233 0.034 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 170.400 hb_shape_agg count=174 total_ms=2.400
+STAGE 170.405 ft_render_agg count=330 total_ms=4.916
+STAGE 170.412 ft_render_agg count=332 total_ms=4.921
+STAGE 170.420 ft_render_agg count=334 total_ms=4.927
+STAGE 170.427 ft_render_agg count=336 total_ms=4.931
+STAGE 170.433 ft_render_agg count=338 total_ms=4.935
+STAGE 170.436 170.459 0.024 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 170.622 hb_shape_agg count=175 total_ms=2.451
+STAGE 170.632 ft_render_agg count=341 total_ms=5.048
+STAGE 170.639 ft_render_agg count=343 total_ms=5.053
+STAGE 170.646 ft_render_agg count=345 total_ms=5.058
+STAGE 170.650 hb_shape_agg count=176 total_ms=2.453
+STAGE 170.657 ft_render_agg count=347 total_ms=5.063
+STAGE 170.712 hb_shape_agg count=177 total_ms=2.506
+STAGE 170.721 ft_render_agg count=349 total_ms=5.069
+STAGE 170.728 ft_render_agg count=351 total_ms=5.074
+STAGE 170.736 ft_render_agg count=353 total_ms=5.080
+STAGE 170.742 ft_render_agg count=355 total_ms=5.084
+STAGE 170.747 ft_render_agg count=357 total_ms=5.087
+STAGE 170.754 ft_render_agg count=359 total_ms=5.092
+STAGE 170.762 ft_render_agg count=361 total_ms=5.098
+STAGE 170.766 hb_shape_agg count=178 total_ms=2.507
+STAGE 170.773 ft_render_agg count=363 total_ms=5.103
+STAGE 170.782 ft_render_agg count=365 total_ms=5.109
+STAGE 170.785 hb_shape_agg count=179 total_ms=2.508
+STAGE 170.796 ft_render_agg count=367 total_ms=5.118
+STAGE 170.800 hb_shape_agg count=180 total_ms=2.510
+STAGE 170.808 ft_render_agg count=369 total_ms=5.124
+STAGE 170.814 ft_render_agg count=371 total_ms=5.127
+STAGE 170.820 ft_render_agg count=373 total_ms=5.132
+STAGE 170.823 hb_shape_agg count=181 total_ms=2.511
+STAGE 170.829 ft_render_agg count=375 total_ms=5.135
+STAGE 170.833 hb_shape_agg count=182 total_ms=2.512
+STAGE 170.856 ft_render_agg count=377 total_ms=5.152
+STAGE 170.862 hb_shape_agg count=183 total_ms=2.515
+STAGE 170.870 ft_render_agg count=379 total_ms=5.158
+STAGE 170.876 ft_render_agg count=381 total_ms=5.161
+STAGE 170.884 ft_render_agg count=383 total_ms=5.168
+STAGE 170.891 ft_render_agg count=385 total_ms=5.173
+STAGE 170.897 ft_render_agg count=387 total_ms=5.177
+STAGE 170.905 ft_render_agg count=389 total_ms=5.182
+STAGE 170.908 hb_shape_agg count=184 total_ms=2.516
+STAGE 170.918 ft_render_agg count=391 total_ms=5.190
+STAGE 170.923 hb_shape_agg count=185 total_ms=2.518
+STAGE 170.931 ft_render_agg count=393 total_ms=5.195
+STAGE 170.937 ft_render_agg count=395 total_ms=5.200
+STAGE 170.944 ft_render_agg count=397 total_ms=5.204
+STAGE 170.949 ft_render_agg count=399 total_ms=5.207
+STAGE 170.954 ft_render_agg count=401 total_ms=5.211
+STAGE 170.957 hb_shape_agg count=186 total_ms=2.519
+STAGE 170.966 ft_render_agg count=403 total_ms=5.217
+STAGE 170.969 hb_shape_agg count=187 total_ms=2.520
+STAGE 170.975 ft_render_agg count=405 total_ms=5.221
+STAGE 170.979 hb_shape_agg count=188 total_ms=2.522
+STAGE 170.987 ft_render_agg count=407 total_ms=5.227
+STAGE 170.995 ft_render_agg count=409 total_ms=5.233
+STAGE 171.014 ft_render_agg count=411 total_ms=5.250
+STAGE 171.019 hb_shape_agg count=189 total_ms=2.523
+STAGE 171.026 ft_render_agg count=413 total_ms=5.255
+STAGE 171.030 hb_shape_agg count=190 total_ms=2.525
+STAGE 171.035 ft_render_agg count=415 total_ms=5.258
+STAGE 171.042 ft_render_agg count=417 total_ms=5.263
+STAGE 171.048 ft_render_agg count=419 total_ms=5.267
+STAGE 171.051 hb_shape_agg count=191 total_ms=2.525
+STAGE 171.061 ft_render_agg count=421 total_ms=5.274
+STAGE 171.097 hb_shape_agg count=192 total_ms=2.528
+STAGE 171.104 ft_render_agg count=423 total_ms=5.280
+STAGE 171.111 ft_render_agg count=425 total_ms=5.285
+STAGE 171.120 ft_render_agg count=427 total_ms=5.291
+STAGE 171.127 ft_render_agg count=429 total_ms=5.296
+STAGE 171.134 ft_render_agg count=431 total_ms=5.301
+STAGE 171.137 hb_shape_agg count=193 total_ms=2.529
+STAGE 171.142 ft_render_agg count=433 total_ms=5.304
+STAGE 171.148 hb_shape_agg count=194 total_ms=2.531
+STAGE 171.156 ft_render_agg count=435 total_ms=5.310
+STAGE 171.168 ft_render_agg count=437 total_ms=5.316
+STAGE 171.173 ft_render_agg count=439 total_ms=5.319
+STAGE 171.179 ft_render_agg count=441 total_ms=5.323
+STAGE 171.182 hb_shape_agg count=195 total_ms=2.532
+STAGE 171.195 ft_render_agg count=443 total_ms=5.334
+STAGE 171.201 hb_shape_agg count=196 total_ms=2.535
+STAGE 171.208 ft_render_agg count=445 total_ms=5.338
+STAGE 171.216 ft_render_agg count=447 total_ms=5.344
+STAGE 171.223 ft_render_agg count=449 total_ms=5.349
+STAGE 171.229 ft_render_agg count=451 total_ms=5.353
+STAGE 171.234 ft_render_agg count=453 total_ms=5.355
+STAGE 171.242 ft_render_agg count=455 total_ms=5.361
+STAGE 171.304 hb_shape_agg count=197 total_ms=2.594
+STAGE 171.312 ft_render_agg count=457 total_ms=5.366
+STAGE 171.318 ft_render_agg count=459 total_ms=5.370
+STAGE 171.322 ft_render_agg count=461 total_ms=5.373
+STAGE 171.334 ft_render_agg count=463 total_ms=5.382
+STAGE 171.341 ft_render_agg count=465 total_ms=5.388
+STAGE 171.349 ft_render_agg count=467 total_ms=5.393
+STAGE 171.353 ft_render_agg count=469 total_ms=5.396
+STAGE 171.359 ft_render_agg count=471 total_ms=5.400
+STAGE 171.367 ft_render_agg count=473 total_ms=5.405
+STAGE 171.373 ft_render_agg count=475 total_ms=5.410
+STAGE 171.379 ft_render_agg count=477 total_ms=5.414
+STAGE 171.383 hb_shape_agg count=198 total_ms=2.595
+STAGE 171.393 ft_render_agg count=479 total_ms=5.418
+STAGE 171.453 hb_shape_agg count=199 total_ms=2.653
+STAGE 171.463 ft_render_agg count=481 total_ms=5.425
+STAGE 171.470 ft_render_agg count=483 total_ms=5.431
+STAGE 171.472 171.505 0.032 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 171.698 hb_shape_agg count=200 total_ms=2.715
+STAGE 171.707 ft_render_agg count=486 total_ms=5.564
+STAGE 171.712 ft_render_agg count=488 total_ms=5.566
+STAGE 171.718 ft_render_agg count=490 total_ms=5.570
+STAGE 171.723 ft_render_agg count=492 total_ms=5.574
+STAGE 171.730 ft_render_agg count=494 total_ms=5.578
+STAGE 171.738 ft_render_agg count=496 total_ms=5.584
+STAGE 171.746 ft_render_agg count=498 total_ms=5.590
+STAGE 171.750 ft_render_agg count=500 total_ms=5.592
+STAGE 171.755 ft_render_agg count=502 total_ms=5.594
+STAGE 171.761 ft_render_agg count=504 total_ms=5.598
+STAGE 171.768 ft_render_agg count=506 total_ms=5.603
+STAGE 171.778 ft_render_agg count=508 total_ms=5.610
+STAGE 171.781 hb_shape_agg count=201 total_ms=2.716
+STAGE 171.788 hb_shape_agg count=202 total_ms=2.720
+STAGE 171.795 ft_render_agg count=510 total_ms=5.615
+STAGE 171.801 ft_render_agg count=512 total_ms=5.619
+STAGE 171.807 ft_render_agg count=514 total_ms=5.623
+STAGE 171.813 ft_render_agg count=516 total_ms=5.627
+STAGE 171.817 ft_render_agg count=518 total_ms=5.628
+STAGE 171.823 ft_render_agg count=520 total_ms=5.632
+STAGE 171.829 ft_render_agg count=522 total_ms=5.636
+STAGE 171.836 ft_render_agg count=524 total_ms=5.641
+STAGE 171.843 ft_render_agg count=526 total_ms=5.646
+STAGE 171.850 ft_render_agg count=528 total_ms=5.652
+STAGE 171.854 ft_render_agg count=530 total_ms=5.653
+STAGE 171.857 hb_shape_agg count=203 total_ms=2.720
+STAGE 171.920 hb_shape_agg count=204 total_ms=2.780
+STAGE 171.926 ft_render_agg count=532 total_ms=5.657
+STAGE 171.932 ft_render_agg count=534 total_ms=5.661
+STAGE 171.938 ft_render_agg count=536 total_ms=5.665
+STAGE 171.945 ft_render_agg count=538 total_ms=5.669
+STAGE 171.948 ft_render_agg count=540 total_ms=5.671
+STAGE 171.951 ft_render_agg count=542 total_ms=5.672
+STAGE 171.957 ft_render_agg count=544 total_ms=5.676
+STAGE 171.964 ft_render_agg count=546 total_ms=5.680
+STAGE 171.971 ft_render_agg count=548 total_ms=5.685
+STAGE 171.980 ft_render_agg count=550 total_ms=5.689
+STAGE 171.986 ft_render_agg count=552 total_ms=5.692
+STAGE 171.993 ft_render_agg count=554 total_ms=5.697
+STAGE 171.997 ft_render_agg count=556 total_ms=5.699
+STAGE 172.021 ft_render_agg count=558 total_ms=5.703
+STAGE 172.029 ft_render_agg count=560 total_ms=5.708
+STAGE 172.035 ft_render_agg count=562 total_ms=5.712
+STAGE 172.041 ft_render_agg count=564 total_ms=5.715
+STAGE 172.043 ft_render_agg count=566 total_ms=5.716
+STAGE 172.050 ft_render_agg count=568 total_ms=5.721
+STAGE 172.055 ft_render_agg count=570 total_ms=5.724
+STAGE 172.062 ft_render_agg count=572 total_ms=5.729
+STAGE 172.068 ft_render_agg count=574 total_ms=5.733
+STAGE 172.075 hb_shape_agg count=205 total_ms=2.785
+STAGE 172.081 ft_render_agg count=576 total_ms=5.736
+STAGE 172.086 ft_render_agg count=578 total_ms=5.739
+STAGE 172.094 ft_render_agg count=580 total_ms=5.745
+STAGE 172.097 ft_render_agg count=582 total_ms=5.747
+STAGE 172.104 ft_render_agg count=584 total_ms=5.751
+STAGE 172.110 ft_render_agg count=586 total_ms=5.755
+STAGE 172.114 ft_render_agg count=588 total_ms=5.758
+STAGE 172.118 ft_render_agg count=590 total_ms=5.759
+STAGE 172.125 ft_render_agg count=592 total_ms=5.764
+STAGE 172.131 ft_render_agg count=594 total_ms=5.768
+STAGE 172.136 ft_render_agg count=596 total_ms=5.772
+STAGE 172.139 ft_render_agg count=598 total_ms=5.772
+STAGE 172.144 ft_render_agg count=600 total_ms=5.776
+STAGE 172.150 ft_render_agg count=602 total_ms=5.780
+STAGE 172.157 ft_render_agg count=604 total_ms=5.784
+STAGE 172.159 172.186 0.027 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 172.365 hb_shape_agg count=206 total_ms=2.840
+STAGE 172.370 ft_render_agg count=607 total_ms=5.904
+STAGE 172.378 ft_render_agg count=609 total_ms=5.909
+STAGE 172.386 ft_render_agg count=611 total_ms=5.916
+STAGE 172.394 ft_render_agg count=613 total_ms=5.921
+STAGE 172.400 ft_render_agg count=615 total_ms=5.925
+STAGE 172.407 hb_shape_agg count=207 total_ms=2.844
+STAGE 172.416 ft_render_agg count=617 total_ms=5.933
+STAGE 172.422 ft_render_agg count=619 total_ms=5.936
+STAGE 172.429 ft_render_agg count=621 total_ms=5.941
+STAGE 172.431 ft_render_agg count=623 total_ms=5.942
+STAGE 172.435 ft_render_agg count=625 total_ms=5.944
+STAGE 172.444 ft_render_agg count=627 total_ms=5.951
+STAGE 172.451 ft_render_agg count=629 total_ms=5.955
+STAGE 172.458 ft_render_agg count=631 total_ms=5.961
+STAGE 172.465 ft_render_agg count=633 total_ms=5.965
+STAGE 172.471 ft_render_agg count=635 total_ms=5.969
+STAGE 172.476 ft_render_agg count=637 total_ms=5.972
+STAGE 172.483 ft_render_agg count=639 total_ms=5.977
+STAGE 172.490 ft_render_agg count=641 total_ms=5.982
+STAGE 172.497 ft_render_agg count=643 total_ms=5.987
+STAGE 172.503 hb_shape_agg count=208 total_ms=2.848
+STAGE 172.510 ft_render_agg count=645 total_ms=5.992
+STAGE 172.515 ft_render_agg count=647 total_ms=5.995
+STAGE 172.520 ft_render_agg count=649 total_ms=5.998
+STAGE 172.527 ft_render_agg count=651 total_ms=6.003
+STAGE 172.534 ft_render_agg count=653 total_ms=6.008
+STAGE 172.538 hb_shape_agg count=209 total_ms=2.849
+STAGE 172.544 ft_render_agg count=655 total_ms=6.011
+STAGE 172.551 ft_render_agg count=657 total_ms=6.016
+STAGE 172.557 ft_render_agg count=659 total_ms=6.021
+STAGE 172.564 ft_render_agg count=661 total_ms=6.026
+STAGE 172.570 ft_render_agg count=663 total_ms=6.030
+STAGE 172.574 hb_shape_agg count=210 total_ms=2.851
+STAGE 172.580 ft_render_agg count=665 total_ms=6.034
+STAGE 172.587 ft_render_agg count=667 total_ms=6.038
+STAGE 172.595 ft_render_agg count=669 total_ms=6.044
+STAGE 172.601 ft_render_agg count=671 total_ms=6.049
+STAGE 172.659 hb_shape_agg count=211 total_ms=2.906
+STAGE 172.694 ft_render_agg count=673 total_ms=6.081
+STAGE 172.698 hb_shape_agg count=212 total_ms=2.908
+STAGE 172.704 ft_render_agg count=675 total_ms=6.086
+STAGE 172.708 hb_shape_agg count=213 total_ms=2.909
+STAGE 172.715 ft_render_agg count=677 total_ms=6.091
+STAGE 172.772 hb_shape_agg count=214 total_ms=2.963
+STAGE 172.779 ft_render_agg count=679 total_ms=6.096
+STAGE 172.787 ft_render_agg count=681 total_ms=6.098
+STAGE 172.793 ft_render_agg count=683 total_ms=6.103
+STAGE 172.801 ft_render_agg count=685 total_ms=6.108
+STAGE 172.804 ft_render_agg count=687 total_ms=6.109
+STAGE 172.809 ft_render_agg count=689 total_ms=6.112
+STAGE 172.816 ft_render_agg count=691 total_ms=6.117
+STAGE 172.821 ft_render_agg count=693 total_ms=6.120
+STAGE 172.827 ft_render_agg count=695 total_ms=6.124
+STAGE 172.830 hb_shape_agg count=215 total_ms=2.964
+STAGE 172.835 ft_render_agg count=697 total_ms=6.128
+STAGE 172.870 hb_shape_agg count=216 total_ms=2.994
+STAGE 172.903 ft_render_agg count=699 total_ms=6.157
+STAGE 172.913 hb_shape_agg count=217 total_ms=3.002
+STAGE 172.919 ft_render_agg count=701 total_ms=6.161
+STAGE 172.925 ft_render_agg count=703 total_ms=6.166
+STAGE 172.931 ft_render_agg count=705 total_ms=6.170
+STAGE 172.938 hb_shape_agg count=218 total_ms=3.007
+STAGE 172.946 ft_render_agg count=707 total_ms=6.175
+STAGE 172.952 ft_render_agg count=709 total_ms=6.180
+STAGE 172.955 ft_render_agg count=711 total_ms=6.181
+STAGE 172.962 ft_render_agg count=713 total_ms=6.186
+STAGE 172.969 ft_render_agg count=715 total_ms=6.191
+STAGE 172.971 ft_render_agg count=717 total_ms=6.191
+STAGE 172.977 ft_render_agg count=719 total_ms=6.195
+STAGE 172.983 ft_render_agg count=721 total_ms=6.199
+STAGE 172.988 ft_render_agg count=723 total_ms=6.203
+STAGE 172.993 ft_render_agg count=725 total_ms=6.206
+STAGE 173.008 ft_render_agg count=727 total_ms=6.219
+STAGE 173.015 ft_render_agg count=729 total_ms=6.222
+STAGE 173.019 ft_render_agg count=731 total_ms=6.224
+STAGE 173.022 ft_render_agg count=733 total_ms=6.225
+STAGE 173.028 ft_render_agg count=735 total_ms=6.230
+STAGE 173.032 hb_shape_agg count=219 total_ms=3.008
+STAGE 173.038 ft_render_agg count=737 total_ms=6.234
+STAGE 173.048 hb_shape_agg count=220 total_ms=3.015
+STAGE 173.055 ft_render_agg count=739 total_ms=6.239
+STAGE 173.063 ft_render_agg count=741 total_ms=6.244
+STAGE 173.068 ft_render_agg count=743 total_ms=6.248
+STAGE 173.073 ft_render_agg count=745 total_ms=6.250
+STAGE 173.075 ft_render_agg count=747 total_ms=6.251
+STAGE 173.082 ft_render_agg count=749 total_ms=6.256
+STAGE 173.089 ft_render_agg count=751 total_ms=6.261
+STAGE 173.095 ft_render_agg count=753 total_ms=6.264
+STAGE 173.103 ft_render_agg count=755 total_ms=6.271
+STAGE 173.106 ft_render_agg count=757 total_ms=6.271
+STAGE 173.112 ft_render_agg count=759 total_ms=6.276
+STAGE 173.115 ft_render_agg count=761 total_ms=6.277
+STAGE 173.121 ft_render_agg count=763 total_ms=6.281
+STAGE 173.130 ft_render_agg count=765 total_ms=6.288
+STAGE 173.134 hb_shape_agg count=221 total_ms=3.016
+STAGE 173.140 ft_render_agg count=767 total_ms=6.292
+STAGE 173.145 hb_shape_agg count=222 total_ms=3.019
+STAGE 173.151 ft_render_agg count=769 total_ms=6.295
+STAGE 173.157 ft_render_agg count=771 total_ms=6.299
+STAGE 173.166 ft_render_agg count=773 total_ms=6.306
+STAGE 173.171 ft_render_agg count=775 total_ms=6.310
+STAGE 173.174 ft_render_agg count=777 total_ms=6.310
+STAGE 173.181 ft_render_agg count=779 total_ms=6.315
+STAGE 173.186 ft_render_agg count=781 total_ms=6.319
+STAGE 173.191 ft_render_agg count=783 total_ms=6.322
+STAGE 173.194 hb_shape_agg count=223 total_ms=3.020
+STAGE 173.201 ft_render_agg count=785 total_ms=6.326
+STAGE 173.206 ft_render_agg count=787 total_ms=6.329
+STAGE 173.212 hb_shape_agg count=224 total_ms=3.024
+STAGE 173.217 ft_render_agg count=789 total_ms=6.331
+STAGE 173.223 ft_render_agg count=791 total_ms=6.335
+STAGE 173.230 ft_render_agg count=793 total_ms=6.341
+STAGE 173.233 ft_render_agg count=795 total_ms=6.341
+STAGE 173.239 ft_render_agg count=797 total_ms=6.345
+STAGE 173.244 ft_render_agg count=799 total_ms=6.349
+STAGE 173.252 ft_render_agg count=801 total_ms=6.355
+STAGE 173.257 ft_render_agg count=803 total_ms=6.358
+STAGE 173.261 ft_render_agg count=805 total_ms=6.360
+STAGE 173.267 ft_render_agg count=807 total_ms=6.364
+STAGE 173.272 ft_render_agg count=809 total_ms=6.367
+STAGE 173.274 ft_render_agg count=811 total_ms=6.367
+STAGE 173.279 ft_render_agg count=813 total_ms=6.370
+STAGE 173.282 hb_shape_agg count=225 total_ms=3.025
+STAGE 173.293 ft_render_agg count=815 total_ms=6.377
+STAGE 173.302 hb_shape_agg count=226 total_ms=3.031
+STAGE 173.308 ft_render_agg count=817 total_ms=6.381
+STAGE 173.313 hb_shape_agg count=227 total_ms=3.034
+STAGE 173.320 ft_render_agg count=819 total_ms=6.385
+STAGE 173.323 ft_render_agg count=821 total_ms=6.386
+STAGE 173.329 ft_render_agg count=823 total_ms=6.390
+STAGE 173.336 ft_render_agg count=825 total_ms=6.395
+STAGE 173.342 ft_render_agg count=827 total_ms=6.398
+STAGE 173.350 ft_render_agg count=829 total_ms=6.403
+STAGE 173.356 ft_render_agg count=831 total_ms=6.407
+STAGE 173.362 hb_shape_agg count=228 total_ms=3.037
+STAGE 173.370 ft_render_agg count=833 total_ms=6.412
+STAGE 173.378 hb_shape_agg count=229 total_ms=3.043
+STAGE 173.385 ft_render_agg count=835 total_ms=6.416
+STAGE 173.390 hb_shape_agg count=230 total_ms=3.045
+STAGE 173.395 ft_render_agg count=837 total_ms=6.419
+STAGE 173.402 ft_render_agg count=839 total_ms=6.424
+STAGE 173.408 ft_render_agg count=841 total_ms=6.429
+STAGE 173.416 ft_render_agg count=843 total_ms=6.434
+STAGE 173.422 ft_render_agg count=845 total_ms=6.438
+STAGE 173.429 ft_render_agg count=847 total_ms=6.443
+STAGE 173.434 hb_shape_agg count=231 total_ms=3.048
+STAGE 173.444 ft_render_agg count=849 total_ms=6.450
+STAGE 173.641 hb_shape_agg count=232 total_ms=3.240
+STAGE 173.651 ft_render_agg count=851 total_ms=6.457
+STAGE 173.661 hb_shape_agg count=233 total_ms=3.243
+STAGE 173.668 ft_render_agg count=853 total_ms=6.461
+STAGE 173.676 hb_shape_agg count=234 total_ms=3.248
+STAGE 173.681 ft_render_agg count=855 total_ms=6.464
+STAGE 173.687 hb_shape_agg count=235 total_ms=3.251
+STAGE 173.695 ft_render_agg count=857 total_ms=6.470
+STAGE 173.702 hb_shape_agg count=236 total_ms=3.255
+STAGE 173.708 ft_render_agg count=859 total_ms=6.473
+STAGE 173.718 hb_shape_agg count=237 total_ms=3.257
+STAGE 173.728 ft_render_agg count=861 total_ms=6.480
+STAGE 173.734 hb_shape_agg count=238 total_ms=3.261
+STAGE 173.743 ft_render_agg count=863 total_ms=6.486
+STAGE 173.749 hb_shape_agg count=239 total_ms=3.264
+STAGE 173.757 ft_render_agg count=865 total_ms=6.489
+STAGE 173.763 hb_shape_agg count=240 total_ms=3.268
+STAGE 173.768 ft_render_agg count=867 total_ms=6.491
+STAGE 173.775 hb_shape_agg count=241 total_ms=3.270
+STAGE 173.789 ft_render_agg count=869 total_ms=6.503
+STAGE 173.792 hb_shape_agg count=242 total_ms=3.271
+STAGE 173.801 ft_render_agg count=871 total_ms=6.510
+STAGE 173.804 hb_shape_agg count=243 total_ms=3.271
+STAGE 173.814 ft_render_agg count=873 total_ms=6.518
+STAGE 173.817 hb_shape_agg count=244 total_ms=3.272
+STAGE 173.830 ft_render_agg count=875 total_ms=6.529
+STAGE 173.833 hb_shape_agg count=245 total_ms=3.273
+STAGE 173.840 ft_render_agg count=877 total_ms=6.533
+STAGE 173.843 hb_shape_agg count=246 total_ms=3.273
+STAGE 173.853 ft_render_agg count=879 total_ms=6.541
+STAGE 173.856 hb_shape_agg count=247 total_ms=3.274
+STAGE 173.867 ft_render_agg count=881 total_ms=6.550
+STAGE 173.870 hb_shape_agg count=248 total_ms=3.275
+STAGE 173.877 ft_render_agg count=883 total_ms=6.554
+STAGE 173.880 hb_shape_agg count=249 total_ms=3.275
+STAGE 173.889 ft_render_agg count=885 total_ms=6.561
+STAGE 173.891 173.930 0.039 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 174.140 hb_shape_agg count=250 total_ms=3.339
+STAGE 174.154 ft_render_agg count=888 total_ms=6.710
+STAGE 174.162 ft_render_agg count=890 total_ms=6.716
+STAGE 174.173 ft_render_agg count=892 total_ms=6.724
+STAGE 174.177 ft_render_agg count=894 total_ms=6.727
+STAGE 174.186 ft_render_agg count=896 total_ms=6.733
+STAGE 174.194 ft_render_agg count=898 total_ms=6.740
+STAGE 174.198 ft_render_agg count=900 total_ms=6.741
+STAGE 174.205 ft_render_agg count=902 total_ms=6.746
+STAGE 174.212 ft_render_agg count=904 total_ms=6.752
+STAGE 174.218 ft_render_agg count=906 total_ms=6.756
+STAGE 174.226 ft_render_agg count=908 total_ms=6.762
+STAGE 174.233 ft_render_agg count=910 total_ms=6.766
+STAGE 174.241 ft_render_agg count=912 total_ms=6.773
+STAGE 174.251 ft_render_agg count=914 total_ms=6.780
+STAGE 174.258 ft_render_agg count=916 total_ms=6.785
+STAGE 174.267 ft_render_agg count=918 total_ms=6.789
+STAGE 174.274 ft_render_agg count=920 total_ms=6.794
+STAGE 174.281 ft_render_agg count=922 total_ms=6.799
+STAGE 174.284 ft_render_agg count=924 total_ms=6.800
+STAGE 174.292 ft_render_agg count=926 total_ms=6.806
+STAGE 174.296 hb_shape_agg count=251 total_ms=3.340
+STAGE 174.298 174.333 0.035 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 174.518 hb_shape_agg count=252 total_ms=3.398
+STAGE 174.527 ft_render_agg count=929 total_ms=6.934
+STAGE 174.532 ft_render_agg count=931 total_ms=6.937
+STAGE 174.539 ft_render_agg count=933 total_ms=6.941
+STAGE 174.548 ft_render_agg count=935 total_ms=6.948
+STAGE 174.551 ft_render_agg count=937 total_ms=6.949
+STAGE 174.557 ft_render_agg count=939 total_ms=6.952
+STAGE 174.564 ft_render_agg count=941 total_ms=6.958
+STAGE 174.570 ft_render_agg count=943 total_ms=6.962
+STAGE 174.577 ft_render_agg count=945 total_ms=6.967
+STAGE 174.587 hb_shape_agg count=253 total_ms=3.406
+STAGE 174.592 ft_render_agg count=947 total_ms=6.969
+STAGE 174.599 ft_render_agg count=949 total_ms=6.973
+STAGE 174.618 ft_render_agg count=951 total_ms=6.991
+STAGE 174.626 ft_render_agg count=953 total_ms=6.996
+STAGE 174.631 ft_render_agg count=955 total_ms=6.998
+STAGE 174.639 ft_render_agg count=957 total_ms=7.004
+STAGE 174.643 ft_render_agg count=959 total_ms=7.006
+STAGE 174.650 ft_render_agg count=961 total_ms=7.012
+STAGE 174.657 ft_render_agg count=963 total_ms=7.016
+STAGE 174.666 ft_render_agg count=965 total_ms=7.023
+STAGE 174.670 ft_render_agg count=967 total_ms=7.025
+STAGE 174.674 ft_render_agg count=969 total_ms=7.026
+STAGE 174.681 ft_render_agg count=971 total_ms=7.031
+STAGE 174.689 ft_render_agg count=973 total_ms=7.037
+STAGE 174.702 ft_render_agg count=975 total_ms=7.048
+STAGE 174.710 ft_render_agg count=977 total_ms=7.054
+STAGE 174.716 ft_render_agg count=979 total_ms=7.058
+STAGE 174.722 ft_render_agg count=981 total_ms=7.062
+STAGE 174.728 hb_shape_agg count=254 total_ms=3.409
+STAGE 174.736 ft_render_agg count=983 total_ms=7.068
+STAGE 174.746 ft_render_agg count=985 total_ms=7.076
+STAGE 174.749 ft_render_agg count=987 total_ms=7.077
+STAGE 174.756 ft_render_agg count=989 total_ms=7.082
+STAGE 174.764 ft_render_agg count=991 total_ms=7.088
+STAGE 174.771 ft_render_agg count=993 total_ms=7.093
+STAGE 174.774 ft_render_agg count=995 total_ms=7.093
+STAGE 174.781 ft_render_agg count=997 total_ms=7.098
+STAGE 174.790 ft_render_agg count=999 total_ms=7.106
+STAGE 174.796 ft_render_agg count=1001 total_ms=7.110
+STAGE 174.806 ft_render_agg count=1003 total_ms=7.117
+STAGE 174.808 ft_render_agg count=1005 total_ms=7.118
+STAGE 174.813 ft_render_agg count=1007 total_ms=7.120
+STAGE 174.820 ft_render_agg count=1009 total_ms=7.125
+STAGE 174.832 hb_shape_agg count=255 total_ms=3.418
+STAGE 174.839 ft_render_agg count=1011 total_ms=7.130
+STAGE 174.846 ft_render_agg count=1013 total_ms=7.134
+STAGE 174.855 ft_render_agg count=1015 total_ms=7.141
+STAGE 174.863 ft_render_agg count=1017 total_ms=7.147
+STAGE 174.867 ft_render_agg count=1019 total_ms=7.149
+STAGE 174.875 ft_render_agg count=1021 total_ms=7.155
+STAGE 174.879 ft_render_agg count=1023 total_ms=7.157
+STAGE 174.886 ft_render_agg count=1025 total_ms=7.162
+STAGE 174.891 ft_render_agg count=1027 total_ms=7.164
+STAGE 174.897 ft_render_agg count=1029 total_ms=7.169
+STAGE 174.904 ft_render_agg count=1031 total_ms=7.173
+STAGE 174.909 ft_render_agg count=1033 total_ms=7.176
+STAGE 174.917 ft_render_agg count=1035 total_ms=7.182
+STAGE 174.923 ft_render_agg count=1037 total_ms=7.186
+STAGE 174.926 ft_render_agg count=1039 total_ms=7.187
+STAGE 174.929 ft_render_agg count=1041 total_ms=7.189
+STAGE 174.936 ft_render_agg count=1043 total_ms=7.193
+STAGE 174.942 ft_render_agg count=1045 total_ms=7.197
+STAGE 174.947 ft_render_agg count=1047 total_ms=7.200
+STAGE 174.955 ft_render_agg count=1049 total_ms=7.205
+STAGE 174.961 ft_render_agg count=1051 total_ms=7.210
+STAGE 174.971 ft_render_agg count=1053 total_ms=7.217
+STAGE 174.979 ft_render_agg count=1055 total_ms=7.223
+STAGE 174.986 ft_render_agg count=1057 total_ms=7.228
+STAGE 174.995 ft_render_agg count=1059 total_ms=7.232
+STAGE 175.009 ft_render_agg count=1061 total_ms=7.244
+STAGE 175.036 hb_shape_agg count=256 total_ms=3.435
+STAGE 175.044 ft_render_agg count=1063 total_ms=7.250
+STAGE 175.052 ft_render_agg count=1065 total_ms=7.255
+STAGE 175.058 ft_render_agg count=1067 total_ms=7.259
+STAGE 175.064 ft_render_agg count=1069 total_ms=7.262
+STAGE 175.073 ft_render_agg count=1071 total_ms=7.268
+STAGE 175.078 ft_render_agg count=1073 total_ms=7.270
+STAGE 175.086 ft_render_agg count=1075 total_ms=7.276
+STAGE 175.093 ft_render_agg count=1077 total_ms=7.281
+STAGE 175.099 ft_render_agg count=1079 total_ms=7.285
+STAGE 175.107 ft_render_agg count=1081 total_ms=7.291
+STAGE 175.113 ft_render_agg count=1083 total_ms=7.295
+STAGE 175.119 ft_render_agg count=1085 total_ms=7.299
+STAGE 175.125 ft_render_agg count=1087 total_ms=7.303
+STAGE 175.133 ft_render_agg count=1089 total_ms=7.308
+STAGE 175.141 ft_render_agg count=1091 total_ms=7.314
+STAGE 175.147 ft_render_agg count=1093 total_ms=7.318
+STAGE 175.154 ft_render_agg count=1095 total_ms=7.323
+STAGE 175.158 ft_render_agg count=1097 total_ms=7.325
+STAGE 175.163 ft_render_agg count=1099 total_ms=7.328
+STAGE 175.170 ft_render_agg count=1101 total_ms=7.333
+STAGE 175.175 ft_render_agg count=1103 total_ms=7.336
+STAGE 175.184 ft_render_agg count=1105 total_ms=7.342
+STAGE 175.191 ft_render_agg count=1107 total_ms=7.347
+STAGE 175.198 ft_render_agg count=1109 total_ms=7.352
+STAGE 175.205 ft_render_agg count=1111 total_ms=7.357
+STAGE 175.209 ft_render_agg count=1113 total_ms=7.359
+STAGE 175.216 ft_render_agg count=1115 total_ms=7.363
+STAGE 175.223 ft_render_agg count=1117 total_ms=7.368
+STAGE 175.229 ft_render_agg count=1119 total_ms=7.371
+STAGE 175.233 ft_render_agg count=1121 total_ms=7.374
+STAGE 175.239 ft_render_agg count=1123 total_ms=7.378
+STAGE 175.244 ft_render_agg count=1125 total_ms=7.380
+STAGE 175.253 ft_render_agg count=1127 total_ms=7.387
+STAGE 175.257 ft_render_agg count=1129 total_ms=7.389
+STAGE 175.263 ft_render_agg count=1131 total_ms=7.393
+STAGE 175.269 ft_render_agg count=1133 total_ms=7.397
+STAGE 175.273 ft_render_agg count=1135 total_ms=7.398
+STAGE 175.281 hb_shape_agg count=257 total_ms=3.441
+STAGE 175.288 ft_render_agg count=1137 total_ms=7.403
+STAGE 175.291 ft_render_agg count=1139 total_ms=7.403
+STAGE 175.300 ft_render_agg count=1141 total_ms=7.411
+STAGE 175.307 ft_render_agg count=1143 total_ms=7.415
+STAGE 175.312 ft_render_agg count=1145 total_ms=7.418
+STAGE 175.320 ft_render_agg count=1147 total_ms=7.424
+STAGE 175.326 ft_render_agg count=1149 total_ms=7.428
+STAGE 175.333 ft_render_agg count=1151 total_ms=7.433
+STAGE 175.341 ft_render_agg count=1153 total_ms=7.439
+STAGE 175.349 ft_render_agg count=1155 total_ms=7.444
+STAGE 175.357 ft_render_agg count=1157 total_ms=7.450
+STAGE 175.364 ft_render_agg count=1159 total_ms=7.456
+STAGE 175.370 ft_render_agg count=1161 total_ms=7.459
+STAGE 175.376 ft_render_agg count=1163 total_ms=7.463
+STAGE 175.386 ft_render_agg count=1165 total_ms=7.471
+STAGE 175.388 175.418 0.030 FT_New_Face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+STAGE 176.127 hb_shape_agg count=258 total_ms=3.836
+STAGE 176.174 ft_render_agg count=1168 total_ms=7.813
+STAGE 176.186 hb_shape_agg count=259 total_ms=3.844
+STAGE 176.193 ft_render_agg count=1170 total_ms=7.818
+STAGE 176.197 ft_render_agg count=1172 total_ms=7.819
+STAGE 176.201 ft_render_agg count=1174 total_ms=7.821
+STAGE 176.213 ft_render_agg count=1176 total_ms=7.830
+STAGE 176.218 ft_render_agg count=1178 total_ms=7.834
+STAGE 176.224 ft_render_agg count=1180 total_ms=7.837
+STAGE 176.230 ft_render_agg count=1182 total_ms=7.841
+STAGE 176.233 ft_render_agg count=1184 total_ms=7.843
+STAGE 176.240 ft_render_agg count=1186 total_ms=7.847
+STAGE 176.243 ft_render_agg count=1188 total_ms=7.849
+STAGE 176.251 ft_render_agg count=1190 total_ms=7.852
+STAGE 176.256 hb_shape_agg count=260 total_ms=3.848
+STAGE 176.262 ft_render_agg count=1192 total_ms=7.855
+STAGE 176.268 ft_render_agg count=1194 total_ms=7.859
+STAGE 176.276 ft_render_agg count=1196 total_ms=7.865
+STAGE 176.280 hb_shape_agg count=261 total_ms=3.849
+STAGE 176.291 ft_render_agg count=1198 total_ms=7.870
+STAGE 176.299 ft_render_agg count=1200 total_ms=7.876
+STAGE 176.316 176.547 0.231 wgpuSurfaceGetCurrentTexture exit
+STAGE 176.558 176.581 0.023 wgpuQueueWriteBuffer bytes=8
+STAGE 176.584 179.722 3.138 wgpuQueueWriteTexture bytes=4194304
+STAGE 179.736 179.745 0.008 wgpuQueueWriteBuffer bytes=16
+STAGE 179.747 179.776 0.029 wgpuQueueWriteBuffer bytes=37184
+STAGE 179.778 179.783 0.005 wgpuQueueWriteBuffer bytes=4672
+STAGE 179.787 179.795 0.008 wgpuDeviceCreateBuffer exit
+STAGE 179.806 179.807 0.001 wgpuDeviceCreateBuffer exit
+STAGE 179.944 179.986 0.043 wgpuQueueSubmit exit
+STAGE 179.991 223.766 43.775 wgpuSurfacePresent exit
+STAGE 223.797 223.857 0.060 wgpuDevicePoll exit
+STAGE 224.571 hb_shape_agg count=262 total_ms=3.880
+STAGE 224.913 hb_shape_agg count=263 total_ms=3.886
+STAGE 224.940 hb_shape_agg count=264 total_ms=3.891
+STAGE 224.956 hb_shape_agg count=265 total_ms=3.895
+STAGE 225.020 hb_shape_agg count=266 total_ms=3.902
+STAGE 225.050 hb_shape_agg count=267 total_ms=3.909
+STAGE 225.081 225.138 0.057 wgpuSurfaceGetCurrentTexture exit
+STAGE 225.150 225.239 0.089 wgpuQueueWriteBuffer bytes=8
+STAGE 225.242 225.245 0.003 wgpuQueueWriteBuffer bytes=16
+STAGE 225.247 225.252 0.005 wgpuQueueWriteBuffer bytes=37184
+STAGE 225.254 225.257 0.002 wgpuQueueWriteBuffer bytes=4672
+STAGE 225.260 225.266 0.005 wgpuDeviceCreateBuffer exit
+STAGE 225.274 225.275 0.001 wgpuDeviceCreateBuffer exit
+STAGE 225.343 225.373 0.030 wgpuQueueSubmit exit
+STAGE 225.377 254.154 28.777 wgpuSurfacePresent exit
+STAGE 254.196 254.276 0.080 wgpuDevicePoll exit

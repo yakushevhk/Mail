@@ -1,0 +1,11 @@
+evidence/2027-01-02-first-content/perf/input-realistic-100k-baseline.csv
+  capture-control-list-no-input: n=5 median=1.914 mean=2.034 min=1.808 max=2.361
+  capture-control-search-no-input: n=3 median=1.835 mean=1.954 min=1.826 max=2.200
+  cold-index-third-byte: n=1 median=419.735 mean=419.735 min=419.735 max=419.735
+  warm-full-query-final-byte: n=12 median=84.928 mean=84.474 min=71.981 max=93.057
+evidence/2027-01-02-first-content/perf/input-realistic-100k-current.csv
+  capture-control-list-no-input: n=5 median=1.898 mean=1.963 min=1.763 max=2.226
+  capture-control-search-no-input: n=3 median=1.462 mean=1.959 min=1.281 max=3.133
+  cold-index-third-byte: n=1 median=365.683 mean=365.683 min=365.683 max=365.683
+  warm-full-query-final-byte: n=12 median=58.365 mean=60.146 min=57.397 max=72.790
+paired-ish warm medians: first=84.928 second=58.365 delta=-26.563

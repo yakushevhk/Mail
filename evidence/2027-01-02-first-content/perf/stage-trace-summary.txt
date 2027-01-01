@@ -1,0 +1,46 @@
+fixture 1000
+baseline events
+  STAGE 12.137 12.544 0.407 xcb_connect exit
+  STAGE 13.537 15.907 2.370 xkb_keymap_new_from_names exit
+  STAGE 17.345 17.345 0.001 xcb_map_window exit
+  STAGE 17.366 61.157 43.791 wgpuCreateInstance exit
+  STAGE 63.061 63.257 0.196 wgpuInstanceCreateSurface exit
+  STAGE 87.481 87.518 0.037 FT_Init_FreeType exit
+  STAGE 87.521 90.886 3.365 FcInit exit
+  STAGE 99.990 110.545 10.555 wgpuDeviceCreateRenderPipeline exit
+  STAGE 195.457 258.055 62.597 wgpuSurfacePresent exit
+  STAGE 192.350 ft_render_agg count=1259 total_ms=7.198
+current events
+  STAGE 11.894 12.026 0.132 xcb_connect exit
+  STAGE 12.194 14.619 2.425 xkb_keymap_new_from_names exit
+  STAGE 16.610 16.610 0.001 xcb_map_window exit
+  STAGE 16.631 58.302 41.671 wgpuCreateInstance exit
+  STAGE 60.467 60.692 0.224 wgpuInstanceCreateSurface exit
+  STAGE 74.523 74.557 0.035 FT_Init_FreeType exit
+  STAGE 74.560 78.081 3.520 FcInit exit
+  STAGE 86.926 97.601 10.676 wgpuDeviceCreateRenderPipeline exit
+  STAGE 179.991 223.766 43.775 wgpuSurfacePresent exit
+  STAGE 176.299 ft_render_agg count=1200 total_ms=7.876
+fixture 100000
+baseline events
+  STAGE 12.840 13.053 0.212 xcb_connect exit
+  STAGE 13.262 15.924 2.663 xkb_keymap_new_from_names exit
+  STAGE 27.195 27.196 0.000 xcb_map_window exit
+  STAGE 27.232 71.879 44.647 wgpuCreateInstance exit
+  STAGE 74.155 74.393 0.238 wgpuInstanceCreateSurface exit
+  STAGE 90.088 90.125 0.037 FT_Init_FreeType exit
+  STAGE 90.128 94.216 4.087 FcInit exit
+  STAGE 104.399 118.050 13.651 wgpuDeviceCreateRenderPipeline exit
+  STAGE 214.908 288.389 73.481 wgpuSurfacePresent exit
+  STAGE 211.496 ft_render_agg count=1255 total_ms=7.216
+current events
+  STAGE 15.072 17.605 2.533 xcb_connect exit
+  STAGE 17.812 20.653 2.841 xkb_keymap_new_from_names exit
+  STAGE 21.541 21.541 0.001 xcb_map_window exit
+  STAGE 21.560 67.061 45.501 wgpuCreateInstance exit
+  STAGE 69.130 69.348 0.219 wgpuInstanceCreateSurface exit
+  STAGE 83.614 83.650 0.036 FT_Init_FreeType exit
+  STAGE 83.653 87.354 3.701 FcInit exit
+  STAGE 96.637 107.719 11.082 wgpuDeviceCreateRenderPipeline exit
+  STAGE 199.366 242.580 43.214 wgpuSurfacePresent exit
+  STAGE 196.454 ft_render_agg count=1188 total_ms=7.431

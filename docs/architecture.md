@@ -108,6 +108,8 @@ At 50k/100k scale the shell therefore:
 
 Large fixture construction is also allocation-aware. After the native window map request, construction of a 50k/100k corpus runs on the scoped task pool while native GPU/font initialization proceeds independently. The complete corpus is still installed before the first event-loop draw, so behavior is unchanged, but the transient construction allocation stream is separated from the main thread's later render/input allocation stream. Reader rendering likewise counts a generated singleton conversation without cloning it a second time; the materialized open message is reused, and a conversation vector is built only when there are multiple resident messages to expand.
 
+First-frame rendering is also overdraw-aware. The shell does not paint a full-screen root background underneath the opaque titlebar, sidebar, list, and reader panes because those panes already tile the supported client area; the invisible duplicate fragment pass was measurable on the software X11/Vulkan host. Transient startup toast overlays are likewise not spent in the critical first paint when startup state is already visible in the account/status chrome. This is not progressive blanking: the first submitted frame still contains the correct list, reader, sidebar, and command chrome. A prototype that deferred the reader to a second frame was measured and rejected because it did not meaningfully improve list-first wall time while delaying complete reader readiness.
+
 This is a demo-corpus design, not a claim about production mail storage. A real provider cache will need transactional indexed storage, but the same principle applies: list projections should remain compact and bodies/attachments should be loaded intentionally.
 
 ## Composer

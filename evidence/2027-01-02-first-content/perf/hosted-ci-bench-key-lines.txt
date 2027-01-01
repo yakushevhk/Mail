@@ -1,0 +1,3 @@
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2027-01-01T23:08:34.2961748Z bloodmail.bench_realistic_incremental_update_100000              21685        30406  71.7 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2027-01-01T23:08:34.2976121Z bloodmail.bench_typed_search_prefix_cold_update_100000          631392       648438  28.2 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2027-01-01T23:08:34.2987442Z bench: 29 benchmarks (-O3)

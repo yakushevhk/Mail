@@ -1,0 +1,14 @@
+file: evidence/2027-01-02-first-content/perf/paired-startup-rss-50000-n30.csv
+baseline
+  first_window_ms: median=32.000 mean=35.700 min=27.000 max=66.000
+  rss_kb: median=172744.000 mean=172730.933 min=172412.000 max=173032.000
+  pss_kb: median=113642.000 mean=113637.667 min=113368.000 max=113877.000
+  threads: median=38.000 mean=38.000 min=38.000 max=38.000
+  idle_cpu_percent: median=0.000 mean=0.011 min=0.000 max=0.333
+current
+  first_window_ms: median=33.500 mean=36.267 min=28.000 max=61.000
+  rss_kb: median=172248.000 mean=172266.533 min=171732.000 max=172648.000
+  pss_kb: median=113559.000 mean=113544.233 min=113311.000 max=113833.000
+  threads: median=38.000 mean=38.000 min=38.000 max=38.000
+  idle_cpu_percent: median=0.000 mean=0.011 min=0.000 max=0.333
+paired_first_window_delta_ms: median=0.500 mean=0.567 min=-34.000 max=30.000 positive=15 negative=14

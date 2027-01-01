@@ -1,0 +1,47 @@
+720512 connect(5, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+720512 connect(6, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+720512 connect(6, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+720512 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+720512 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+720512 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+720512 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+720512 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+720512 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+720512 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+720512 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+720547 +++ killed by SIGKILL +++
+720545 +++ killed by SIGKILL +++
+720540 +++ killed by SIGKILL +++
+720535 +++ killed by SIGKILL +++
+720532 +++ killed by SIGKILL +++
+720531 +++ killed by SIGKILL +++
+720530 +++ killed by SIGKILL +++
+720529 +++ killed by SIGKILL +++
+720524 +++ killed by SIGKILL +++
+720523 +++ killed by SIGKILL +++
+720518 +++ killed by SIGKILL +++
+720517 +++ killed by SIGKILL +++
+720516 +++ killed by SIGKILL +++
+720515 +++ killed by SIGKILL +++
+720514 +++ killed by SIGKILL +++
+720513 +++ killed by SIGKILL +++
+720546 +++ killed by SIGKILL +++
+720544 +++ killed by SIGKILL +++
+720543 +++ killed by SIGKILL +++
+720542 +++ killed by SIGKILL +++
+720539 +++ killed by SIGKILL +++
+720538 +++ killed by SIGKILL +++
+720537 +++ killed by SIGKILL +++
+720534 +++ killed by SIGKILL +++
+720533 +++ killed by SIGKILL +++
+720528 +++ killed by SIGKILL +++
+720527 +++ killed by SIGKILL +++
+720526 +++ killed by SIGKILL +++
+720525 +++ killed by SIGKILL +++
+720522 +++ killed by SIGKILL +++
+720520 +++ killed by SIGKILL +++
+720519 +++ killed by SIGKILL +++
+720521 +++ killed by SIGKILL +++
+720541 +++ killed by SIGKILL +++
+720536 +++ killed by SIGKILL +++
+720512 +++ killed by SIGKILL +++

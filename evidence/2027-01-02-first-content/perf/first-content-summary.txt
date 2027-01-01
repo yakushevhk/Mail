@@ -1,0 +1,15 @@
+evidence/2027-01-02-first-content/perf/startup-events-1000-n30.csv
+  baseline median=257.176 mean=262.074 min=236.069 max=300.590
+  current  median=243.394 mean=249.615 min=218.098 max=413.633
+  reduction median-of-medians=5.36% mean=4.75% paired-ratio-median=6.47% paired-ratio-mean=4.46% improved=25/30
+  paired delta median=-15.639 mean=-12.459 min=-55.922 max=161.104
+evidence/2027-01-02-first-content/perf/startup-events-50000-n30.csv
+  baseline median=261.909 mean=267.554 min=233.375 max=421.729
+  current  median=240.056 mean=243.040 min=215.347 max=337.709
+  reduction median-of-medians=8.34% mean=9.16% paired-ratio-median=8.19% paired-ratio-mean=8.51% improved=27/30
+  paired delta median=-21.606 mean=-24.514 min=-173.898 max=29.215
+evidence/2027-01-02-first-content/perf/startup-events-100000-n30.csv
+  baseline median=334.591 mean=353.039 min=247.626 max=509.740
+  current  median=294.560 mean=322.606 min=252.639 max=458.641
+  reduction median-of-medians=11.96% mean=8.62% paired-ratio-median=8.01% paired-ratio-mean=8.19% improved=22/30
+  paired delta median=-33.448 mean=-30.433 min=-142.653 max=45.979
