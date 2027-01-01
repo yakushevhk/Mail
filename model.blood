@@ -298,9 +298,24 @@ pub fn message_matches_ci_search(message: Message, search: AsciiCiSearch) -> boo
 /// `positions` maps a slot back to the current source vector index after edits
 /// or ordering changes. The index is intentionally lazy in the application so
 /// startup and idle memory do not pay for search data the user never invokes.
+pub struct PostingList {
+    pub dense: bool
+    pub sparse: Vec<u32>
+    pub words: Vec<u64>
+    pub count: u64
+}
+
+pub fn PostingList.empty() -> PostingList {
+    PostingList { dense: false, sparse: [], words: [], count: 0u64 }
+}
+
+pub fn posting_list_len(postings: PostingList) -> u64 {
+    postings.count
+}
+
 pub struct CorpusSearchIndex {
-    pub postings: std.Map<u64, Vec<u32>>
-    pub token_postings: std.Map<str, Vec<u32>>
+    pub postings: std.Map<u64, PostingList>
+    pub token_postings: std.Map<u64, PostingList>
     pub positions: Vec<u32>
     pub slots_by_id: std.Map<str, u32>
     pub alive: Vec<bool>
@@ -349,27 +364,177 @@ pub fn corpus_search_trigrams(text: str) -> Vec<u64> {
     keys.items()
 }
 
+priv fn posting_dense_word_count(slot_capacity: u64) -> u64 {
+    (slot_capacity + 63u64) / 64u64
+}
+
+priv fn posting_dense_cost(slot_capacity: u64) -> u64 {
+    posting_dense_word_count(slot_capacity) * 8u64
+}
+
+priv fn posting_set_dense_bit(mut postings: PostingList, slot: u32) {
+    let slot64 = slot.to_u64()
+    let word_ix = slot64 / 64u64
+    let bit_ix = slot64 % 64u64
+    if postings.words.len() <= word_ix {
+        let missing = word_ix + 1u64 - postings.words.len()
+        postings.words.reserve(missing)
+        for _ in 0..missing {
+            postings.words.push(0u64)
+        }
+    }
+    let mask = 1u64 << bit_ix
+    if (postings.words[word_ix] & mask) == 0u64 {
+        postings.words[word_ix] = postings.words[word_ix] | mask
+        postings.count += 1u64
+    }
+}
+
+priv fn posting_convert_sparse_to_dense(mut postings: PostingList, slot_capacity: u64) {
+    let word_count = posting_dense_word_count(slot_capacity)
+    let words: Vec<u64> = Vec.with_capacity(word_count)
+    for _ in 0..word_count {
+        words.push(0u64)
+    }
+    postings.count = 0u64
+    postings.dense = true
+    postings.words = move words
+    for i in 0..postings.sparse.len() {
+        posting_set_dense_bit(mut postings, postings.sparse[i])
+    }
+    postings.sparse.clear()
+}
+
+priv fn posting_convert_dense_to_sparse(mut postings: PostingList) {
+    let sparse: Vec<u32> = Vec.with_capacity(postings.count)
+    for word_ix in 0..postings.words.len() {
+        let word = postings.words[word_ix]
+        while word != 0u64 {
+            let bit_ix = word.trailing_zeros()
+            sparse.push((word_ix * 64u64 + bit_ix).to_u32())
+            word = word & (word - 1u64)
+        }
+    }
+    postings.sparse = move sparse
+    postings.words.clear()
+    postings.dense = false
+}
+
+priv fn posting_insert_sparse(mut postings: PostingList, slot: u32) -> bool {
+    if postings.sparse.len() == 0u64 {
+        postings.sparse.push(slot)
+        postings.count += 1u64
+        return true
+    }
+    let last = postings.sparse[postings.sparse.len() - 1u64]
+    if slot == last { return false }
+    if slot > last {
+        postings.sparse.push(slot)
+        postings.count += 1u64
+        return true
+    }
+
+    let present = for existing in postings.sparse {
+        if existing == slot { break true }
+    } else { false }
+    if present { return false }
+    let sorted: Vec<u32> = Vec.with_capacity(postings.sparse.len() + 1u64)
+    let inserted = false
+    for existing in postings.sparse {
+        if !inserted && slot < existing {
+            sorted.push(slot)
+            inserted = true
+        }
+        sorted.push(existing)
+    }
+    if !inserted { sorted.push(slot) }
+    postings.sparse = move sorted
+    postings.count += 1u64
+    true
+}
+
+/// Insert one stable slot into a posting list. Trigram lists may adapt to a
+/// dense bitmap once a bitmap is smaller than sorted `u32` entries; token-prefix
+/// lists pass `allow_dense = false` because they are the dominant broad-query
+/// path and direct vector iteration is measurably faster. Duplicate inserts are
+/// no-ops because postings are logical sets.
+priv fn posting_list_insert(mut postings: PostingList, slot: u32, slot_capacity: u64, allow_dense: bool) {
+    let capacity = if slot_capacity > slot.to_u64() + 1u64 { slot_capacity } else { slot.to_u64() + 1u64 }
+    if postings.dense {
+        posting_set_dense_bit(mut postings, slot)
+        return
+    }
+    if !posting_insert_sparse(mut postings, slot) { return }
+    if allow_dense && postings.count * 4u64 >= posting_dense_cost(capacity) {
+        posting_convert_sparse_to_dense(mut postings, capacity)
+    }
+}
+
+/// Remove a slot. Dense trigram bitmaps clear one bit in O(1); direct sparse
+/// vectors are rebuilt only for keys touched by the document. Dense lists
+/// convert back when their sparse form is at least twice as small.
+priv fn posting_list_remove(mut postings: PostingList, slot: u32, slot_capacity: u64) -> bool {
+    if postings.dense {
+        let slot64 = slot.to_u64()
+        let word_ix = slot64 / 64u64
+        if word_ix < postings.words.len() {
+            let mask = 1u64 << (slot64 % 64u64)
+            if (postings.words[word_ix] & mask) != 0u64 {
+                postings.words[word_ix] = postings.words[word_ix] & (std.u64.MAX ^ mask)
+                postings.count -= 1u64
+            }
+        }
+        if postings.count == 0u64 { return false }
+        let dense_cost = posting_dense_cost(slot_capacity)
+        if postings.count * 8u64 < dense_cost {
+            posting_convert_dense_to_sparse(mut postings)
+        }
+        return postings.count > 0u64
+    }
+
+    let kept: Vec<u32> = Vec.with_capacity(postings.sparse.len())
+    for existing in postings.sparse {
+        if existing != slot { kept.push(existing) }
+    }
+    postings.count = kept.len()
+    postings.sparse = move kept
+    postings.count > 0u64
+}
+
 priv fn corpus_search_insert_posting(mut index: CorpusSearchIndex, key: u64, slot: u32) {
-    let postings = if index.postings.remove(key) is .Some(existing) { existing } else { [] }
-    postings.push(slot)
+    let postings = if index.postings.remove(key) is .Some(existing) { existing } else { PostingList.empty() }
+    posting_list_insert(mut postings, slot, index.positions.len(), true)
     index.postings.insert(key, move postings)
 }
 
-priv fn corpus_search_insert_token_posting(mut index: CorpusSearchIndex, key: str, slot: u32) {
-    let postings = if index.token_postings.remove(key) is .Some(existing) { existing } else { [] }
-    postings.push(slot)
-    index.token_postings.insert(key.clone(), move postings)
+priv fn corpus_search_insert_token_posting(mut index: CorpusSearchIndex, key: u64, slot: u32) {
+    let postings = if index.token_postings.remove(key) is .Some(existing) { existing } else { PostingList.empty() }
+    posting_list_insert(mut postings, slot, index.positions.len(), false)
+    index.token_postings.insert(key, move postings)
 }
 
 priv fn ascii_alpha_byte(b: u8) -> bool {
     (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8)
 }
 
+/// Pack a lowercase ASCII alphabetic prefix into a collision-free `u64` key:
+/// five bits per letter (a=1 through z=26) in positions 0..59 and the prefix
+/// length in the top four bits. This avoids allocating temporary strings for
+/// every token prefix while preserving the exact ASCII-only token semantics.
+pub fn corpus_token_prefix_key(text: str, start: u64, len: u64) -> u64 {
+    let key = len << 60u64
+    for ix in 0..len {
+        let letter = ascii_lower_byte(text.byte(start + ix)).to_u64() - 96u64
+        key = key | (letter << (ix * 5u64))
+    }
+    key
+}
+
 /// Add ASCII alphabetic token prefixes (three through twelve bytes, capped at
 /// the token length) to `keys`. Numeric and punctuation-heavy queries still use
 /// the trigram postings; these prefixes make broad token-prefix queries
 /// authoritative without copying every numeric token in a large corpus.
-priv fn corpus_search_collect_token_prefixes(text: str, mut keys: std.Set<str>) {
+priv fn corpus_search_collect_token_prefixes(text: str, mut keys: std.Set<u64>) {
     let start = text.len()
     let i = 0u64
     while i <= text.len() {
@@ -380,10 +545,14 @@ priv fn corpus_search_collect_token_prefixes(text: str, mut keys: std.Set<str>) 
             let token_len = i - start
             if token_len >= 3u64 {
                 let limit = if token_len < 12u64 { token_len } else { 12u64 }
-                let prefix_len = 3u64
+                let rolling = 0u64
+                let prefix_len = 1u64
                 while prefix_len <= limit {
-                    let prefix_owned = text[start..start + prefix_len].clone()
-                    keys.insert(std.text.ascii_lower_str(prefix_owned))
+                    let letter = ascii_lower_byte(text.byte(start + prefix_len - 1u64)).to_u64() - 96u64
+                    rolling = rolling | (letter << ((prefix_len - 1u64) * 5u64))
+                    if prefix_len >= 3u64 {
+                        keys.insert((prefix_len << 60u64) | rolling)
+                    }
                     prefix_len += 1u64
                 }
             }
@@ -393,12 +562,9 @@ priv fn corpus_search_collect_token_prefixes(text: str, mut keys: std.Set<str>) 
     }
 }
 
-/// Index several independent fields as one logical document. A per-document
-/// set prevents repeated words inside a field from repeating the slot in one
-/// posting list; candidates are still verified by the oracle afterwards.
-pub fn corpus_search_index_texts(mut index: CorpusSearchIndex, slot: u32, texts: Vec<str>) {
-    let keys = std.Set.new<u64>()
-    let token_keys = std.Set.new<str>()
+priv fn corpus_search_collect_document_keys(texts: Vec<str>, mut keys: std.Set<u64>, mut token_keys: std.Set<u64>) {
+    keys.clear()
+    token_keys.clear()
     for text in texts {
         if text.len() >= 3u64 {
             for start in 0..(text.len() - 2u64) {
@@ -407,34 +573,40 @@ pub fn corpus_search_index_texts(mut index: CorpusSearchIndex, slot: u32, texts:
         }
         corpus_search_collect_token_prefixes(text, mut token_keys)
     }
-    for key in keys.items() {
+}
+
+/// Index several independent fields as one logical document while reusing the
+/// caller's key sets. Bulk lazy construction uses this to avoid allocating a
+/// fresh pair of hash sets and temporary token strings for every document.
+pub fn corpus_search_index_texts_with_scratch(mut index: CorpusSearchIndex, slot: u32, texts: Vec<str>, mut keys: std.Set<u64>, mut token_keys: std.Set<u64>) {
+    corpus_search_collect_document_keys(texts, mut keys, mut token_keys)
+    for key in keys.items_view() {
         corpus_search_insert_posting(mut index, key, slot)
     }
-    for token_key in token_keys.items() {
+    for token_key in token_keys.items_view() {
         corpus_search_insert_token_posting(mut index, token_key, slot)
     }
 }
 
+/// Index several independent fields as one logical document. A per-document
+/// set prevents repeated words inside a field from repeating the slot in one
+/// posting list; candidates are still verified by the oracle afterwards.
+pub fn corpus_search_index_texts(mut index: CorpusSearchIndex, slot: u32, texts: Vec<str>) {
+    corpus_search_index_texts_with_scratch(mut index, slot, texts, mut std.Set.new<u64>(), mut std.Set.new<u64>())
+}
+
 priv fn corpus_search_remove_key_slot(mut index: CorpusSearchIndex, key: u64, slot: u32) {
     if index.postings.remove(key) is .Some(postings) {
-        let kept: Vec<u32> = []
-        for existing in postings {
-            if existing != slot { kept.push(existing) }
-        }
-        if kept.len() > 0u64 {
-            index.postings.insert(key, move kept)
+        if posting_list_remove(mut postings, slot, index.positions.len()) {
+            index.postings.insert(key, move postings)
         }
     }
 }
 
-priv fn corpus_search_remove_token_slot(mut index: CorpusSearchIndex, key: str, slot: u32) {
+priv fn corpus_search_remove_token_slot(mut index: CorpusSearchIndex, key: u64, slot: u32) {
     if index.token_postings.remove(key) is .Some(postings) {
-        let kept: Vec<u32> = []
-        for existing in postings {
-            if existing != slot { kept.push(existing) }
-        }
-        if kept.len() > 0u64 {
-            index.token_postings.insert(key.clone(), move kept)
+        if posting_list_remove(mut postings, slot, index.positions.len()) {
+            index.token_postings.insert(key, move postings)
         }
     }
 }
@@ -442,7 +614,7 @@ priv fn corpus_search_remove_token_slot(mut index: CorpusSearchIndex, key: str, 
 /// Remove all keys for independent fields belonging to one logical document.
 pub fn corpus_search_remove_texts(mut index: CorpusSearchIndex, slot: u32, texts: Vec<str>) {
     let keys = std.Set.new<u64>()
-    let token_keys = std.Set.new<str>()
+    let token_keys = std.Set.new<u64>()
     for text in texts {
         if text.len() >= 3u64 {
             for start in 0..(text.len() - 2u64) {

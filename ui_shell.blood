@@ -616,10 +616,12 @@ priv fn message_searchable_texts(message: Message) -> Vec<str> {
 
 priv fn rebuild_corpus_search_index(mut s: AppState) {
     corpus_search_index_clear(mut s.search_index)
+    let trigram_scratch = std.Set.new<u64>()
+    let token_scratch = std.Set.new<u64>()
     for position in 0..s.threads.len() {
         let texts = thread_searchable_texts(s, s.threads[position])
         let slot = corpus_search_register_thread(mut s.search_index, s.threads[position].id, position)
-        corpus_search_index_texts(mut s.search_index, slot, texts)
+        corpus_search_index_texts_with_scratch(mut s.search_index, slot, texts, mut trigram_scratch, mut token_scratch)
     }
     // Materialized local/imported messages are part of the same logical
     // document as their thread summary. Indexing their body and attachment
@@ -665,6 +667,21 @@ priv fn corpus_index_covers_query(s: AppState, search: AsciiCiSearch) -> bool {
     true
 }
 
+@inline(always)
+priv fn indexed_candidate_position(s: AppState, slot: u32, kind: LabelKind, custom_name: str, mut seen_positions: std.Set<u64>) -> Option<u64> {
+    let slot_ix = slot.to_u64()
+    if slot_ix >= s.search_index.positions.len() || !s.search_index.alive[slot_ix] { return .None }
+    let position = s.search_index.positions[slot_ix].to_u64()
+    if position >= s.threads.len() { return .None }
+    if s.search_index.dedupe_required && !seen_positions.insert(position) { return .None }
+    let thread = s.threads[position]
+    let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
+    if in_projection && thread_matches_account(s, thread) && (!s.unread_only || thread.unread_count > 0u64) {
+        return .Some(position)
+    }
+    .None
+}
+
 /// Candidate-based visible projection. The rarest query trigram selects stable
 /// slots, slots map to current vector positions, and every candidate is then
 /// checked with the exact same oracle as the full scan. Duplicate posting
@@ -678,8 +695,8 @@ priv fn indexed_visible_thread_indices(s: AppState, search: AsciiCiSearch, scale
     let missing = for start in 0..(needle.len() - 2u64) {
         let key = corpus_trigram_key(needle, start)
         if s.search_index.postings.get_view(key) is .Some(postings) {
-            if postings.len() < best_len {
-                best_len = postings.len()
+            if posting_list_len(postings) < best_len {
+                best_len = posting_list_len(postings)
                 best_key = key
             }
         } else {
@@ -702,35 +719,52 @@ priv fn indexed_visible_thread_indices(s: AppState, search: AsciiCiSearch, scale
     }
     let filtered: Vec<u64> = []
     let seen_positions = std.Set.new<u64>()
-    if token_prefix_query && s.search_index.token_postings.get_view(needle) is .Some(postings) {
-        let token_filtered: Vec<u64> = Vec.with_capacity(postings.len())
-        for slot in postings {
-            let slot_ix = slot.to_u64()
-            if slot_ix >= s.search_index.positions.len() || !s.search_index.alive[slot_ix] { continue }
-            let position = s.search_index.positions[slot_ix].to_u64()
-            if position >= s.threads.len() { continue }
-            if s.search_index.dedupe_required && !seen_positions.insert(position) { continue }
-            let thread = s.threads[position]
-            let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
-            if in_projection && thread_matches_account(s, thread) && (!s.unread_only || thread.unread_count > 0u64) {
-                token_filtered.push(position)
+    if token_prefix_query && s.search_index.token_postings.get_view(corpus_token_prefix_key(needle, 0u64, needle.len())) is .Some(postings) {
+        let token_filtered: Vec<u64> = Vec.with_capacity(posting_list_len(postings))
+        if postings.dense {
+            for word_ix in 0..postings.words.len() {
+                let word = postings.words[word_ix]
+                while word != 0u64 {
+                    let bit_ix = word.trailing_zeros()
+                    let slot = (word_ix * 64u64 + bit_ix).to_u32()
+                    if indexed_candidate_position(s, slot, kind, custom_name, mut seen_positions) is .Some(position) {
+                        token_filtered.push(position)
+                    }
+                    word = word & (word - 1u64)
+                }
+            }
+        } else {
+            for slot in postings.sparse {
+                if indexed_candidate_position(s, slot, kind, custom_name, mut seen_positions) is .Some(position) {
+                    token_filtered.push(position)
+                }
             }
         }
         return .Some(sort_visible_thread_indices(move token_filtered, s.threads, s.sort_mode))
     }
 
     if s.search_index.postings.get_view(best_key) is .Some(postings) {
-        for slot in postings {
-            let slot_ix = slot.to_u64()
-            if slot_ix >= s.search_index.positions.len() || !s.search_index.alive[slot_ix] { continue }
-            let position = s.search_index.positions[slot_ix].to_u64()
-            if position >= s.threads.len() { continue }
-            if s.search_index.dedupe_required && !seen_positions.insert(position) { continue }
-            let thread = s.threads[position]
-            let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
-            if !(in_projection && thread_matches_account(s, thread) && (!s.unread_only || thread.unread_count > 0u64)) { continue }
-            if thread_matches_visible_search(s, thread, search, scaled_subject_possible, scaled_snippet_possible, scaled_body_possible) {
-                filtered.push(position)
+        if postings.dense {
+            for word_ix in 0..postings.words.len() {
+                let word = postings.words[word_ix]
+                while word != 0u64 {
+                    let bit_ix = word.trailing_zeros()
+                    let slot = (word_ix * 64u64 + bit_ix).to_u32()
+                    if indexed_candidate_position(s, slot, kind, custom_name, mut seen_positions) is .Some(position) {
+                        if thread_matches_visible_search(s, s.threads[position], search, scaled_subject_possible, scaled_snippet_possible, scaled_body_possible) {
+                            filtered.push(position)
+                        }
+                    }
+                    word = word & (word - 1u64)
+                }
+            }
+        } else {
+            for slot in postings.sparse {
+                if indexed_candidate_position(s, slot, kind, custom_name, mut seen_positions) is .Some(position) {
+                    if thread_matches_visible_search(s, s.threads[position], search, scaled_subject_possible, scaled_snippet_possible, scaled_body_possible) {
+                        filtered.push(position)
+                    }
+                }
             }
         }
     }
@@ -750,7 +784,7 @@ priv fn visible_thread_indices(s: AppState) -> Vec<u64> {
     if !q.is_empty() {
         if indexed_visible_thread_indices(s, search, scaled_subject_possible, scaled_snippet_possible, scaled_body_possible, kind, custom_name) is .Some(rows) { return rows }
     }
-    let filtered: Vec<u64> = []
+    let filtered: Vec<u64> = Vec.with_capacity(s.threads.len())
     for i in 0..s.threads.len() {
         let thread = s.threads[i]
         let in_projection = if kind is .Custom { thread_has_custom_label(thread, custom_name, s.fixture_scale) } else { thread_in_label(thread, kind) }
@@ -1761,28 +1795,53 @@ priv fn set_search_query(mut s: AppState, text: str) {
 }
 
 priv fn select_by_delta(mut s: AppState, forward: bool, count: u64) {
-    let visible = visible_thread_indices(s)
-    if visible.len() == 0u64 { return }
+    // Navigate the already-installed flattened projection instead of allocating
+    // a fresh 50k-100k visible-index vector for every key event. Section header
+    // entries are not selectable rows; their order in `thread_entries` is the
+    // same visible order previously copied into the temporary vector.
+    let visible_count = 0u64
+    for entry in s.thread_entries {
+        if !thread_entry_is_header(entry) && entry < s.threads.len() { visible_count += 1u64 }
+    }
+    if visible_count == 0u64 { return }
+
     let ix = 0u64
     let found = false
-    for i in 0..visible.len() {
-        if s.threads[visible[i]].id == s.selected_thread {
-            ix = i
+    let ordinal = 0u64
+    for entry in s.thread_entries {
+        if thread_entry_is_header(entry) || entry >= s.threads.len() { continue }
+        if s.threads[entry].id == s.selected_thread {
+            ix = ordinal
             found = true
+            break
         }
+        ordinal += 1u64
     }
     if !found {
-        s.selected_thread = s.threads[visible[0]].id.clone()
-        s.thread_open = true
+        for entry in s.thread_entries {
+            if !thread_entry_is_header(entry) && entry < s.threads.len() {
+                s.selected_thread = s.threads[entry].id.clone()
+                s.thread_open = true
+                return
+            }
+        }
         return
     }
     if forward {
-        ix = if ix + count >= visible.len() { visible.len() - 1u64 } else { ix + count }
+        ix = if ix + count >= visible_count { visible_count - 1u64 } else { ix + count }
     } else {
         ix = if count > ix { 0u64 } else { ix - count }
     }
-    s.selected_thread = s.threads[visible[ix]].id.clone()
-    s.thread_open = true
+    let target_ordinal = 0u64
+    for entry in s.thread_entries {
+        if thread_entry_is_header(entry) || entry >= s.threads.len() { continue }
+        if target_ordinal == ix {
+            s.selected_thread = s.threads[entry].id.clone()
+            s.thread_open = true
+            return
+        }
+        target_ordinal += 1u64
+    }
 }
 
 priv fn select_boundary(mut s: AppState, forward: bool) {
