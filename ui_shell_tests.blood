@@ -426,6 +426,33 @@ test "thread row memo stamps cover visual state changes" {
     assert base != thread_row_stamp(same_visible_fields, false, false, s, s.list_width, false, palette_for(.Dark))
 }
 
+test "reader memo stamp invalidates only on inputs visible in the reader" {
+    let s = AppState.mock()
+    let p = palette_for(.Dark)
+    let base = reader_memo_stamp(s, p, false, 1280.0)
+    assert base == reader_memo_stamp(s, p, false, 1280.0)
+    let edited = s
+    edited.messages[0].body_text = "changed body for memo invalidation"
+    assert base != reader_memo_stamp(edited, p, false, 1280.0)
+    let unrelated = s
+    unrelated.messages[2].body_text = "a different conversation changed"
+    assert base == reader_memo_stamp(unrelated, p, false, 1280.0)
+    let expanded = s
+    expanded.conversation_expanded = !s.conversation_expanded
+    assert base != reader_memo_stamp(expanded, p, false, 1280.0)
+    let actions = s
+    actions.message_actions_open = !s.message_actions_open
+    assert base != reader_memo_stamp(actions, p, false, 1280.0)
+    assert base != reader_memo_stamp(s, p, false, 1024.0)
+    assert base != reader_memo_stamp(s, palette_for(.Light), false, 1280.0)
+    let zoomed = s
+    zoomed.zoom_level = 130u64
+    assert base != reader_memo_stamp(zoomed, p, false, 1280.0)
+    let dense = s
+    dense.density = .Compact
+    assert base != reader_memo_stamp(dense, p, false, 1280.0)
+}
+
 test "stored preferences encode and decode theme density and clamped split width" {
     let encoded = prefs_encode(.Light, .Roomy, 388.0, true, 115u64)
     assert encoded.contains("theme=light")
