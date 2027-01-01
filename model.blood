@@ -456,6 +456,20 @@ priv fn posting_sparse_lower_bound(sparse: Vec<u32>, slot: u32) -> u64 {
     lo
 }
 
+/// Test membership in either posting representation. Sparse vectors use their
+/// sorted binary representation; dense bitmaps are indexed directly. Both
+/// representations remain logical slot sets with ascending iteration order.
+pub fn posting_list_contains(postings: PostingList, slot: u32) -> bool {
+    if postings.dense {
+        let slot64 = slot.to_u64()
+        let word_ix = slot64 / 64u64
+        return word_ix < postings.words.len()
+            && (postings.words[word_ix] & (1u64 << (slot64 % 64u64))) != 0u64
+    }
+    let pos = posting_sparse_lower_bound(postings.sparse, slot)
+    pos < postings.sparse.len() && postings.sparse[pos] == slot
+}
+
 priv fn posting_insert_sparse(mut postings: PostingList, slot: u32) -> bool {
     let len = postings.sparse.len()
     if len > 0u64 {
@@ -478,11 +492,12 @@ priv fn posting_insert_sparse(mut postings: PostingList, slot: u32) -> bool {
     true
 }
 
-/// Insert one stable slot into a posting list. Trigram lists may adapt to a
-/// dense bitmap once a bitmap is smaller than sorted `u32` entries; token-prefix
-/// lists pass `allow_dense = false` because they are the dominant broad-query
-/// path and direct vector iteration is measurably faster. Duplicate inserts are
-/// no-ops because postings are logical sets.
+/// Insert one stable slot into a posting list. Both trigram and token-prefix
+/// lists may adapt to a dense bitmap once that bitmap is smaller than sorted
+/// `u32` entries. Dense insertion and removal are O(1), which is especially
+/// important for frequent broad-token prefixes whose sorted sparse form would
+/// otherwise shift large vectors during incremental updates. Duplicate inserts
+/// are no-ops because postings are logical sets.
 priv fn posting_list_insert(mut postings: PostingList, slot: u32, slot_capacity: u64, allow_dense: bool) {
     let capacity = if slot_capacity > slot.to_u64() + 1u64 { slot_capacity } else { slot.to_u64() + 1u64 }
     if postings.dense {
@@ -551,7 +566,7 @@ priv fn corpus_search_insert_token_posting(mut index: CorpusSearchIndex, key: u6
         index.token_postings.insert(key, created.to_u32())
         created
     }
-    posting_list_insert(mut index.token_posting_lists[posting_ix], slot, index.positions.len(), false)
+    posting_list_insert(mut index.token_posting_lists[posting_ix], slot, index.positions.len(), true)
 }
 
 priv fn ascii_alpha_byte(b: u8) -> bool {
@@ -819,7 +834,20 @@ pub fn corpus_search_slot_for_position(index: CorpusSearchIndex, position: u64) 
 /// searchable fields. The caller supplies both field sets because the index
 /// deliberately does not duplicate large document text inside the index.
 pub fn corpus_search_update_texts(mut index: CorpusSearchIndex, threads: Vec<ThreadSummary>, id: str, position: u64, old_texts: Vec<str>, new_texts: Vec<str>) -> bool {
-    if corpus_search_slot_for_id(index, threads, id) is .Some(slot) {
+    // Identity slots are the common no-delete/no-reorder case. Verifying the
+    // authoritative source-vector id keeps the direct lookup exact while
+    // avoiding a 1k-100k slot scan on every warm incremental update. Deleted or
+    // reordered corpora deliberately fall back to the full stable-slot scan.
+    let direct_slot = if index.positions_identity
+        && position < index.positions.len()
+        && index.alive[position]
+        && position < threads.len()
+        && threads[position].id == id {
+        std.Option.Some(position.to_u32())
+    } else {
+        corpus_search_slot_for_id(index, threads, id)
+    }
+    if direct_slot is .Some(slot) {
         // Postings are logical sets, so keys present in both the old and new
         // field sets need no mutation at all. Diffing the unique key sets is
         // exact and avoids removing/reinserting unchanged sender/snippet text

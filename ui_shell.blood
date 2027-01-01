@@ -727,12 +727,11 @@ priv fn corpus_best_trigram_key(s: AppState, needle: str) -> (u64, bool) {
 /// candidate superset. A token-prefix hit proves the substring oracle because
 /// the token starts with the query; trigram-only hits still go through the
 /// exact oracle so interior substrings such as `owner` inside `xxowner` are
-/// never missed. Both posting formats are logically slot-sorted. The token
-/// cursor therefore advances monotonically while trigram slots are scanned.
+/// never missed. Both posting formats are logically slot-sorted; membership in
+/// the token set is representation-independent sparse-binary/dense-bitmap lookup.
 priv fn merged_exact_candidate_positions(s: AppState, search: AsciiCiSearch, scaled_subject_possible: bool, scaled_snippet_possible: bool, scaled_body_possible: bool, kind: LabelKind, custom_name: str, postings: PostingList, token_postings: PostingList) -> Vec<u32> {
     let filtered: Vec<u32> = Vec.with_capacity(posting_list_len(postings))
     let seen_positions = std.Set.new<u32>()
-    let token_ix = 0u64
 
     if postings.dense {
         for word_ix in 0..postings.words.len() {
@@ -740,10 +739,7 @@ priv fn merged_exact_candidate_positions(s: AppState, search: AsciiCiSearch, sca
             while word != 0u64 {
                 let bit_ix = word.trailing_zeros()
                 let slot = (word_ix * 64u64 + bit_ix).to_u32()
-                while token_ix < token_postings.sparse.len() && token_postings.sparse[token_ix] < slot {
-                    token_ix += 1u64
-                }
-                let authoritative = token_ix < token_postings.sparse.len() && token_postings.sparse[token_ix] == slot
+                let authoritative = posting_list_contains(token_postings, slot)
                 if indexed_candidate_position(s, slot, kind, custom_name, mut seen_positions) is .Some(position) {
                     if authoritative || thread_matches_visible_search(s, s.threads[position], search, scaled_subject_possible, scaled_snippet_possible, scaled_body_possible) {
                         filtered.push(position)
@@ -754,10 +750,7 @@ priv fn merged_exact_candidate_positions(s: AppState, search: AsciiCiSearch, sca
         }
     } else {
         for slot in postings.sparse {
-            while token_ix < token_postings.sparse.len() && token_postings.sparse[token_ix] < slot {
-                token_ix += 1u64
-            }
-            let authoritative = token_ix < token_postings.sparse.len() && token_postings.sparse[token_ix] == slot
+            let authoritative = posting_list_contains(token_postings, slot)
             if indexed_candidate_position(s, slot, kind, custom_name, mut seen_positions) is .Some(position) {
                 if authoritative || thread_matches_visible_search(s, s.threads[position], search, scaled_subject_possible, scaled_snippet_possible, scaled_body_possible) {
                     filtered.push(position)
@@ -830,6 +823,72 @@ priv struct DirectTokenEntries {
     first_thread: u64
 }
 
+/// Fill the hottest unified-Inbox/Newest direct projection from either posting
+/// representation. The caller first proves that the token and selected trigram
+/// logical sets have equal size. Because every authoritative token hit contains
+/// every trigram of the query, equality implies that the sets are identical, so
+/// either representation can drive the same ascending-slot output. Returning
+/// false means timestamp ordering was not monotonic and the caller must decline
+/// to the general oracle path.
+priv fn fill_direct_hot_token_entries(s: AppState, postings: PostingList, mut direct: DirectTokenEntries) -> bool {
+    let header_slot = 0u64
+    let current_group = std.u64.MAX
+    let previous_time = 0u64
+    let have_previous = false
+    if postings.dense {
+        for word_ix in 0..postings.words.len() {
+            let word = postings.words[word_ix]
+            while word != 0u64 {
+                let bit_ix = word.trailing_zeros()
+                let slot = (word_ix * 64u64 + bit_ix).to_u32()
+                let position = slot
+                if position.to_u64() < s.threads.len() {
+                    let thread = s.threads[position]
+                    if thread.mailbox is .Inbox {
+                        if have_previous && previous_time < thread.updated_at { return false }
+                        let group = date_group(thread.updated_at)
+                        if group != current_group {
+                            if header_slot == 0u64 { direct.header0 = direct.entries.len() }
+                            if header_slot == 1u64 { direct.header1 = direct.entries.len() }
+                            if header_slot == 2u64 { direct.header2 = direct.entries.len() }
+                            header_slot += 1u64
+                            direct.entries.push(thread_entry_header(group))
+                            current_group = group
+                        }
+                        if direct.first_thread == std.u64.MAX { direct.first_thread = position.to_u64() }
+                        direct.entries.push(position)
+                        previous_time = thread.updated_at
+                        have_previous = true
+                    }
+                }
+                word = word & (word - 1u64)
+            }
+        }
+    } else {
+        for slot in postings.sparse {
+            let position = slot
+            if position.to_u64() >= s.threads.len() { continue }
+            let thread = s.threads[position]
+            if !(thread.mailbox is .Inbox) { continue }
+            if have_previous && previous_time < thread.updated_at { return false }
+            let group = date_group(thread.updated_at)
+            if group != current_group {
+                if header_slot == 0u64 { direct.header0 = direct.entries.len() }
+                if header_slot == 1u64 { direct.header1 = direct.entries.len() }
+                if header_slot == 2u64 { direct.header2 = direct.entries.len() }
+                header_slot += 1u64
+                direct.entries.push(thread_entry_header(group))
+                current_group = group
+            }
+            if direct.first_thread == std.u64.MAX { direct.first_thread = position.to_u64() }
+            direct.entries.push(position)
+            previous_time = thread.updated_at
+            have_previous = true
+        }
+    }
+    true
+}
+
 /// Build the flattened Newest projection directly from the exact merged
 /// token/trigram candidate set when posting order is already timestamp-correct.
 /// This avoids materializing a temporary visible-index vector and then copying
@@ -864,7 +923,6 @@ priv fn direct_token_prefix_entries(s: AppState, search: AsciiCiSearch, scaled_s
     let token_postings = s.search_index.token_posting_lists[token_ix_view.to_u64()]
     direct.entries.reserve(posting_list_len(postings) + 3u64)
     let seen_positions = std.Set.new<u32>()
-    let token_ix = 0u64
     let header_slot = 0u64
     let current_group = std.u64.MAX
     let previous_time = 0u64
@@ -875,18 +933,20 @@ priv fn direct_token_prefix_entries(s: AppState, search: AsciiCiSearch, scaled_s
     // If the logical set sizes are equal, there are no additional trigram-only
     // interior-substring candidates to oracle-check, so the sorted token list
     // alone is the complete candidate set.
-    if posting_list_len(postings) == posting_list_len(token_postings) && !token_postings.dense {
-        // Hot exact case: unified Inbox, no unread filter, and identity slots.
-        // Token postings are already a logical duplicate-free set, so no
-        // per-row position indirection or dedupe set is needed. This is not a
-        // fixture special case: any mutation/deletion/filter that breaks an
-        // invariant falls back to the general exact candidate path.
+    if posting_list_len(postings) == posting_list_len(token_postings) {
+        // The hot exact case no longer depends on the token representation:
+        // set equality means the trigram posting itself is the complete exact
+        // authoritative candidate set. This keeps dense broad-token bitmaps on
+        // the same allocation-light projection path as sparse vectors.
         if kind is .Inbox && s.unified_inbox && !s.unread_only && s.search_index.positions_identity {
-            for slot in token_postings.sparse {
-                let position = slot
-                if position.to_u64() >= s.threads.len() { continue }
+            if !fill_direct_hot_token_entries(s, postings, mut direct) { return .None }
+            return .Some(direct)
+        }
+    }
+    if posting_list_len(postings) == posting_list_len(token_postings) && !token_postings.dense {
+        for slot in token_postings.sparse {
+            if indexed_candidate_position(s, slot, kind, custom_name, mut seen_positions) is .Some(position) {
                 let thread = s.threads[position]
-                if !(thread.mailbox is .Inbox) { continue }
                 if have_previous && previous_time < thread.updated_at { return .None }
                 let group = date_group(thread.updated_at)
                 if group != current_group {
@@ -902,26 +962,6 @@ priv fn direct_token_prefix_entries(s: AppState, search: AsciiCiSearch, scaled_s
                 previous_time = thread.updated_at
                 have_previous = true
             }
-        } else {
-            for slot in token_postings.sparse {
-                if indexed_candidate_position(s, slot, kind, custom_name, mut seen_positions) is .Some(position) {
-                    let thread = s.threads[position]
-                    if have_previous && previous_time < thread.updated_at { return .None }
-                    let group = date_group(thread.updated_at)
-                    if group != current_group {
-                        if header_slot == 0u64 { direct.header0 = direct.entries.len() }
-                        if header_slot == 1u64 { direct.header1 = direct.entries.len() }
-                        if header_slot == 2u64 { direct.header2 = direct.entries.len() }
-                        header_slot += 1u64
-                        direct.entries.push(thread_entry_header(group))
-                        current_group = group
-                    }
-                    if direct.first_thread == std.u64.MAX { direct.first_thread = position.to_u64() }
-                    direct.entries.push(position)
-                    previous_time = thread.updated_at
-                    have_previous = true
-                }
-            }
         }
         return .Some(direct)
     }
@@ -931,10 +971,7 @@ priv fn direct_token_prefix_entries(s: AppState, search: AsciiCiSearch, scaled_s
             while word != 0u64 {
                 let bit_ix = word.trailing_zeros()
                 let slot = (word_ix * 64u64 + bit_ix).to_u32()
-                while token_ix < token_postings.sparse.len() && token_postings.sparse[token_ix] < slot {
-                    token_ix += 1u64
-                }
-                let authoritative = token_ix < token_postings.sparse.len() && token_postings.sparse[token_ix] == slot
+                let authoritative = posting_list_contains(token_postings, slot)
                 if indexed_candidate_position(s, slot, kind, custom_name, mut seen_positions) is .Some(position) {
                     if authoritative || thread_matches_visible_search(s, s.threads[position], search, scaled_subject_possible, scaled_snippet_possible, scaled_body_possible) {
                         let thread = s.threads[position]
@@ -959,10 +996,7 @@ priv fn direct_token_prefix_entries(s: AppState, search: AsciiCiSearch, scaled_s
         }
     } else {
         for slot in postings.sparse {
-            while token_ix < token_postings.sparse.len() && token_postings.sparse[token_ix] < slot {
-                token_ix += 1u64
-            }
-            let authoritative = token_ix < token_postings.sparse.len() && token_postings.sparse[token_ix] == slot
+            let authoritative = posting_list_contains(token_postings, slot)
             if indexed_candidate_position(s, slot, kind, custom_name, mut seen_positions) is .Some(position) {
                 if authoritative || thread_matches_visible_search(s, s.threads[position], search, scaled_subject_possible, scaled_snippet_possible, scaled_body_possible) {
                     let thread = s.threads[position]

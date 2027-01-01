@@ -1762,7 +1762,7 @@ test "discarding an autosaved draft removes its thread and preserves index corre
     assert_indexed_rows_match_oracle(mut s, "scaled conversation 42")
 }
 
-test "adaptive posting storage uses dense trigrams and direct token vectors" {
+test "adaptive posting storage compresses frequent trigram and token lists" {
     let s = fixture_state(1000u64)
     s.search = "scaled"
     ensure_corpus_search_index(mut s)
@@ -1777,22 +1777,24 @@ test "adaptive posting storage uses dense trigrams and direct token vectors" {
     assert dense_trigrams > 0u64
     assert sparse_trigrams > 0u64
 
-    // Token-prefix postings deliberately remain direct sorted vectors. They are
-    // the hot broad-query path, while trigram storage carries the adaptive
-    // memory compression. This test protects that measured hybrid contract.
+    // Frequent token prefixes use the same logical-set adaptive representation
+    // as trigrams. Dense bitmaps keep incremental insertion/removal O(1) for
+    // broad fixture-independent tokens without changing oracle semantics.
+    let dense_tokens = 0u64
     let token_keys = 0u64
     for postings in s.search_index.token_posting_lists {
-        assert !postings.dense
         assert postings.count <= 1000u64
+        if postings.dense { dense_tokens += 1u64 }
         token_keys += 1u64
     }
     assert token_keys > 0u64
+    assert dense_tokens > 0u64
 
     let (trigram_bytes, trigram_entries, token_bytes, token_entries) = corpus_search_posting_stats(s.search_index)
     assert trigram_entries > 0u64
     assert token_entries > 0u64
     assert trigram_bytes < trigram_entries * 4u64
-    assert token_bytes == token_entries * 4u64
+    assert token_bytes <= token_entries * 4u64
 }
 
 test "general scaled search uses trigram index rather than numeric inverse fast path" {
