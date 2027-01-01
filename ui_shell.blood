@@ -4646,8 +4646,13 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
     let width = v.width()
     let single_pane = width < 640.0
     let compact = width < 1024.0
-    let root = v.style(ui.Style { bg: .Some(p.bg) })
-    v.stack("root", ui.Box { w: .Fill, h: .Fill, style: root }) { mut v =>
+    // The shell's opaque titlebar and workspace panes tile the entire client
+    // area in every supported layout. Painting another full-screen root quad
+    // underneath them is invisible overdraw, and on the software X11/Vulkan
+    // host it costs roughly one whole-window fragment pass in the critical
+    // first present. Keep the root transparent; visible regions remain owned
+    // by the opaque panes themselves.
+    v.stack("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         v.key(ui.KeyIn.Escape, ui.Mods {}, Msg.EscapePressed)
         v.key(ui.KeyIn.Down, ui.Mods {}, Msg.SelectNext)
         v.key(ui.KeyIn.Up, ui.Mods {}, Msg.SelectPrevious)
@@ -5748,10 +5753,14 @@ pub fn main() -> u8 {
         }
         if !sh.is_open() { return 2u8 }
         defer sh.close()
+        // Do not spend the critical first paint on a transient startup toast
+        // (including its shadowed overlay). Startup state is already visible in
+        // the account/status chrome; explicit later fixture changes still show
+        // their normal confirmation notices.
         if use_realistic {
-            install_fixture_corpus(mut initial, corpus_scale, move corpus, true, "Loaded ${corpus_scale} mixed realistic synthetic threads")
+            install_fixture_corpus(mut initial, corpus_scale, move corpus, true, "")
         } else if corpus_scale != 7u64 {
-            install_fixture_corpus(mut initial, corpus_scale, move corpus, false, "Loaded ${fixture_scale_name(corpus_scale)} deterministic fixture")
+            install_fixture_corpus(mut initial, corpus_scale, move corpus, false, "")
         } else {
             install_fixture_corpus(mut initial, corpus_scale, move corpus, false, "")
         }
