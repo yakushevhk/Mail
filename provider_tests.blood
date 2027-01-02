@@ -575,3 +575,93 @@ test "smtp loopback repeated offline retries reach deterministic deadline withou
     assert transport.status.backoff_elapsed_seconds == 450u64
     assert transport.completed_operation_ids.len() == 0u64
 }
+
+test "loopback DAV requires authentication and returns initial per-account fixture changes" {
+    let session = loopback_dav_session("acct-mock")
+    let unauth = loopback_dav_sync(mut session, DavLoopbackOptions {})
+    assert unauth.status_code == 401u64
+    assert unauth.events.len() == 0u64
+    assert loopback_dav_authenticate(mut session, "fixture-credential-personal")
+    let first = loopback_dav_sync(mut session, DavLoopbackOptions {})
+    assert first.status_code == 207u64
+    assert first.sync_token == 1u64
+    assert first.events.len() == 2u64
+    for event in first.events {
+        assert event.account_id == "acct-mock"
+        assert !event.deleted
+    }
+    let second = loopback_dav_sync(mut session, DavLoopbackOptions {})
+    assert second.events.len() == 0u64
+    assert second.sync_token == 1u64
+}
+
+test "loopback DAV upsert is validated, isolated, revisioned, and idempotent" {
+    let session = loopback_dav_session("acct-mock")
+    assert loopback_dav_authenticate(mut session, "fixture-credential-personal")
+    let event = DavCalendarEvent {
+        id: "dav-local-release",
+        account_id: "acct-mock",
+        title: "Release checklist",
+        day_offset: 2,
+        start_min: 600u64,
+        end_min: 660u64,
+        location: "Offline lab",
+        notes: "Created through deterministic loopback fixture.",
+        etag: "",
+        updated_sequence: 0u64,
+    }
+    let bad_account = DavCalendarEvent { account_id: "acct-mock-work", ..event.clone() }
+    assert loopback_dav_upsert_event(mut session, "op-cross", mut bad_account, DavLoopbackOptions {}).status_code == 403u64
+    let bad_time = DavCalendarEvent { start_min: 660u64, end_min: 600u64, ..event.clone() }
+    assert loopback_dav_upsert_event(mut session, "op-bad-time", mut bad_time, DavLoopbackOptions {}).status_code == 400u64
+    let accepted = loopback_dav_upsert_event(mut session, "op-upsert", mut event, DavLoopbackOptions {})
+    assert accepted.status_code == 207u64
+    assert session.server_revision == 2u64
+    let duplicate = loopback_dav_upsert_event(mut session, "op-upsert", mut event, DavLoopbackOptions {})
+    assert duplicate.status_code == 200u64
+    assert session.server_revision == 2u64
+    let sync = loopback_dav_sync(mut session, DavLoopbackOptions {})
+    assert sync.events.len() == 3u64
+    assert sync.sync_token == 2u64
+}
+
+test "loopback DAV timeout after write is uncertain and replay does not duplicate" {
+    let session = loopback_dav_session("acct-mock")
+    assert loopback_dav_authenticate(mut session, "fixture-credential-personal")
+    let event = loopback_dav_fixture_events("acct-mock")[0]
+    let response = loopback_dav_upsert_event(mut session, "op-timeout", mut event, DavLoopbackOptions { inject_timeout_after_write: true })
+    assert response.status_code == 0u64
+    assert response.uncertain
+    assert session.server_revision == 2u64
+    let replay = loopback_dav_upsert_event(mut session, "op-timeout", mut event, DavLoopbackOptions {})
+    assert replay.status_code == 200u64
+    assert session.server_revision == 2u64
+    let count = 0u64
+    for existing in session.events {
+        if existing.id == event.id { count += 1u64 }
+    }
+    assert count == 1u64
+}
+
+test "loopback DAV offline sync preserves token and delete creates exactly one tombstone" {
+    let session = loopback_dav_session("acct-mock")
+    assert loopback_dav_authenticate(mut session, "fixture-credential-personal")
+    let offline = loopback_dav_sync(mut session, DavLoopbackOptions { offline: true })
+    assert offline.status_code == 0u64
+    assert session.client_sync_token == 0u64
+    let id = session.events[0].id.clone()
+    let deleted = loopback_dav_delete_event(mut session, "op-delete", id, DavLoopbackOptions {})
+    assert deleted.status_code == 207u64
+    assert session.server_revision == 2u64
+    let replay = loopback_dav_delete_event(mut session, "op-delete", id, DavLoopbackOptions {})
+    assert replay.status_code == 200u64
+    assert session.server_revision == 2u64
+    let sync = loopback_dav_sync(mut session, DavLoopbackOptions {})
+    assert sync.events.len() == 2u64
+    let tombstones = 0u64
+    for event in sync.events {
+        if event.deleted { tombstones += 1u64 }
+    }
+    assert tombstones == 1u64
+    assert sync.sync_token == 2u64
+}

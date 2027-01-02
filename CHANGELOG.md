@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Realistic deterministic 100k/250k fixtures and exact paired performance measurement scripts.
 - Renderer-floor control measurements and host-clear content-surface reuse validation.
 - Loopback/mock transport contracts for strict endpoint validation, retry/deadline behavior, offline reconnect, operation idempotency, timeout-after-write reconciliation, fake credential custody, MIME parsing, and safe attachment handling.
+- CalDAV-shaped deterministic loopback calendar contract with per-account fixture isolation, sync tokens, tombstones, validated event upsert/delete, exactly-once operation ledgers, offline token preservation, and timeout-after-write reconciliation.
 - Installation, troubleshooting, release-checklist, packaging, security, performance, architecture, provider, and screenshot documentation.
 
 ### Fixed

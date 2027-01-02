@@ -15,15 +15,15 @@ BloodMail is a real native Blood desktop application shell with a deterministic 
 
 | Area | State | Evidence |
 |---|---|---|
-| Linux automated validation | `221/221` tests, `31/31` benchmark entry points, lint zero, release build pass | exact CI run `53340908946` for `7b55991` |
+| Linux automated validation | `225/225` tests locally, `31/31` benchmark entry points, lint zero, release build pass | exact CI run `53342305635` for docs/evidence head `61f97fe`; DAV implementation CI must be verified after push |
 | Exact CI | Green for documented head at time of writing | GitHub Actions Linux regression |
 | Realistic search exact-head | 100k paired n=20 median/p95 `25.687/32.761 ms`; 250k `21.956/37.578 ms` | upper-bound X11 capture, not frame-present timing |
 | Renderer floor | Large pane quads dominated software present; host-clear reuse reduced exact latency | `docs/validation-render-floor-jan02-linux.md` |
 | Prior 60-minute soak | Idle RSS exactly flat; active drift small but not byte-flat | `docs/validation-product-quality-jan02-linux.md` |
 | Prior physical matrix | `127 PASS / 0 FAIL / 4 BLOCKED / 131 rows` on earlier exact binary | not automatically transferable to every later UI commit |
 | Real screenshots | 5+ widths, dark/light, static and interaction captures | `docs/screenshot-atlas.md` |
-| Calendar | deterministic local fixture Day/Week/Month surface | no CalDAV, recurrence, invitations, reminders, or system sync |
-| Transport | deterministic `.invalid` loopback contracts only | production transport fail-closed |
+| Calendar | deterministic local fixture Day/Week/Month surface plus CalDAV-shaped loopback transport contract | visible calendar remains local-only; no real DAV, recurrence, invitations, reminders, or system sync |
+| Transport | deterministic `.invalid` IMAP/SMTP/Gmail/DAV loopback contracts only | production transport fail-closed |
 | Package | portable unsigned Linux archive script exists | not a signed or published release |
 
 ## What is already implemented
@@ -76,7 +76,7 @@ BloodMail is a real native Blood desktop application shell with a deterministic 
 | Real Gmail/IMAP/SMTP/OAuth | Disabled; no real accounts or live sends are authorized or implemented safely |
 | TLS/cryptography | Upstream primitives are not independently audited enough for production mail |
 | Credential storage | No audited OS credential vault integration yet |
-| CalDAV/contacts | No real or loopback DAV sync implementation yet; calendar is local fixture only |
+| CalDAV/contacts | Calendar DAV-shaped loopback contract exists, but visible calendar sync UX, recurrence/invitations, contacts, and real DAV are not implemented |
 | Encrypted local cache | Not implemented; do not claim encrypted storage |
 | Exact frame-present timing | Blocked by platform/rendering instrumentation; X11 capture timings are upper-bound observability proxies |
 | macOS runtime validation | Blocked: no macOS machine in this environment |
@@ -94,7 +94,7 @@ BloodMail is a real native Blood desktop application shell with a deterministic 
 1. Keep production transport fail-closed. Never connect real accounts or send real messages without explicit scoped authorization and completed audits.
 2. Rerun the exact physical matrix whenever UI behavior changes materially; do not transfer old screenshot results forward silently.
 3. Complete fresh 60-minute active+idle soak on the exact final binary for any release-candidate claim.
-4. Add deterministic loopback DAV/contacts-shaped contracts before any real DAV work.
+4. Wire the deterministic loopback DAV contract into visible calendar synchronization/conflict UX; add contacts-shaped contracts before any real DAV work.
 5. Extend transport tests for MIME edge cases, reconnects, UIDVALIDITY changes, duplicate suppression, cursor checkpoints, outbox idempotency, and timeout-after-write recovery.
 6. Audit upstream TLS/cryptography and credential-storage design. Use reviewed primitives only; never write custom cryptography.
 7. Preserve account isolation in every provider, storage, cache, search, and outgoing-operation path.

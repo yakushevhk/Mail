@@ -77,9 +77,10 @@ The current offline implementation includes local IMAP/SMTP-style transport cont
 - explicit uncertain delivery after a timeout following fixture write, reconciled by operation id rather than blindly creating a second accepted operation
 - account-scoped outgoing reconciliation: a delayed completion cannot submit through whichever account is currently active; it remains queued until the owning account is active again
 - deterministic flag mutations for read/unread/star/unstar with equal-sequence conflict accounting
-- `.invalid` loopback endpoint identifiers for fake IMAP, SMTP, and Gmail-HTTP-shaped contracts; these names are documentation-only protocol identifiers and are never opened
+- `.invalid` loopback endpoint identifiers for fake IMAP, SMTP, Gmail-HTTP-shaped, and CalDAV-shaped contracts; these names are documentation-only protocol identifiers and are never opened
 - ordered connect/authenticate/select/fetch state validation for the loopback IMAP contract
 - Gmail-HTTP-shaped list/history/send/draft state transitions, including history-checkpoint resync errors, monotonic draft generations, timeout backoff, crash/restart cursor preservation, and exactly-once-at-the-loopback-ledger reconciliation
+- CalDAV-shaped deterministic event synchronization with per-account fixture isolation, authentication requirement, sync tokens, tombstones, validated event shape, cross-account rejection, exactly-once upsert/delete operation ledgers, offline token preservation, and timeout-after-write reconciliation
 - synthetic OAuth/token-placeholder transitions without token material: configure, interactive-required, refreshable, authenticated, expired-to-refreshable, revoked, and invalid-transition rejection
 - draft resumption reconciliation that distinguishes resume-local, upload-local, keep-remote, and conflict-requires-review outcomes
 

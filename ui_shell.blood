@@ -1816,8 +1816,17 @@ priv fn provider_diagnostic() -> str {
     let credential_revoked = fixture_credential_revoke(mut credential_store, "fixture-credential-ref")
     let credential_redacted = credential_seeded && credential_refreshed && credential_revoked && !credential_diagnostic.contains("fixture-access") && !credential_diagnostic.contains("fixture-refresh")
     let gmail_contract_valid = gmail_endpoint.host.ends_with(".invalid") && gmail_authed && gmail_list.status_code == 200u64 && gmail_history.status_code == 200u64 && gmail_draft_generation == 1u64
-    if valid && checkpoint_supports_incremental(checkpoint) && auth_state.is_some() && token_valid && draft_resolution is .ResumeLocal && gmail_contract_valid && credential_redacted {
-        "Demo provider boundary\nGmail target: ${endpoint.host} · ${scopes.len()} scopes\nLoopback fixture protocol: ${local_imap.host}/${local_smtp.host} · .invalid identifiers · no sockets\n${credential_diagnostic}\nSynthetic auth/draft state machines active; real OAuth and sync are disabled until Blood TLS/crypto is audited."
+    let dav_endpoint = loopback_caldav_endpoint()
+    let dav_contract = loopback_dav_session("acct-diagnostic")
+    let dav_authed = loopback_dav_authenticate(mut dav_contract, "fixture-credential-ref")
+    let dav_initial = loopback_dav_sync(mut dav_contract, DavLoopbackOptions {})
+    let dav_event = loopback_dav_fixture_events("acct-diagnostic")[0]
+    let dav_upsert = loopback_dav_upsert_event(mut dav_contract, "diagnostic-dav-upsert", mut dav_event, DavLoopbackOptions {})
+    let dav_delete = loopback_dav_delete_event(mut dav_contract, "diagnostic-dav-delete", dav_event.id, DavLoopbackOptions {})
+    let dav_final = loopback_dav_sync(mut dav_contract, DavLoopbackOptions {})
+    let dav_contract_valid = dav_endpoint.host.ends_with(".invalid") && dav_authed && dav_initial.status_code == 207u64 && dav_upsert.status_code == 207u64 && dav_delete.status_code == 207u64 && dav_final.status_code == 207u64
+    if valid && checkpoint_supports_incremental(checkpoint) && auth_state.is_some() && token_valid && draft_resolution is .ResumeLocal && gmail_contract_valid && credential_redacted && dav_contract_valid {
+        "Demo provider boundary\nGmail target: ${endpoint.host} · ${scopes.len()} scopes\nLoopback fixture protocol: ${local_imap.host}/${local_smtp.host}/${dav_endpoint.host} · .invalid identifiers · no sockets\n${credential_diagnostic}\nSynthetic auth/draft/calendar state machines active; real OAuth and sync are disabled until Blood TLS/crypto is audited."
     } else {
         "Provider configuration invalid"
     }

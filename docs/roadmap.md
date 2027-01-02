@@ -38,7 +38,8 @@ This roadmap is a truthful product plan, not a release promise. The canonical cu
 - [ ] Durable outgoing queue
 - [ ] Broader mailbox/cache migration framework
 - [ ] Native system clipboard integration
-- [ ] Loopback DAV calendar/contacts-shaped synchronization contract
+- [x] Loopback DAV calendar-shaped synchronization contract
+- [ ] Loopback contacts-shaped synchronization contract
 - [ ] Calendar editing, recurrence, invitations, reminders, and conflict recovery model
 - [ ] Contact autocomplete model
 

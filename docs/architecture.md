@@ -51,6 +51,8 @@ The Calendar workspace is currently a deterministic local fixture surface, not a
 
 Calendar keyboard behavior is explicit: Left/Right move the fixture period, `D`/`W`/`M` choose modes when the Calendar workspace is focused, Up/Down step through visible fixture events, and Escape closes event detail before other workspace-level Escape behavior. Events are filtered by the same unified/per-account fixture boundary as mail; no CalDAV, invitations, recurrence, editing, or live synchronization is implied.
 
+Transport readiness includes a separate CalDAV-shaped deterministic loopback contract in `provider.blood`: `.invalid` endpoint shape, authentication, per-account fixture events, sync tokens, tombstones, validated upsert/delete, cross-account rejection, exactly-once operation ledgers, offline token preservation, and timeout-after-write reconciliation. That contract is wired into the provider diagnostic boundary but is not yet the data source for the visible Calendar screen; the visible screen remains local fixture-only until sync conflict/recovery UX is designed.
+
 ## Application state
 
 `AppState` is the single product state owner. It contains:

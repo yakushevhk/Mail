@@ -1018,6 +1018,232 @@ pub fn gmail_loopback_save_draft(mut session: GmailLoopbackSession, dirty: bool)
     session.draft_generation
 }
 
+
+/// Documentation-only loopback CalDAV endpoint. `.invalid` is intentional: the
+/// contract can be tested byte-for-byte without a route to a real service.
+pub fn loopback_caldav_endpoint() -> ProviderEndpoint {
+    ProviderEndpoint { host: "caldav.loopback.invalid", port: 443u64, security: .Tls }
+}
+
+/// Independent calendar event shape used by the loopback DAV contract. UI
+/// fixture events can be adapted to this provider-neutral shape without making
+/// the transport contract depend on view state.
+pub struct DavCalendarEvent {
+    pub id: str
+    pub account_id: str
+    pub title: str
+    pub day_offset: i64
+    pub start_min: u64
+    pub end_min: u64
+    pub location: str
+    pub notes: str
+    pub etag: str
+    pub updated_sequence: u64
+    pub deleted: bool = false
+}
+
+/// Deterministic per-account DAV fixture. No host clock, network, credential,
+/// or user data is involved.
+pub fn loopback_dav_fixture_events(account_id: str) -> Vec<DavCalendarEvent> {
+    [
+        DavCalendarEvent {
+            id: "dav-${account_id}-sync-review",
+            account_id: account_id.clone(),
+            title: "Fixture sync review",
+            day_offset: 1,
+            start_min: 540u64,
+            end_min: 600u64,
+            location: "Offline lab",
+            notes: "Deterministic loopback calendar fixture event.",
+            etag: "fixture-etag-1",
+            updated_sequence: 1u64,
+        },
+        DavCalendarEvent {
+            id: "dav-${account_id}-empty-states",
+            account_id: account_id.clone(),
+            title: "Fixture empty-state review",
+            day_offset: 5,
+            start_min: 660u64,
+            end_min: 720u64,
+            location: "Product review",
+            notes: "Deterministic loopback calendar fixture event.",
+            etag: "fixture-etag-1",
+            updated_sequence: 1u64,
+        },
+    ]
+}
+
+@derive(Copy)
+pub struct DavLoopbackOptions {
+    pub offline: bool = false
+    pub inject_timeout: bool = false
+    pub inject_timeout_after_write: bool = false
+}
+
+pub struct DavLoopbackResponse {
+    pub status_code: u64
+    pub body: str = ""
+    pub events: Vec<DavCalendarEvent> = []
+    pub sync_token: u64 = 0u64
+    pub retry_after_seconds: u64 = 0u64
+    pub uncertain: bool = false
+}
+
+/// Deterministic CalDAV-shaped loopback session. It models authentication,
+/// sync tokens, event upsert/delete tombstones, operation-id replay, and
+/// timeout-after-write uncertainty without sockets or external effects.
+pub struct LoopbackDavSession {
+    pub account_id: str
+    pub credential_key: str = ""
+    pub authenticated: bool = false
+    pub client_sync_token: u64 = 0u64
+    pub server_revision: u64 = 1u64
+    pub attempts: u64 = 0u64
+    pub events: Vec<DavCalendarEvent> = []
+    pub operation_ids: Vec<str> = []
+    pub written_operation_ids: Vec<str> = []
+    pub lifecycle: LoopbackSessionState = LoopbackSessionState {}
+}
+
+pub fn loopback_dav_session(account_id: str) -> LoopbackDavSession {
+    LoopbackDavSession {
+        account_id: account_id.clone(),
+        events: loopback_dav_fixture_events(account_id),
+    }
+}
+
+priv fn loopback_dav_status_code(code: u64, reason: str) -> u64 {
+    let parsed = parse_http_status_line("HTTP/1.1 ${code} ${reason}")
+    if parsed.kind is .HttpStatus { parsed.code } else { 0u64 }
+}
+
+priv fn loopback_dav_failure(mut session: LoopbackDavSession, error: str) -> DavLoopbackResponse {
+    session.attempts += 1u64
+    loopback_session_transition(mut session.lifecycle, .Timeout)
+    DavLoopbackResponse {
+        status_code: 0u64,
+        body: error.clone(),
+        sync_token: session.client_sync_token,
+        retry_after_seconds: outgoing_retry_delay_seconds(session.attempts),
+    }
+}
+
+/// Authenticate the fixture session with a credential lookup key. The key is
+/// never a password or token; production integration must use a platform
+/// credential vault behind this narrow boundary.
+pub fn loopback_dav_authenticate(mut session: LoopbackDavSession, credential_key: str) -> bool {
+    if session.account_id.trim().is_empty() || credential_key.trim().is_empty() { return false }
+    loopback_session_transition(mut session.lifecycle, .Connect)
+    if !(session.lifecycle.phase is .Connected) { return false }
+    session.credential_key = credential_key.clone()
+    session.authenticated = true
+    true
+}
+
+priv fn loopback_dav_event_index(session: LoopbackDavSession, event_id: str) -> Option<u64> {
+    for i in 0..session.events.len() {
+        if session.events[i].id == event_id { return .Some(i) }
+    }
+    .None
+}
+
+priv fn loopback_dav_apply_upsert(mut session: LoopbackDavSession, mut event: DavCalendarEvent) {
+    session.server_revision += 1u64
+    event.updated_sequence = session.server_revision
+    event.etag = "fixture-etag-${session.server_revision}"
+    event.deleted = false
+    if loopback_dav_event_index(session, event.id) is .Some(ix) {
+        session.events[ix] = event.clone()
+    } else {
+        session.events.push(event.clone())
+    }
+}
+
+/// Apply one event upsert exactly once per operation id. Timeout-after-write is
+/// uncertain rather than failed-before-write; replaying the operation reconciles
+/// through the fixture ledger instead of duplicating the event or revision.
+pub fn loopback_dav_upsert_event(mut session: LoopbackDavSession, operation_id: str, mut event: DavCalendarEvent, options: DavLoopbackOptions) -> DavLoopbackResponse {
+    if !session.authenticated { return DavLoopbackResponse { status_code: loopback_dav_status_code(401u64, "Unauthorized"), body: "authentication placeholder required", sync_token: session.client_sync_token } }
+    if operation_id.trim().is_empty() { return DavLoopbackResponse { status_code: loopback_dav_status_code(400u64, "Bad Request"), body: "operation id required", sync_token: session.client_sync_token } }
+    if str_list_contains(session.operation_ids, operation_id) || str_list_contains(session.written_operation_ids, operation_id) {
+        return DavLoopbackResponse { status_code: loopback_dav_status_code(200u64, "OK"), body: "duplicate operation reconciled", sync_token: session.client_sync_token }
+    }
+    if event.id.trim().is_empty() || event.title.trim().is_empty() || event.end_min <= event.start_min || event.start_min >= 1440u64 || event.end_min > 1440u64 {
+        return DavLoopbackResponse { status_code: loopback_dav_status_code(400u64, "Bad Request"), body: "invalid fixture event shape", sync_token: session.client_sync_token }
+    }
+    if event.account_id != session.account_id {
+        return DavLoopbackResponse { status_code: loopback_dav_status_code(403u64, "Forbidden"), body: "event account does not match authenticated fixture account", sync_token: session.client_sync_token }
+    }
+    if options.offline { return loopback_dav_failure(mut session, "offline before fixture write") }
+    if options.inject_timeout { return loopback_dav_failure(mut session, "timeout before fixture response") }
+    if options.inject_timeout_after_write {
+        loopback_dav_apply_upsert(mut session, mut event)
+        session.written_operation_ids.push(operation_id.clone())
+        return DavLoopbackResponse { status_code: 0u64, body: "timeout after fixture write", sync_token: session.client_sync_token, uncertain: true }
+    }
+    loopback_dav_apply_upsert(mut session, mut event)
+    session.operation_ids.push(operation_id.clone())
+    session.attempts = 0u64
+    DavLoopbackResponse { status_code: loopback_dav_status_code(207u64, "Multi-Status"), body: "loopback event upserted once", sync_token: session.client_sync_token }
+}
+
+priv fn loopback_dav_apply_delete(mut session: LoopbackDavSession, event_id: str) -> bool {
+    if loopback_dav_event_index(session, event_id) is .Some(ix) {
+        session.server_revision += 1u64
+        session.events[ix].deleted = true
+        session.events[ix].updated_sequence = session.server_revision
+        session.events[ix].etag = "fixture-etag-${session.server_revision}"
+        return true
+    }
+    false
+}
+
+/// Delete an event into a deterministic tombstone exactly once per operation id.
+pub fn loopback_dav_delete_event(mut session: LoopbackDavSession, operation_id: str, event_id: str, options: DavLoopbackOptions) -> DavLoopbackResponse {
+    if !session.authenticated { return DavLoopbackResponse { status_code: loopback_dav_status_code(401u64, "Unauthorized"), body: "authentication placeholder required", sync_token: session.client_sync_token } }
+    if operation_id.trim().is_empty() || event_id.trim().is_empty() { return DavLoopbackResponse { status_code: loopback_dav_status_code(400u64, "Bad Request"), body: "operation id and event id required", sync_token: session.client_sync_token } }
+    if str_list_contains(session.operation_ids, operation_id) || str_list_contains(session.written_operation_ids, operation_id) {
+        return DavLoopbackResponse { status_code: loopback_dav_status_code(200u64, "OK"), body: "duplicate operation reconciled", sync_token: session.client_sync_token }
+    }
+    if options.offline { return loopback_dav_failure(mut session, "offline before fixture delete") }
+    if options.inject_timeout { return loopback_dav_failure(mut session, "timeout before fixture delete response") }
+    if options.inject_timeout_after_write {
+        if !loopback_dav_apply_delete(mut session, event_id) {
+            return DavLoopbackResponse { status_code: loopback_dav_status_code(404u64, "Not Found"), body: "fixture event not found", sync_token: session.client_sync_token }
+        }
+        session.written_operation_ids.push(operation_id.clone())
+        return DavLoopbackResponse { status_code: 0u64, body: "timeout after fixture write", sync_token: session.client_sync_token, uncertain: true }
+    }
+    if !loopback_dav_apply_delete(mut session, event_id) {
+        return DavLoopbackResponse { status_code: loopback_dav_status_code(404u64, "Not Found"), body: "fixture event not found", sync_token: session.client_sync_token }
+    }
+    session.operation_ids.push(operation_id.clone())
+    session.attempts = 0u64
+    DavLoopbackResponse { status_code: loopback_dav_status_code(207u64, "Multi-Status"), body: "loopback event tombstoned once", sync_token: session.client_sync_token }
+}
+
+/// Return deterministic changes newer than the client sync token and advance the
+/// token only after a complete fixture response. Offline/timeout failures leave
+/// the token unchanged so reconnect cannot skip events or tombstones.
+pub fn loopback_dav_sync(mut session: LoopbackDavSession, options: DavLoopbackOptions) -> DavLoopbackResponse {
+    if !session.authenticated { return DavLoopbackResponse { status_code: loopback_dav_status_code(401u64, "Unauthorized"), body: "authentication placeholder required", sync_token: session.client_sync_token } }
+    if options.offline { return loopback_dav_failure(mut session, "offline") }
+    if options.inject_timeout { return loopback_dav_failure(mut session, "timeout before fixture sync response") }
+    let changed: Vec<DavCalendarEvent> = []
+    for event in session.events {
+        if event.updated_sequence > session.client_sync_token { changed.push(event.clone()) }
+    }
+    session.client_sync_token = session.server_revision
+    session.lifecycle.cursor = session.client_sync_token
+    session.attempts = 0u64
+    DavLoopbackResponse {
+        status_code: loopback_dav_status_code(207u64, "Multi-Status"),
+        body: "loopback calendar changes",
+        events: changed,
+        sync_token: session.client_sync_token,
+    }
+}
+
 /// Deterministic retry/deadline policy used by local transport state machines.
 /// Wall-clock scheduling remains host integration; this pure decision contract
 /// makes cancellation, retry exhaustion, and absolute deadlines testable offline.
