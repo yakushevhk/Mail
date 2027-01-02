@@ -1,0 +1,4 @@
+command: grep -RInE 'std\.net|std\.sys\.Process|Tcp|Udp|Socket' -- *.blood
+grep_exit=1
+interpretation: exit 1 means zero matches in application Blood source
+

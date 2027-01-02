@@ -1,0 +1,7 @@
+window=58720256 pid=925278 probe_rc=1 duration_ms=7000
+input=real X11 Escape and Down key events injected during probe
+cpu_ticks_before=6718 after=6802 delta=84
+capture_sha256_before=c50716e93c7be8dba340033ab19e5a5b792ffe6efae350c96bb9530b753ae4ab
+capture_sha256_after=c50716e93c7be8dba340033ab19e5a5b792ffe6efae350c96bb9530b753ae4ab
+capture_changed=no
+interpretation=empty probe output means no pixmap-completion events were exposed to this external listener even during input/render activity

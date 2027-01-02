@@ -1,12 +1,12 @@
 # Transport fail-closed validation — January 2, 2027 (Linux)
 
-**Status:** production Gmail/IMAP/SMTP/OAuth transport remains **disabled and blocked**. This audit rechecks the synthetic transport boundary at application/evidence commit `a7bf84c4767b904e807f4a11fd0800c27cd84d07` with Blood `0.0.26 (#9278c48e, store vintage #33f2e756)`.
+**Status:** production Gmail/IMAP/SMTP/OAuth transport remains **disabled and blocked**. This audit rechecks the synthetic transport boundary at application commit `6a5d367d118722f202e7e3777a875b5d8c7444e8` (evidence commit: final PR head) with Blood `0.0.26 (#9278c48e, store vintage #33f2e756)`.
 
 Validation binary:
 
 ```text
-/tmp/bloodmail-pq-final7
-sha256 f55db2fe64b35587f4983e0246015ad38cc60e16a855b203cc08eff8e18f1dd8
+/tmp/bloodmail-pq-final10
+sha256 d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b
 ```
 
 ## Verdict
@@ -25,16 +25,17 @@ This is not a claim that upstream TLS is broken. It is a claim that the evidence
 
 | check | exact result |
 | --- | --- |
-| `blood test` | 206/206 passed, 0 failed |
+| `blood test` | 208/208 passed, 0 failed |
 | `blood test provider_tests.blood` | 37/37 passed, 0 failed |
+| `blood test mime_tests.blood` | 23/23 passed, 0 failed |
 | `blood lint` | 0 findings |
 | source grep `std.net`, `std.sys.Process`, `Tcp`, `Udp`, `Socket` over `*.blood` | 0 matches (`grep` exit 1) |
-| final7 network strace, `realistic:1000` | 217 traced network lines, 11 `connect` calls, **0 AF_INET/AF_INET6 connect attempts** |
-| final7 observed connect targets | local AF_UNIX X11 and nscd lookup plumbing only |
-| exact X11 Present probe self-test | `complete serial=424242` observed, proving listener/decoding works |
-| exact X11 Present normal probe | no pixmap completion events while real ASCII input caused repaints; exact frame-present timing remains host/upstream-blocked |
+| final10 network strace | 6678 traced lines, 11 `connect` calls, **0 AF_INET/AF_INET6 connect attempts** |
+| final10 observed connect targets | local AF_UNIX X11 and nscd lookup plumbing only |
+| exact X11 Present probe self-test | `present-complete-notify serial=424242 ust=170640540428` observed, proving listener/decoding for a requested MSC event only |
+| exact X11 Present normal probe | no pixmap completion events while real ASCII input caused repaints; exact frame-present timing remains unavailable on this host/upstream path |
 
-Raw final7 strace evidence is in `evidence/2027-01-02-product-quality/perf/strace-final7-network.txt`. Present probe logs are beside it as `xcb-present-selftest-final7.log` and `xcb-present-normal-final7.log`.
+Targeted raw test output is in `evidence/2027-01-02-product-quality/security/provider-tests-final10.txt` and `evidence/2027-01-02-product-quality/security/mime-tests-final10.txt`. Raw final10 strace evidence is in `evidence/2027-01-02-product-quality/security/strace-final10-network.txt` with summary `security/strace-final10-summary.txt`; the exact zero-match source audit output is in `evidence/2027-01-02-product-quality/security/source-no-network-audit.txt`. Present probe logs are in `evidence/2027-01-02-product-quality/platform/xcb-present-selftest-final10.log` and `evidence/2027-01-02-product-quality/platform/xcb-present-normal-final10.log`.
 
 Reproduce the source-level audit from the repository root:
 

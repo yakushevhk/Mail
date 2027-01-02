@@ -1,0 +1,47 @@
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-desktop.sh 14:29:36
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-ux-accessibility.sh 14:30:30
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-space-activation.sh 14:30:46
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-responsive-compose-search.sh 14:30:55
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-audit-overflow.sh 14:31:44
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-postcomposer.sh 14:36:15
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-composer.sh 14:36:47
+False
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-draft-recovery.sh 14:37:21
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-attachment.sh 14:37:42
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-settings.sh 14:37:53
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-mime-errors.sh 14:38:24
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-accounts.sh 14:38:33
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-narrow.sh 14:38:57
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-corrected-final.sh 14:39:38
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-narrow-fix.sh 14:39:50
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-narrow-discard-final.sh 14:40:11
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-retest.sh 14:40:36
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-virtual-smoke.sh 14:41:41
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-realistic-search-smoke.sh 14:41:55
+rc=0
+done
+=== rerun draft-recovery corrected
+rc=0
+=== rerun accounts corrected
+rc=0
+
+=== corrected final draft-recovery composer-resume rerun
+rc=0

@@ -6,7 +6,7 @@ BloodMail is being built as a cross-platform mail client targeting Linux, macOS,
 
 > **Pre-alpha safety notice:** Blood's upstream cryptography and TLS are explicitly unaudited. Real Gmail/IMAP access, OAuth, tokens, and live sending are therefore disabled. This build uses deterministic synthetic mail only and must not be connected to a personal mailbox.
 
-![BloodMail dark unified inbox on Linux](evidence/2026-12-31-polish/native/pairs/after-1280-dark.png)
+![BloodMail dark unified inbox on Linux](evidence/2027-01-02-product-quality/native/static-after/static-after-1280-dark.png)
 
 ## Why BloodMail
 
@@ -24,14 +24,15 @@ The native shell already includes:
 - unified inbox plus meaningful personal/work/empty per-account filtering with scoped unread counts and transport isolation
 - Inbox, Starred, Sent, Drafts, Archive, Spam, Trash, Product, and Operations projections
 - collapsible sidebar sections and a compact icon rail, including automatic rail adaptation in very narrow windows
-- wide centered search over subject, participants, snippet, body, and attachment metadata, with a full-width second-row search field in very narrow windows
+- wide centered search over subject, participants, snippet, body, and attachment metadata (scaled lazy bodies included without corpus duplication; realistic lazy reader bodies are currently searchable after materialization), with a full-width second-row search field in very narrow windows
 - dense grouped thread list with sender avatars, subject/preview hierarchy, independent unread/selection state, stars, attachment counts, multiselect with explicit clear, bulk and single-row actions, reversible read/unread state, bounded targeted undo, sorting, and an unread filter
-- continuous virtualized thread scrolling over deterministic 100/1k/10k/50k/100k-thread fixtures with a bounded realized row window, bounded content-variable row heights, stable thread-id anchors across model updates and search filtering, keyboard scroll-to-index and PageUp/PageDown paging behavior, date headers, UTF-8-safe ellipsizing, and memoized row rendering
+- continuous virtualized thread scrolling over deterministic 100/1k/10k/50k/100k/250k-thread fixtures with a bounded realized row window, bounded content-variable row heights, stable thread-id anchors across model updates and search filtering, keyboard scroll-to-index and PageUp/PageDown paging behavior, date headers, UTF-8-safe ellipsizing, and memoized row rendering
 - resizable 320–480 pt thread-list split with local width persistence
-- compact narrow-window list/reader navigation with Back and Escape behavior, validated at exact 1280, 768, and 320 pt window widths
+- compact narrow-window list/reader navigation with Back and Escape behavior, validated at exact 1920, 1440, 1280, 768, 480, 390, and 320 px window widths
 - reader conversation cards, collapse/expand, reply/reply-all/forward, archive, star, reversible read/unread state, labels, trash, and a real More-actions menu
 - safe synthetic/imported attachment previews with explicit two-step local export confirmation; imported MIME bytes are preserved exactly and generated demo attachments use labeled deterministic stand-ins
-- composer recipient chips with explicit removal, validation, duplicate detection, attachments, multiline grapheme-aware editing, keyboard selection, Ctrl/Cmd+Enter demo-send routing, application-local copy/cut/paste, undo/redo, IME preedit/commit handling, drafts, autosave, recovery, and local queued demo sends
+- composer recipient chips with explicit removal, validation, duplicate detection, attachments, multiline grapheme-aware editing, keyboard selection, Ctrl/Cmd+Enter demo-send routing, application-local copy/cut/paste, undo/redo, drafts, autosave, recovery, and local queued demo sends
+- IME preedit/commit data-path handling in the composer model; live platform IME integration is not claimed on the current Linux X11 validation host
 - true-black Dark, Light, and System theme modes with exact layout parity; System honestly falls back to Dark because Blood 0.0.26 does not expose an OS theme query
 - Comfortable, Compact, and Roomy density modes
 - persistent high-contrast palette adjustments and 85/100/115/130% text zoom for list/reader typography and row metrics
@@ -45,29 +46,29 @@ The native shell already includes:
 
 ## Screenshots
 
-All images are real native Linux window captures using synthetic fixtures; they are not mockups. The current exact-final evidence matrices are in [`evidence/2026-12-31-polish/native/physical/comprehensive-6e43/`](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/) and the width/theme atlas is in [`docs/screenshot-atlas.md`](docs/screenshot-atlas.md).
+All images are real native Linux window captures using synthetic fixtures; they are not mockups. The current exact-final evidence matrices are in [`evidence/2027-01-02-product-quality/native/physical/`](evidence/2027-01-02-product-quality/native/physical/) and the width/theme atlas is in [`docs/screenshot-atlas.md`](docs/screenshot-atlas.md).
 
 | True-black desktop | Light desktop |
 |---|---|
-| ![True-black desktop inbox](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/static-dark-1280.png) | ![Light desktop inbox](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/static-light-1280.png) |
+| ![True-black desktop inbox](evidence/2027-01-02-product-quality/native/static-after/static-after-1280-dark.png) | ![Light desktop inbox](evidence/2027-01-02-product-quality/native/static-after/static-after-1280-light.png) |
 
 | Narrow inbox | Narrow composer | Search results |
 |---|---|---|
-| ![Narrow inbox](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-narrow-inbox.png) | ![Narrow composer](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/retest-narrow-cc-bcc-window-relative.png) | ![Exact search results](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-search-exact.png) |
+| ![Narrow inbox](evidence/2027-01-02-product-quality/native/shots/narrow-inbox.png) | ![Narrow composer](evidence/2027-01-02-product-quality/native/shots/narrow-composer-cc-bcc.png) | ![Exact search results](evidence/2027-01-02-product-quality/native/shots/workflow-search-exact.png) |
 
 | Reply all | Attachment export | Settings |
 |---|---|---|
-| ![Reply-all composer](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-replyall-composer.png) | ![Attachment export confirmation](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-attachment-export-armed.png) | ![Settings](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-settings-open.png) |
+| ![Reply-all composer](evidence/2027-01-02-product-quality/native/shots/workflow-replyall-composer.png) | ![Attachment export confirmation](evidence/2027-01-02-product-quality/native/shots/workflow-attachment-export-armed.png) | ![Settings](evidence/2027-01-02-product-quality/native/shots/settings-open.png) |
 
 | Multi-select | Undo | Offline state |
 |---|---|---|
-| ![Multi-select](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-multi-select.png) | ![Archive undo](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-archive-undo.png) | ![Offline banner](evidence/2026-12-31-polish/native/physical/comprehensive-6e43/shots/workflow-offline-banner.png) |
+| ![Multi-select](evidence/2027-01-02-product-quality/native/shots/workflow-multi-select.png) | ![Archive undo](evidence/2027-01-02-product-quality/native/shots/workflow-archive-undo.png) | ![Offline banner](evidence/2027-01-02-product-quality/native/shots/offline-banner.png) |
 
 ## Redesign evidence
 
 | Before (`d4ad08d`) | After |
 |---|---|
-| ![Before: raw three-pane skeleton](assets/before-linux-inbox.png) | ![After: polished dark inbox](evidence/2026-12-31-polish/native/pairs/after-1280-dark.png) |
+| ![Before: raw three-pane skeleton](assets/before-linux-inbox.png) | ![After: polished dark inbox](evidence/2027-01-02-product-quality/native/static-after/static-after-1280-dark.png) |
 
 ## Platform status
 
@@ -117,6 +118,7 @@ Detailed documentation lives in [`docs/`](docs/):
 - [December 30 Outlook-inspired redesign validation](docs/validation-redesign-linux.md)
 - [December 31 polish/performance validation](docs/validation-polish-dec31-linux.md)
 - [December 31 transport-readiness validation](docs/validation-transport-readiness-dec31-linux.md)
+- [January 2 product-quality/capacity/transport validation](docs/validation-product-quality-jan02-linux.md)
 - [January 2 UX/accessibility/performance-preservation validation](docs/validation-ux-accessibility-jan02-linux.md)
 - [January 2 first-visible-content/input validation](docs/validation-first-content-jan02-linux.md)
 - [January 1 startup/render/UX validation](docs/validation-startup-render-ux-jan01-linux.md)
@@ -144,7 +146,7 @@ BLOOD_CC=/usr/bin/clang-19 blood build -o bloodmail
 ./bloodmail
 ```
 
-The current validation snapshot is `199/199` automated tests, zero lint findings, twenty-nine passing benchmark entry points, exact free Linux regression CI, paired n=30 direct-XCB first-content and startup/RSS runs at 1k/50k/100k, and an exact-final physical interaction matrix with 119 PASS / 0 FAIL / 3 BLOCKED across 122 rows, whose blocked harness rows are never counted as passes. This UX/accessibility round keeps first observable content within retained host noise (`268.035→266.292`, `306.770→292.182`, `329.514→335.631 ms` medians at 1k/50k/100k, with equivalent CPU and slightly favorable RSS), keeps positive `owner-99998` realistic 100k input-to-visible latency favorable in the paired sequence (`88.561→68.613 ms` median, upper-bound X11 capture rather than frame-present), keeps broad/warm search latency within target (`418931/29182 ns` hosted p95 and `666795/47039 ns` sustained local p95), and keeps paired RSS below ceilings (`162774/172254/181284 KiB` versus `164668/173848/183316 KiB`). Compact multiselect actions remain complete at narrow widths, custom rows/controls have visible keyboard focus and correct Enter/Space activation, accessible names preserve full sender/subject and unread state, passive empty reader attachment chrome is removed, responsive compose/search are physically verified across 320–1920 px, and narrow empty/error copy no longer clips or cramps beside actions. See [`docs/validation-ux-accessibility-jan02-linux.md`](docs/validation-ux-accessibility-jan02-linux.md), [`docs/performance.md`](docs/performance.md), and [`docs/screenshot-atlas.md`](docs/screenshot-atlas.md) for exact measurements, raw evidence paths, screenshots, and limitations.
+The current validation snapshot is `208/208` automated tests, zero lint findings, thirty-one passing benchmark entry points, exact free Linux regression CI, and an exact-final physical interaction matrix with 127 PASS / 0 FAIL / 4 BLOCKED across 131 rows, whose blocked platform rows are never counted as passes. Realistic 100k/250k positive-search input-to-visible paired n=20 results are `48.982/63.815 ms` and `43.013/57.012 ms` median/p95 (upper-bound X11 capture rather than frame-present): 250k passes the ≤60 ms p95 goal while 100k misses it marginally by 3.815 ms. Present-start latency remains small (`2.176/3.942 ms` and `2.360/6.147 ms` median/p95), while software present duration dominates. Paired startup/first-content/RSS at realistic100k/250k is measured exactly rather than claimed as a win; final RSS medians are `198906/252334 KiB`. The corrected 60-minute active+idle soak completed with idle RSS exactly flat at `203072/259376 KiB` for the full idle half, constant 38 threads, and median 0.000% idle CPU; active use had small high-water drift (`+1288/+4652 KiB` post-warm, only `+196/+248 KiB` in the last 10 active minutes), so the honest verdict is no unbounded growth observed rather than byte-flat active memory. Responsive compose/search, long Cyrillic/RTL recipient constraints, draft recovery, attachment/MIME errors, sync states, folders, shortcuts, multiple selection, and realistic 100k/250k reader correctness are covered by real native captures, including 100% crops and exact hashes. See [`docs/validation-product-quality-jan02-linux.md`](docs/validation-product-quality-jan02-linux.md), [`docs/performance.md`](docs/performance.md), and [`docs/screenshot-atlas.md`](docs/screenshot-atlas.md) for exact measurements, raw evidence paths, screenshots, and limitations.
 
 ## Security boundary
 

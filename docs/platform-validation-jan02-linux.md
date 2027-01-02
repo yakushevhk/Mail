@@ -4,13 +4,13 @@
 
 ## Exact frame-present measurement
 
-The closest server-visible Linux signal investigated is X11 Present `CompleteNotify`. The measurement-only probe in `scripts/xcb_present_probe.c` now validates its own event selection and wire decoding with `xcb_present_notify_msc`:
+The closest server-visible Linux signal investigated is X11 Present `CompleteNotify`. The measurement-only probe in `scripts/xcb_present_probe.c` validates event selection and wire decoding by explicitly requesting an MSC notification with `xcb_present_notify_msc`:
 
 ```text
-complete serial=424242 ust=161503822438 local=161503823518 kind=1 mode=0 window=56623104
+present-complete-notify serial=424242 ust=170640540428 local=170640541304 kind=1 mode=0 window=58720256
 ```
 
-The same corrected listener observed **no** normal pixmap-completion events during a 4.5 second real-input probe that caused visible repaints. Because the self-test event was received and decoded, the absence is attributed to the X server/upstream presentation path rather than simple event-selection failure. Exact input-to-visible scanout/frame-present timing remains **blocked**.
+This self-test is deliberately narrow: it proves that the listener can select and decode a requested Present event; it does **not** prove pixmap scanout, compositor frame-present timing, or cross-client visibility of another application's presentation events. The same listener observed **no** normal pixmap-completion events during a 7.0 second final10 real-input probe that caused visible repaints (capture hash changed and process CPU advanced by 156 ticks). The evidence therefore shows that this X11/software-wgpu path did not expose usable pixmap-completion timing to the external probe; it does not distinguish whether events are client-private, not emitted by the Vulkan/Xlib presentation path, or unrelated to exact scanout. Exact input-to-visible scanout/frame-present timing remains **blocked**.
 
 Current performance reports therefore use two clearly labeled upper-bound proxies:
 
@@ -43,7 +43,7 @@ Application-internal semantic labels, roles, selectable/selected state, focus ge
 
 | platform | status |
 | --- | --- |
-| Linux X11/VNC software rendering | physically validated; exact frame-present still blocked |
+| Linux X11/VNC software rendering | physically validated on final10; exact frame-present still blocked |
 | Linux Wayland IME | unavailable in this session; no compositor/socket |
 | Linux AT-SPI | upstream-disabled and host inspection unavailable |
 | macOS | unavailable host; not validated |

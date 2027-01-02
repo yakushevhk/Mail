@@ -1,0 +1,9 @@
+disposable clone commit inspection (never pushed; clone discarded after inspection)
+commit=511057fa99e955054b465234d74fb474bf9aa1b4
+author=Hermann Yakushev <y.akushev00@gmail.com>
+committer=Hermann Yakushev <y.akushev00@gmail.com>
+subject=disposable identity inspection commit
+
+effective identities in disposable clone:
+GIT_AUTHOR_IDENT=Hermann Yakushev <y.akushev00@gmail.com> 1798907897 +0000
+GIT_COMMITTER_IDENT=Hermann Yakushev <y.akushev00@gmail.com> 1798907897 +0000

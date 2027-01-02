@@ -1,0 +1,9 @@
+exact application ci: https://github.com/yakushevhk/Mail/actions/runs/53317222986
+ok listed=0 picked=208 executed=208 passed=208 failed=0 skipped=0 refused=0
+bloodmail.bench_realistic_incremental_update_100000                  22528        30411   71.6 MiB
+bloodmail.bench_realistic_indexed_search_100000                      12691        12706   52.1 MiB
+bloodmail.bench_realistic_oracle_search_100000                     4352919      4386557   36.1 MiB
+bloodmail.bench_realistic_typed_search_final_update_100000           13666        14427   52.2 MiB
+bloodmail.bench_realistic_typed_search_final_update_250000           30437        31078  122.2 MiB
+bloodmail.bench_typed_search_prefix_cold_update_100000              612068       663686   28.1 MiB
+bench: 31 benchmarks (-O3)

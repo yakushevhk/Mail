@@ -109,14 +109,16 @@ Large deterministic fixtures intentionally separate the resident thread projecti
 At 50k/100k scale the shell therefore:
 
 1. keeps the deterministic thread index resident
-2. generates a complete scaled `Message` only when that conversation is opened or locally mutated
+2. generates a complete scaled `Message` only when that conversation is opened or locally mutated; realistic `real-thr-*` messages are instead derived from their resident heterogeneous thread projection, with only body/attachment representations added lazily
 3. materializes only affected conversations before targeted undo capture
 4. resolves generated attachment metadata directly from safe deterministic attachment identifiers
-5. preserves body/attachment search semantics through direct generated-message matching instead of constructing unrelated message fields for every scanned row
+5. preserves scaled body/attachment search semantics through direct generated-message matching instead of constructing unrelated message fields for every scanned row; realistic lazy generated bodies are reader/mutation data and are not yet part of the unmaterialized large-corpus search oracle unless the conversation has been materialized
 
 Large fixture construction is also allocation-aware. After the native window map request, construction of a 50k/100k corpus runs on the scoped task pool while native GPU/font initialization proceeds independently. The complete corpus is still installed before the first event-loop draw, so behavior is unchanged, but the transient construction allocation stream is separated from the main thread's later render/input allocation stream. Reader rendering likewise counts a generated singleton conversation without cloning it a second time; the materialized open message is reused, and a conversation vector is built only when there are multiple resident messages to expand.
 
 First-frame rendering is also overdraw-aware. The shell does not paint a full-screen root background underneath the opaque titlebar, sidebar, list, and reader panes because those panes already tile the supported client area; the invisible duplicate fragment pass was measurable on the software X11/Vulkan host. Transient startup toast overlays are likewise not spent in the critical first paint when startup state is already visible in the account/status chrome. This is not progressive blanking: the first submitted frame still contains the correct list, reader, sidebar, and command chrome. A prototype that deferred the reader to a second frame was measured and rejected because it did not meaningfully improve list-first wall time while delaying complete reader readiness.
+
+Sidebar unread badges use the same projection principle. One fused corpus pass computes folder, account, and unified counts, then the shell caches that owned snapshot behind an explicit mail-data revision plus account-scope shape. Search typing, selection, focus, and ordinary repaints reuse the snapshot instead of multiplying a 100k/250k-thread scan by every visible badge row. Mutations that can change badge counts—thread mailboxes, unread state, custom labels, draft save/undo state, or fixture installation—advance the revision before the next frame; tests compare the fused/cache results with the independent exact scans.
 
 This is a demo-corpus design, not a claim about production mail storage. A real provider cache will need transactional indexed storage, but the same principle applies: list projections should remain compact and bodies/attachments should be loaded intentionally.
 

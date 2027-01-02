@@ -1,0 +1,47 @@
+# final10 run-all (started 15:49:12)
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-desktop.sh 15:49:12
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-ux-accessibility.sh 15:50:14
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-space-activation.sh 15:50:30
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-responsive-compose-search.sh 15:50:40
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-audit-overflow.sh 15:51:31
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-postcomposer.sh 15:56:04
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-composer.sh 15:56:37
+False
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-draft-recovery.sh 15:57:14
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-attachment.sh 15:57:37
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-settings.sh 15:57:48
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-mime-errors.sh 15:58:22
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-accounts.sh 15:58:31
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-narrow.sh 15:58:56
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-corrected-final.sh 15:59:40
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-narrow-fix.sh 15:59:53
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-drive-narrow-discard-final.sh 16:00:16
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-retest.sh 16:00:41
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-virtual-smoke.sh 16:01:49
+rc=0
+=== evidence/2027-01-02-product-quality/native/drivers/bm-realistic-search-smoke.sh 16:02:04
+rc=0
+done
+
+# corrective reruns after manual capture inspection
+bm-drive-corrected-final.sh rerun rc=0 (corrected Trash coordinate)
+bm-retest.sh rerun rc=0 (corrected Edit draft coordinate)
+all final10 driver stages rc=0; reruns overwrote only the corrected evidence captures
+capture-responsive-480-xvfb equivalent manual rc=0 (isolated X11 Xvfb; exact-copy binary; see responsive-480-xvfb-provenance.txt)

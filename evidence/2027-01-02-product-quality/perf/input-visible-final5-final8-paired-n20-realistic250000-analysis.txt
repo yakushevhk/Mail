@@ -1,0 +1,4 @@
+visible-change rows: 40/40
+baseline: n=20 median=69.972 p95=85.233 mean=68.007 min=16.661 max=90.610
+current: n=20 median=46.145 p95=62.623 mean=45.973 min=35.997 max=65.032
+paired delta current-baseline: n=20 median=-21.454 mean=-22.034 min=-54.613 max=39.345

@@ -1,0 +1,6 @@
+final8 reproducibility rebuild
+source commit: 0bbc59dc57f099607ba59c805f3012bcb4fd316b
+command: blood build --release --opt 3 --lto thin -o /tmp/bloodmail-pq-final8-check
+3ddafcdcc5a9bb83bb8396f01421b148c754c5591febd2cb2510a54b8610e041  /tmp/bloodmail-pq-final8
+3ddafcdcc5a9bb83bb8396f01421b148c754c5591febd2cb2510a54b8610e041  /tmp/bloodmail-pq-final8-check
+result: identical SHA-256

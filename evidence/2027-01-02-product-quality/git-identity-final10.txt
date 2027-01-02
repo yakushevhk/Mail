@@ -1,0 +1,20 @@
+git config --show-origin --get-regexp user:
+file:/home/ubuntu/.gitconfig	user.name Devin AI
+file:/home/ubuntu/.gitconfig	user.email 158243242+devin-ai-integration[bot]@users.noreply.github.com
+
+effective identities (shell wrapper/environment):
+GIT_AUTHOR_IDENT=Hermann Yakushev <y.akushev00@gmail.com> 1798905143 +0000
+GIT_COMMITTER_IDENT=Hermann Yakushev <y.akushev00@gmail.com> 1798905143 +0000
+
+HEAD author/committer:
+author=Hermann Yakushev <y.akushev00@gmail.com>
+committer=Hermann Yakushev <y.akushev00@gmail.com>
+
+/opt/.devin/git_author exported names/emails:
+export GIT_AUTHOR_NAME="Hermann Yakushev"
+export GIT_AUTHOR_EMAIL="y.akushev00@gmail.com"
+export GIT_COMMITTER_NAME="Hermann Yakushev"
+export GIT_COMMITTER_EMAIL="y.akushev00@gmail.com"
+
+authenticated gh user before push validation:
+login=yakushevhk id=78789455 name=Hermann Yakushev (Якушев Герман)

@@ -1,0 +1,5 @@
+Artifact: soak-realistic100k-end-state.png and soak-realistic250k-end-state.png
+Captured during the idle half of the exact final10 concurrent soak, after the active focused-XTest navigation phase.
+100k window PID 959908 SHA256 1f7c615b7ad4aaa786d14475c65a77da636db124da369d6052902274774cc462
+250k window PID 959909 SHA256 9c8b034bac4330c660e9f77ad21e48fb3d377902f5087876dd3514c42329e0ef
+Interpretation: the visible selection around owner-160/owner-136 with correct realistic reader content proves that the corrected focused XTest key sequence reached the application; these are real native X11 window captures, not mockups.

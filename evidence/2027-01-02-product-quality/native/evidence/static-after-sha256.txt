@@ -1,0 +1,14 @@
+272b1bed4fc26c97040a3e6cf76a342869d7bb6ff70c9d1c642e69a3c4b6c1d3  evidence/2027-01-02-product-quality/native/static-after/static-after-1280-dark.png
+e3331b94e5bb5ad3f7d81317f2219ccf76c0b3473a69e77135e3f1018d706942  evidence/2027-01-02-product-quality/native/static-after/static-after-1280-light.png
+b70d2a608e7ab3ee4c04e24e6b8c1f8a2117d8f401c44814e7fca4d33b3cae73  evidence/2027-01-02-product-quality/native/static-after/static-after-1440-dark.png
+726926e0cde93e17e13fbba0f38949ee3dbf19f97a60784cb73ffb85d7c47fec  evidence/2027-01-02-product-quality/native/static-after/static-after-1440-light.png
+a777ca186bff11b4850049598107e4e88bf85317e7f026926258d4a290de3797  evidence/2027-01-02-product-quality/native/static-after/static-after-1920-dark.png
+9249c444d219f3d04d40107ce9a29817e421d9b839851418e914fde5f065c3d6  evidence/2027-01-02-product-quality/native/static-after/static-after-1920-light.png
+71035efe833c41f0e339f1bfaf1be15f27910bfe86d28e1feb3af8a697eb8e84  evidence/2027-01-02-product-quality/native/static-after/static-after-320-dark.png
+41a0439ef962faea4b926d243a872c007cb556ff5e53b645029cd7197a7ef2e7  evidence/2027-01-02-product-quality/native/static-after/static-after-320-light.png
+152088271d5e851d6be34f5e1806146aac9a8cc51f2286f80a489df69b0774eb  evidence/2027-01-02-product-quality/native/static-after/static-after-390-dark.png
+6ab97c9d403ae6a5ce1fb6172ff8b89acb40c23106487fb7bdccfc5d9c87d0e4  evidence/2027-01-02-product-quality/native/static-after/static-after-390-light.png
+c189d740a00a810d72b918c4253ef7564769ff996f59619be2ab82c95e4a2996  evidence/2027-01-02-product-quality/native/static-after/static-after-480-dark.png
+24f5402316dab653ecd81ec260484932ef967cb8f966c1f1385fb824d532c73a  evidence/2027-01-02-product-quality/native/static-after/static-after-480-light.png
+a357f4f6a1afd1555af1730df21a81b73c396230a9145720cd72f065e22ba49e  evidence/2027-01-02-product-quality/native/static-after/static-after-768-dark.png
+31eaf59d4c63131e342006299019b2e8d8a2e713ba79abf224ef30a20db85f11  evidence/2027-01-02-product-quality/native/static-after/static-after-768-light.png

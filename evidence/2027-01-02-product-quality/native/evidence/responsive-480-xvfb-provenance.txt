@@ -1,0 +1,8 @@
+Artifact: native/shots/ux-search-480.png and native/shots/ux-compose-480.png
+Binary: byte-identical copy /tmp/bm480test of /tmp/bloodmail-pq-final10
+Binary SHA256: d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b
+Display: isolated real native X11 Xvfb display :99, 480x800 client window
+Reason: the normal X11/VNC capture host was occupied by concurrent realistic100k/250k soak windows; backing-store occlusion produced invalid black captures there. The isolated capture avoided killing or disturbing the soak and was manually inspected as non-black product content.
+Reproduction: evidence/2027-01-02-product-quality/native/drivers/capture-responsive-480-xvfb.sh /tmp/bloodmail-pq-final10 99
+ux-search-480.png SHA256: 159b7a5962e1a76812cb10dc49b5e5b937999db3ad9820feab50560e26eaacdf
+ux-compose-480.png SHA256: a78da5a02e569ecf6cf2dc4fcbbc61a7b6b225a27f565a3d2a426bd82c080d76

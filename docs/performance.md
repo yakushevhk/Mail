@@ -16,9 +16,9 @@ This page records measured evidence for the deterministic native demo. It separa
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
 | Redesign paired baseline commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
 | Redesign paired baseline SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
-| Current application-code commit | `53f278231fc8ed9b087dd06c6531964e84c16fa8` |
-| Current measurement-tooling commit | `082e74fdf148ec40ccef46790e7c20e974baf572` |
-| Interactive validation binary SHA256 | `44504dd945cc819f8ba461956610cbf251e7647b1b6fd8dd3d7ee0c4cdbacdad` |
+| Current application-code commit | `6a5d367d118722f202e7e3777a875b5d8c7444e8` |
+| Measurement/evidence commit | final PR head containing this file |
+| Interactive validation binary SHA256 | `d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -29,12 +29,44 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 199/199 pass
-blood bench  — 29 benchmark entry points pass
+blood test   — 208/208 pass
+blood bench  — 31 benchmark entry points pass
 blood build  — pass
 ```
 
 Hosted Linux regression CI is executable on the free GitHub-hosted `ubuntu-24.04` runner and has repeatedly run `check`, `test`, benchmarks, and release build on same-branch commits. Exact final-run links are recorded in the pull request and responsive validation report; no paid runner is used.
+
+## January 2 product-quality/capacity round
+
+Exact application commit `6a5d367d118722f202e7e3777a875b5d8c7444e8`; exact interactive validation binary SHA-256 `d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b`. Exact paired realistic-reader baseline commit `0bbc59dc57f099607ba59c805f3012bcb4fd316b` reproduced binary SHA-256 `3ddafcdcc5a9bb83bb8396f01421b148c754c5591febd2cb2510a54b8610e041`. Exact hosted application CI [run 53317222986](https://github.com/yakushevhk/Mail/actions/runs/53317222986) passed check, lint, 208/208 tests, all 31 benchmark entry points, and release build. Full report: [`validation-product-quality-jan02-linux.md`](validation-product-quality-jan02-linux.md).
+
+### Kept changes
+
+- visible thread and unread heading totals are projection metadata rather than repeated full-corpus scans;
+- folder, account, and unified unread badges are fused into one exact corpus pass and cached behind explicit mail-data revision/account-shape keys;
+- narrow deterministic-fixture disclosure moves into the fixed sidebar footer with deliberate non-overlapping copy;
+- comfortable rows retain snippet bottom slack, recipient chips wrap into bounded rows, long search chips are ellipsized visually with full accessible names, and 250k realistic fixtures are supported;
+- endpoint hostname validation fails closed on resolver-dependent, numeric, malformed, non-ASCII, or otherwise certificate-ambiguous host shapes;
+- realistic `real-thr-*` lazy messages derive subject/snippet/participants/timestamp/mailbox/starred state from their resident thread projection, fixing the empty-reader defect without duplicating the heterogeneous generation formulas; only body/attachment representations are generated lazily.
+
+### Exact results
+
+| Measurement | Result | Target verdict |
+|---|---:|---|
+| Realistic 100k positive `owner-99998` warm final-byte input-to-visible proxy, paired n=20 | final8 46.980/65.991 → final10 48.982/63.815 ms median/p95 | MIXED/marginal miss: median passes, p95 misses <=60 ms by 3.815 ms; upper-bound X11 capture, not frame-present |
+| Realistic 250k positive `owner-249998` warm final-byte input-to-visible proxy, paired n=20 | final8 44.874/69.518 → final10 43.013/57.012 ms median/p95 | PASS vs <=60 ms p95; upper-bound X11 capture, not frame-present |
+| 100k input→present-start/end final10, n=20 | 2.176/3.942 ms start; 37.985/48.126 ms end median/p95 | PASS as present proxy; not scanout |
+| 250k input→present-start/end final10, n=20 | 2.360/6.147 ms start; 41.834/65.423 ms end median/p95 | MIXED: median passes, end p95 misses <=60 ms by 5.423 ms; not scanout |
+| Startup window visibility paired n=20 | final10 median/p95 23.343/29.354 ms at 100k; 25.029/60.476 ms at 250k | measured; visibility is not content paint |
+| First observable content paired n=20 | final10 median/p95 250.837/313.530 ms at 100k; 278.829/469.395 ms at 250k | upstream GPU/font initialization dominates; no fake frame timing |
+| Final RSS paired n=20 | final10 medians 198906/252334 KiB; paired median deltas +3310/+3392 KiB | measured explicit correct-reader rendering cost; not claimed as a regression win |
+| Hosted broad scaled-prefix p95 | 663686 ns | PASS versus <=940287 ns |
+| Hosted warm realistic incremental p95 | 30411 ns | PASS versus <=7.98 ms |
+| Hosted realistic typed final update p95 | 14427 ns at 100k; 31078 ns at 250k | benchmark-only, not UI frame time |
+| Exact physical matrix | 127 PASS / 0 FAIL / 4 BLOCKED across 131 rows; all 19 driver stages rc=0; 154 references/0 missing/0 black | PASS with blocked platform rows disclosed |
+| 60-minute active+idle soak | realistic100k/250k idle RSS exactly flat `203072/259376 KiB` for the full 30-minute idle half; active post-warm drift `+1288/+4652 KiB`, last-10-minute active drift `+196/+248 KiB`; constant 38 threads, idle CPU median 0.000% | MIXED: no unbounded growth observed, but active use was not byte-flat |
+
+Raw CSVs, frame traces, startup captures, static visual comparisons, physical matrix evidence, and security/platform logs are in [`../evidence/2027-01-02-product-quality/`](../evidence/2027-01-02-product-quality/). Direct-XCB capture and `wgpuSurfacePresent` are upper-bound proxies; neither is exact compositor scanout.
 
 ## January 2 UX/accessibility preservation round
 

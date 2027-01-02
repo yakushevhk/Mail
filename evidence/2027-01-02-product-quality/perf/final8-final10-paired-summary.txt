@@ -1,0 +1,126 @@
+final8/final10 paired n=20 summary
+baseline=/tmp/bloodmail-pq-final8 sha256 3ddafcdcc5a9bb83bb8396f01421b148c754c5591febd2cb2510a54b8610e041
+current=/tmp/bloodmail-pq-final10 sha256 d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b
+
+== realistic100000 startup ==
+baseline: n=20
+  spawn_ms: n=20 median=0.360 p95=0.522 mean=0.425 min=0.281 max=1.666
+  window_ms: n=20 median=25.303 p95=34.199 mean=25.757 min=20.056 max=37.743
+  content_ms: n=20 median=238.973 p95=273.292 mean=247.084 min=222.735 max=316.406
+  window_utime: n=20 median=2.000 p95=2.000 mean=1.750 min=1.000 max=4.000
+  window_stime: n=20 median=2.000 p95=2.000 mean=1.650 min=1.000 max=3.000
+  content_utime: n=20 median=39.000 p95=48.000 mean=39.450 min=34.000 max=48.000
+  content_stime: n=20 median=8.000 p95=9.000 mean=8.050 min=6.000 max=15.000
+  window_minflt: n=20 median=7284.000 p95=8489.000 mean=7089.350 min=4210.000 max=9781.000
+  window_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+  content_minflt: n=20 median=30412.500 p95=30892.000 mean=30444.250 min=29638.000 max=30917.000
+  content_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+  window_rss_kb: n=20 median=46722.000 p95=51964.000 mean=43866.200 min=26332.000 max=57144.000
+  content_rss_kb: n=20 median=195532.000 p95=195816.000 mean=195484.200 min=194700.000 max=195868.000
+  final_rss_kb: n=20 median=195536.000 p95=195816.000 mean=195489.200 min=194700.000 max=195868.000
+  window_threads: n=20 median=3.000 p95=3.000 mean=3.000 min=3.000 max=3.000
+  content_threads: n=20 median=38.000 p95=38.000 mean=38.000 min=38.000 max=38.000
+  final_threads: n=20 median=38.000 p95=38.000 mean=38.000 min=38.000 max=38.000
+  final_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+current: n=20
+  spawn_ms: n=20 median=0.369 p95=0.605 mean=0.418 min=0.269 max=0.836
+  window_ms: n=20 median=23.343 p95=29.354 mean=23.790 min=17.957 max=34.829
+  content_ms: n=20 median=250.837 p95=313.530 mean=261.808 min=226.686 max=386.511
+  window_utime: n=20 median=1.500 p95=2.000 mean=1.550 min=1.000 max=3.000
+  window_stime: n=20 median=1.500 p95=2.000 mean=1.500 min=1.000 max=2.000
+  content_utime: n=20 median=39.000 p95=51.000 mean=40.650 min=34.000 max=54.000
+  content_stime: n=20 median=8.000 p95=10.000 mean=8.600 min=7.000 max=12.000
+  window_minflt: n=20 median=6275.500 p95=7540.000 mean=6204.100 min=4127.000 max=7584.000
+  window_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+  content_minflt: n=20 median=30678.000 p95=30820.000 mean=30631.950 min=30167.000 max=31194.000
+  content_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+  window_rss_kb: n=20 median=39552.000 p95=48488.000 mean=38870.000 min=22164.000 max=48812.000
+  content_rss_kb: n=20 median=198906.000 p95=199120.000 mean=198790.600 min=198136.000 max=199192.000
+  final_rss_kb: n=20 median=198906.000 p95=199120.000 mean=198803.800 min=198216.000 max=199208.000
+  window_threads: n=20 median=3.000 p95=3.000 mean=3.000 min=3.000 max=3.000
+  content_threads: n=20 median=38.000 p95=38.000 mean=38.000 min=38.000 max=38.000
+  final_threads: n=20 median=38.000 p95=38.000 mean=38.000 min=38.000 max=38.000
+  final_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+paired window_ms delta: n=20 median=-1.946 mean=-1.967 min=-13.573 max=7.423
+paired content_ms delta: n=20 median=8.343 mean=14.724 min=-24.136 max=70.105
+paired final_rss_kb delta: n=20 median=3310.000 mean=3314.600 min=2652.000 max=4284.000
+
+== realistic100000 input-visible ==
+visible-change rows: 40/40
+baseline: n=20 median=46.980 p95=65.991 mean=51.108 min=40.399 max=66.447
+current: n=20 median=48.982 p95=63.815 mean=51.129 min=37.026 max=67.191
+paired delta current-baseline: n=20 median=0.707 mean=0.021 min=-21.955 max=18.764
+
+== realistic100000 frame final8 ==
+evidence/2027-01-02-product-quality/perf/frame-latency-final8-realistic100000-n20.csv: n=20
+input_to_present_start_ms: median=2.136 p95=5.079 mean=2.481 min=1.616 max=6.218
+input_to_present_end_ms: median=37.607 p95=49.689 mean=39.464 min=33.516 max=50.540
+present_duration_ms: median=35.623 p95=45.412 mean=36.982 min=31.045 max=45.520
+
+== realistic100000 frame final10 ==
+evidence/2027-01-02-product-quality/perf/frame-latency-final10-realistic100000-n20.csv: n=20
+input_to_present_start_ms: median=2.176 p95=3.942 mean=2.714 min=1.767 max=10.953
+input_to_present_end_ms: median=37.985 p95=48.126 mean=40.425 min=32.445 max=73.924
+present_duration_ms: median=35.863 p95=45.900 mean=37.711 min=30.262 max=62.971
+
+== realistic250000 startup ==
+baseline: n=20
+  spawn_ms: n=20 median=0.399 p95=1.005 mean=0.605 min=0.291 max=2.754
+  window_ms: n=20 median=26.633 p95=58.240 mean=30.143 min=18.744 max=58.863
+  content_ms: n=20 median=271.817 p95=405.173 mean=298.729 min=251.387 max=411.525
+  window_utime: n=20 median=2.000 p95=5.000 mean=2.100 min=1.000 max=5.000
+  window_stime: n=20 median=2.000 p95=4.000 mean=2.100 min=1.000 max=4.000
+  content_utime: n=20 median=47.500 p95=62.000 mean=49.500 min=38.000 max=66.000
+  content_stime: n=20 median=12.500 p95=20.000 mean=13.400 min=10.000 max=20.000
+  window_minflt: n=20 median=6686.000 p95=10217.000 mean=7144.700 min=5381.000 max=11514.000
+  window_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+  content_minflt: n=20 median=44443.500 p95=44608.000 mean=44226.300 min=42993.000 max=44689.000
+  content_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+  window_rss_kb: n=20 median=43398.000 p95=59624.000 mean=45242.800 min=33576.000 max=86640.000
+  content_rss_kb: n=20 median=248934.000 p95=249304.000 mean=248917.000 min=248376.000 max=249308.000
+  final_rss_kb: n=20 median=248934.000 p95=249304.000 mean=248927.000 min=248376.000 max=249308.000
+  window_threads: n=20 median=3.000 p95=3.000 mean=3.000 min=3.000 max=3.000
+  content_threads: n=20 median=38.000 p95=38.000 mean=38.000 min=38.000 max=38.000
+  final_threads: n=20 median=38.000 p95=38.000 mean=38.000 min=38.000 max=38.000
+  final_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+current: n=20
+  spawn_ms: n=20 median=0.452 p95=1.088 mean=0.594 min=0.301 max=2.062
+  window_ms: n=20 median=25.029 p95=60.476 mean=29.537 min=17.068 max=65.539
+  content_ms: n=20 median=278.829 p95=469.395 mean=309.085 min=247.597 max=484.544
+  window_utime: n=20 median=2.000 p95=5.000 mean=2.150 min=0.000 max=5.000
+  window_stime: n=20 median=1.000 p95=5.000 mean=1.900 min=1.000 max=6.000
+  content_utime: n=20 median=48.500 p95=72.000 mean=51.350 min=43.000 max=76.000
+  content_stime: n=20 median=12.000 p95=18.000 mean=12.800 min=10.000 max=19.000
+  window_minflt: n=20 median=7086.000 p95=9290.000 mean=6705.950 min=3315.000 max=9344.000
+  window_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+  content_minflt: n=20 median=44772.500 p95=44960.000 mean=44577.800 min=42898.000 max=45246.000
+  content_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+  window_rss_kb: n=20 median=43808.000 p95=78128.000 mean=44683.600 min=20532.000 max=78220.000
+  content_rss_kb: n=20 median=252334.000 p95=252620.000 mean=252316.600 min=251708.000 max=252660.000
+  final_rss_kb: n=20 median=252334.000 p95=252620.000 mean=252328.800 min=251768.000 max=252660.000
+  window_threads: n=20 median=3.000 p95=3.000 mean=3.000 min=3.000 max=3.000
+  content_threads: n=20 median=38.000 p95=38.000 mean=38.000 min=38.000 max=38.000
+  final_threads: n=20 median=38.000 p95=38.000 mean=38.000 min=38.000 max=38.000
+  final_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+paired window_ms delta: n=20 median=-1.415 mean=-0.606 min=-39.101 max=36.723
+paired content_ms delta: n=20 median=0.006 mean=10.356 min=-113.009 max=112.450
+paired final_rss_kb delta: n=20 median=3392.000 mean=3401.800 min=2800.000 max=3872.000
+
+== realistic250000 input-visible ==
+visible-change rows: 40/40
+baseline: n=20 median=44.874 p95=69.518 mean=48.812 min=31.954 max=78.940
+current: n=20 median=43.013 p95=57.012 mean=44.194 min=35.194 max=65.645
+paired delta current-baseline: n=20 median=-4.759 mean=-4.617 min=-36.200 max=21.407
+
+== realistic250000 frame final8 ==
+evidence/2027-01-02-product-quality/perf/frame-latency-final8-realistic250000-n20.csv: n=20
+input_to_present_start_ms: median=2.003 p95=3.629 mean=2.518 min=1.630 max=10.116
+input_to_present_end_ms: median=37.666 p95=49.620 mean=39.272 min=32.384 max=55.431
+present_duration_ms: median=35.642 p95=46.387 mean=36.754 min=30.247 max=53.237
+
+== realistic250000 frame final10 ==
+evidence/2027-01-02-product-quality/perf/frame-latency-final10-realistic250000-n20.csv: n=20
+input_to_present_start_ms: median=2.360 p95=6.147 mean=3.196 min=1.805 max=7.422
+input_to_present_end_ms: median=41.834 p95=65.423 mean=45.944 min=36.238 max=87.092
+present_duration_ms: median=39.031 p95=63.400 mean=42.747 min=34.376 max=82.926
+

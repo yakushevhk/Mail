@@ -1,0 +1,10 @@
+907ca3e2ae0b811ec98c6d80cfa0a077fa507cb4972aa899012e03468d4c9cfd  evidence/2027-01-02-product-quality/native/static-final/static-final-1280-dark.png
+8c4fc825a3935f999d2290c53f22393f3631cc9bc07a08d0d6e663dede776b9c  evidence/2027-01-02-product-quality/native/static-final/static-final-1280-light.png
+08108ce0497a9e938ab4045dd050fa18ae42198280472526297db66ade390115  evidence/2027-01-02-product-quality/native/static-final/static-final-1920-dark.png
+33f5ebeb211bc671461934aa5a3da2fc6bb554702a6c7c09ad55bff2992b80f2  evidence/2027-01-02-product-quality/native/static-final/static-final-1920-light.png
+71035efe833c41f0e339f1bfaf1be15f27910bfe86d28e1feb3af8a697eb8e84  evidence/2027-01-02-product-quality/native/static-final/static-final-320-dark.png
+41a0439ef962faea4b926d243a872c007cb556ff5e53b645029cd7197a7ef2e7  evidence/2027-01-02-product-quality/native/static-final/static-final-320-light.png
+c189d740a00a810d72b918c4253ef7564769ff996f59619be2ab82c95e4a2996  evidence/2027-01-02-product-quality/native/static-final/static-final-480-dark.png
+24f5402316dab653ecd81ec260484932ef967cb8f966c1f1385fb824d532c73a  evidence/2027-01-02-product-quality/native/static-final/static-final-480-light.png
+8efe679b212304e1593432176e874bddb938bd2a62aeda96cad8f43d04657b18  evidence/2027-01-02-product-quality/native/static-final/static-final-768-dark.png
+1b1c68b0a23e3da694db49122901e6c9752071bc564b6f75ba4ba16f730796c5  evidence/2027-01-02-product-quality/native/static-final/static-final-768-light.png

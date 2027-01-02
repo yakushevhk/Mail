@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Concurrent BloodMail fixture-scale soak with a bounded active-input phase, then idle.
 
-The input phase uses real X11 key events for list navigation. Samples are process RSS,
-thread count, and CPU ticks; this is not a frame-present or compositor latency measurement.
+The input phase uses focused XTest key events for list navigation. Window-directed
+`xdotool key --window` events were physically tested and are not sufficient here: they
+can be ignored by this shell. Samples are process RSS, thread
+count, and CPU ticks; this is not a frame-present or compositor latency measurement.
 """
 import argparse
 import csv
@@ -46,11 +48,13 @@ def windows_by_pid():
 
 
 def arrange_window(wid: str, x: int):
-    subprocess.run(["wmctrl", "-i", "-r", wid, "-e", f"0,{x},0,1000,900"], check=False)
+    subprocess.run(["wmctrl", "-i", "-r", wid, "-e", f"0,{x},0,1280,900"], check=False)
 
 
 def send_key(wid: str, key: str):
-    subprocess.run(["xdotool", "key", "--window", wid, key], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    subprocess.run(["xdotool", "windowactivate", wid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    time.sleep(0.08)
+    subprocess.run(["xdotool", "key", key], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
 def main() -> int:
@@ -112,7 +116,7 @@ def main() -> int:
                     for index, scale in enumerate(scales):
                         wid = pid_windows.get(procs[scale].pid)
                         if wid:
-                            arrange_window(wid, index * 1000)
+                            arrange_window(wid, index * 1280)
                     arranged = True
                 if phase == "active" and now - last_input >= 4.0:
                     pid_windows = windows_by_pid()

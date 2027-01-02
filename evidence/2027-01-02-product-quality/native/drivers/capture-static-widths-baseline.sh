@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 unset BLOODMAIL_FIXTURE
-cd /home/ubuntu/repos/Mail
-bin=${1:-/tmp/bloodmail-pq-final7}
+repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
+cd "$repo_root"
+bin=${1:-/tmp/bloodmail-pq-final8}
 tag=${2:-before}
 out=evidence/2027-01-02-product-quality/native/static-${tag}
 mkdir -p "$out" evidence/2027-01-02-product-quality/native/evidence

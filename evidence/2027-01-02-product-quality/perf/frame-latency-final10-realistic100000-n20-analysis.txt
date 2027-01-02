@@ -1,0 +1,4 @@
+evidence/2027-01-02-product-quality/perf/frame-latency-final10-realistic100000-n20.csv: n=20
+input_to_present_start_ms: median=2.176 p95=3.942 mean=2.714 min=1.767 max=10.953
+input_to_present_end_ms: median=37.985 p95=48.126 mean=40.425 min=32.445 max=73.924
+present_duration_ms: median=35.863 p95=45.900 mean=37.711 min=30.262 max=62.971

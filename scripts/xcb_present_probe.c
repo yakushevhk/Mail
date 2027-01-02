@@ -1,7 +1,8 @@
-// Measurement-only X11 Present extension listener. PresentCompleteNotify is
-// the closest server-visible frame completion signal available on this host;
-// it is more precise than pixel polling, but still depends on the X server's
-// Present implementation and is not a cross-platform compositor API.
+// Measurement-only X11 Present extension listener. PresentCompleteNotify can
+// be the closest server-visible completion signal when the presentation path
+// emits it, but the self-test uses xcb_present_notify_msc: it validates event
+// selection/wire decoding for a requested MSC notification only, not pixmap
+// scanout or compositor frame-present timing.
 // Build: cc -O2 scripts/xcb_present_probe.c -o /tmp/xcb-present-probe -lxcb -l:libxcb-present.so.0
 #include <xcb/xcb.h>
 #include <stdint.h>
@@ -78,7 +79,7 @@ int main(int argc, char **argv) {
             struct present_complete_notify_wire n;
             memcpy(&n, ev, sizeof(n));
             if (n.extension == ext->major_opcode && n.evtype == 1 && n.eid == eid) {
-                printf("complete serial=%u ust=%llu local=%llu kind=%u mode=%u window=%u\n",
+                printf("present-complete-notify serial=%u ust=%llu local=%llu kind=%u mode=%u window=%u\n",
                        n.serial, (unsigned long long)n.ust, (unsigned long long)mono_us(),
                        (unsigned)n.kind, (unsigned)n.mode, (unsigned)n.window);
                 fflush(stdout);

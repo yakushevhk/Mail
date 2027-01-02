@@ -1,0 +1,6 @@
+evidence/2027-01-02-product-quality/perf/input-owner-query-realistic250k-n20.csv
+  capture-control-list-no-input: n=5 median=2.058 p95=2.075 mean=2.069 min=1.729 max=2.470
+  capture-control-search-no-input: n=3 median=1.463 p95=1.463 mean=1.599 min=1.329 max=2.006
+  cold-index-third-byte: n=1 median=828.924 p95=828.924 mean=828.924 min=828.924 max=828.924
+  warm-full-query-final-byte: n=20 median=88.166 p95=128.548 mean=79.613 min=5.195 max=128.741
+  warm visible-change match: 20/20

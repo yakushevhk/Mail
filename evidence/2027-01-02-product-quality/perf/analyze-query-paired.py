@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import csv,statistics,sys,math
 rows=list(csv.DictReader(open(sys.argv[1])))
+changed=sum(1 for r in rows if r.get('region_changed')=='1')
+print(f'visible-change rows: {changed}/{len(rows)}')
 by={}
 for r in rows: by.setdefault(r['binary_label'],{})[int(r['pair'])]=float(r['input_to_visible_capture_ms'])
 for label in sorted(by):

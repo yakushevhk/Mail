@@ -5,6 +5,57 @@ All captures are real Linux native windows rendered by the Blood application. Th
 The full row-level atlas is in [`../evidence/2026-12-30-polish/native/shots/`](../evidence/2026-12-30-polish/native/shots/) and the final Undo addendum atlas is in [`../evidence/2026-12-30-polish/native/undo-addendum/shots/`](../evidence/2026-12-30-polish/native/undo-addendum/shots/).
 
 
+## January 2 product-quality/capacity round
+
+These captures are exact-final native windows for application commit `6a5d367d118722f202e7e3777a875b5d8c7444e8` and binary SHA256 `d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b`. Round-start before captures are retained under `native/superseded-prefinal8/static-before/`; final10 captures are in `native/static-after/`. The exact final10 atlas covers 320/390/480/768/1280/1440/1920 px in dark and light. Lossless pixel comparisons, hashes, drivers, crops, and row-level status are in [`../evidence/2027-01-02-product-quality/native/`](../evidence/2027-01-02-product-quality/native/). The contaminated superseded pre-final8 768-light capture is excluded from final verdicts. Because the static capture fixture is the unchanged resident mock corpus rather than a realistic lazy corpus, the final10 static width/theme PNGs are byte-identical to the final8 static captures; the interaction atlas below is what proves the realistic reader fix.
+
+| Width/theme | Round-start before | Exact final10 |
+|---|---|---|
+| 320 dark | ![320 dark before](../evidence/2027-01-02-product-quality/native/superseded-prefinal8/static-before/static-before-320-dark.png) | ![320 dark final](../evidence/2027-01-02-product-quality/native/static-after/static-after-320-dark.png) |
+| 320 light | ![320 light before](../evidence/2027-01-02-product-quality/native/superseded-prefinal8/static-before/static-before-320-light.png) | ![320 light final](../evidence/2027-01-02-product-quality/native/static-after/static-after-320-light.png) |
+| 480 dark | ![480 dark before](../evidence/2027-01-02-product-quality/native/superseded-prefinal8/static-before/static-before-480-dark.png) | ![480 dark final](../evidence/2027-01-02-product-quality/native/static-after/static-after-480-dark.png) |
+| 480 light | ![480 light before](../evidence/2027-01-02-product-quality/native/superseded-prefinal8/static-before/static-before-480-light.png) | ![480 light final](../evidence/2027-01-02-product-quality/native/static-after/static-after-480-light.png) |
+| 768 dark | ![768 dark before](../evidence/2027-01-02-product-quality/native/superseded-prefinal8/static-before/static-before-768-dark.png) | ![768 dark final](../evidence/2027-01-02-product-quality/native/static-after/static-after-768-dark.png) |
+| 768 light | ![768 light before](../evidence/2027-01-02-product-quality/native/superseded-prefinal8/static-before/static-before-768-light.png) | ![768 light final](../evidence/2027-01-02-product-quality/native/static-after/static-after-768-light.png) |
+| 1280 dark | ![1280 dark before](../evidence/2027-01-02-product-quality/native/superseded-prefinal8/static-before/static-before-1280-dark.png) | ![1280 dark final](../evidence/2027-01-02-product-quality/native/static-after/static-after-1280-dark.png) |
+| 1280 light | ![1280 light before](../evidence/2027-01-02-product-quality/native/superseded-prefinal8/static-before/static-before-1280-light.png) | ![1280 light final](../evidence/2027-01-02-product-quality/native/static-after/static-after-1280-light.png) |
+| 1920 dark | ![1920 dark before](../evidence/2027-01-02-product-quality/native/superseded-prefinal8/static-before/static-before-1920-dark.png) | ![1920 dark final](../evidence/2027-01-02-product-quality/native/static-after/static-after-1920-dark.png) |
+| 1920 light | ![1920 light before](../evidence/2027-01-02-product-quality/native/superseded-prefinal8/static-before/static-before-1920-light.png) | ![1920 light final](../evidence/2027-01-02-product-quality/native/static-after/static-after-1920-light.png) |
+
+| Product-quality evidence | Capture |
+|---|---|
+| 100% sidebar-footer crop before footer fix | ![Sidebar before](../evidence/2027-01-02-product-quality/native/evidence/crop-768-dark-sidebar-prefinal8.png) |
+| 100% sidebar-footer crop after footer fix | ![Sidebar after](../evidence/2027-01-02-product-quality/native/evidence/crop-768-dark-sidebar-after.png) |
+| 100% wide sidebar-footer crop after footer fix | ![Wide sidebar after](../evidence/2027-01-02-product-quality/native/evidence/crop-1920-dark-footer-after.png) |
+| 100% recipient-chip crop at 320px | ![Recipient crop](../evidence/2027-01-02-product-quality/native/evidence/crop-recipient-overflow-320-100.png) |
+| 100% long-search crop at 768px | ![Search crop](../evidence/2027-01-02-product-quality/native/evidence/crop-long-search-768-100.png) |
+| 100% realistic-250k result crop | ![250k result crop](../evidence/2027-01-02-product-quality/native/evidence/crop-realistic-250k-search-100.png) |
+| 100% realistic-250k reader crop after fix | ![250k reader crop](../evidence/2027-01-02-product-quality/native/evidence/crop-realistic-250k-reader-after-100.png) |
+| Before fix: selected realistic row had an empty reader | ![Realistic empty reader before](../evidence/2027-01-02-product-quality/native/evidence/realistic100k-keyboard-selection-empty-reader.png) |
+| Long mixed Cyrillic/RTL search controlled at 320px | ![Long search 320](../evidence/2027-01-02-product-quality/native/shots/final-long-search-320.png) |
+| Long mixed Cyrillic/RTL search controlled at 768px | ![Long search 768](../evidence/2027-01-02-product-quality/native/shots/final-long-search-768.png) |
+| Wrapped recipient chips at 320px | ![Recipients 320](../evidence/2027-01-02-product-quality/native/shots/final-recipient-overflow-320.png) |
+| Wrapped recipient chips at 768px | ![Recipients 768](../evidence/2027-01-02-product-quality/native/shots/final-recipient-overflow-768.png) |
+| Draft survives process restart and resumes in composer | ![Restart draft](../evidence/2027-01-02-product-quality/native/shots/draft-recovery-resumed-after-restart.png) |
+| Malformed MIME import is rejected truthfully | ![Malformed MIME](../evidence/2027-01-02-product-quality/native/shots/mime-import-malformed-error.png) |
+| Responsive search at 480px (isolated real X11 Xvfb capture) | ![Search 480](../evidence/2027-01-02-product-quality/native/shots/ux-search-480.png) |
+| Responsive compose at 480px (isolated real X11 Xvfb capture) | ![Compose 480](../evidence/2027-01-02-product-quality/native/shots/ux-compose-480.png) |
+| Realistic 100k positive search | ![100k search](../evidence/2027-01-02-product-quality/native/shots/realistic-100k-positive-search.png) |
+| Realistic 250k positive search | ![250k search](../evidence/2027-01-02-product-quality/native/shots/realistic-250k-positive-search.png) |
+
+| Workflow evidence | Capture |
+|---|---|
+| Desktop three-pane workflow | ![Desktop workflow](../evidence/2027-01-02-product-quality/native/shots/workflow-desktop-initial.png) |
+| Composer workflow | ![Composer](../evidence/2027-01-02-product-quality/native/shots/composer-open.png) |
+| Multi-select bulk actions | ![Bulk actions](../evidence/2027-01-02-product-quality/native/shots/ux-bulk-actions-desktop.png) |
+| Settings/accessibility controls after scrolling | ![Settings](../evidence/2027-01-02-product-quality/native/shots/settings-scrolled.png) |
+| Offline fixture state | ![Offline](../evidence/2027-01-02-product-quality/native/shots/offline-banner.png) |
+| Sync failure state | ![Failure](../evidence/2027-01-02-product-quality/native/shots/failure-banner.png) |
+| Empty account at 320px | ![Empty account](../evidence/2027-01-02-product-quality/native/shots/narrow-empty-account.png) |
+| Corrected Trash folder scope | ![Trash folder](../evidence/2027-01-02-product-quality/native/shots/folder-trash.png) |
+| Resumed draft in composer | ![Draft resumed](../evidence/2027-01-02-product-quality/native/shots/draft-resumed.png) |
+| Local demo send completed into Sent | ![Sent draft](../evidence/2027-01-02-product-quality/native/shots/composer-send-demo.png) |
+
 ## January 2 UX/accessibility round
 
 These captures are exact-final native windows for application commit `53f278231fc8ed9b087dd06c6531964e84c16fa8` and binary SHA256 `44504dd945cc819f8ba461956610cbf251e7647b1b6fd8dd3d7ee0c4cdbacdad`. Static before captures use exact prior validation binary `bfe2c74162372fd41d19bea392dc11f2a67a5e93c6bc7923189d1bd68a71bc79`. The intentional static visual delta is removal of passive empty reader attachment chrome; focus, compact multi-select, responsive compose/search, and narrow empty/error copy-layout evidence is in interaction captures. Raw hashes, pixel-difference data, drivers, and row-level status are in [`../evidence/2027-01-02-ux-accessibility/native/`](../evidence/2027-01-02-ux-accessibility/native/).

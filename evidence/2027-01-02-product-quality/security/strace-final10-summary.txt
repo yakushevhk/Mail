@@ -1,0 +1,9 @@
+binary=/tmp/bloodmail-pq-final10
+binary_sha256=d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b
+command=DISPLAY=:0 strace -f -o evidence/2027-01-02-product-quality/security/strace-final10-network.txt env BLOODMAIL_CONFIG=/tmp/bm-strace-final10.cfg BLOODMAIL_STATE=/tmp/bm-strace-final10.state /tmp/bloodmail-pq-final10
+duration=approximately five seconds of deterministic demo startup/runtime; terminated with SIGTERM
+lines=6678
+connect_calls=11
+af_inet_or_af_inet6_connect_calls=0
+observed_connects=local AF_UNIX X11 plus unavailable nscd only
+interpretation=no IPv4/IPv6 endpoint connection attempt was observed; this runtime negative does not replace source/transport audit

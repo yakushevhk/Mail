@@ -1,0 +1,6 @@
+Artifact type: manual summary, not raw command output.
+Command represented: BLOOD_CC=/usr/bin/clang-19 blood test
+Exact final10 automated validation result before the physical matrix:
+ok listed=0 picked=208 executed=208 passed=208 failed=0 skipped=0 refused=0
+
+Application-internal accessible names/selected/checked state are covered by automated tests and visible keyboard-focus physical captures. External AT-SPI object-tree inspection remains blocked because Blood 0.0.26 Linux is built with UI_LINUX_A11Y_ENABLED=0 and does not wire real AT-SPI2 object registration/signals. This artifact is evidence for that platform boundary, not for external screen-reader interoperability.

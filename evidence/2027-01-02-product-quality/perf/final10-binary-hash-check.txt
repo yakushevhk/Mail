@@ -1,0 +1,5 @@
+source commit: 6a5d367d118722f202e7e3777a875b5d8c7444e8
+command: blood build --release --opt 3 --lto thin -o /tmp/bloodmail-pq-final10-check
+d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b  /tmp/bloodmail-pq-final10
+d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b  /tmp/bloodmail-pq-final10-check
+result: identical SHA-256

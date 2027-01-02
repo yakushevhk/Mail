@@ -1,0 +1,28 @@
+baseline: n=20
+  spawn_ms: n=20 median=0.462 p95=2.535 mean=0.848 min=0.372 max=4.979
+  window_ms: n=20 median=26.951 p95=45.068 mean=29.620 min=18.660 max=52.391
+  content_ms: n=20 median=312.983 p95=378.980 mean=321.080 min=271.103 max=425.570
+  window_utime: n=20 median=2.000 p95=3.000 mean=1.950 min=1.000 max=3.000
+  window_stime: n=20 median=2.000 p95=3.000 mean=1.800 min=1.000 max=4.000
+  content_utime: n=20 median=49.000 p95=60.000 mean=50.350 min=42.000 max=61.000
+  content_stime: n=20 median=13.000 p95=15.000 mean=12.850 min=11.000 max=17.000
+  window_minflt: n=20 median=6418.500 p95=9651.000 mean=6771.100 min=4037.000 max=9825.000
+  window_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+  content_minflt: n=20 median=44434.000 p95=44741.000 mean=44379.850 min=43632.000 max=44934.000
+  content_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+  final_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+current: n=20
+  spawn_ms: n=20 median=0.420 p95=0.660 mean=0.504 min=0.369 max=1.697
+  window_ms: n=20 median=30.421 p95=41.596 mean=31.275 min=20.776 max=45.892
+  content_ms: n=20 median=329.778 p95=370.391 mean=327.576 min=266.448 max=378.348
+  window_utime: n=20 median=2.000 p95=4.000 mean=2.200 min=1.000 max=4.000
+  window_stime: n=20 median=2.000 p95=3.000 mean=2.250 min=1.000 max=3.000
+  content_utime: n=20 median=50.000 p95=57.000 mean=51.250 min=45.000 max=58.000
+  content_stime: n=20 median=13.500 p95=15.000 mean=13.600 min=10.000 max=19.000
+  window_minflt: n=20 median=7510.000 p95=10025.000 mean=7754.600 min=4148.000 max=12518.000
+  window_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+  content_minflt: n=20 median=44449.500 p95=44579.000 mean=44351.150 min=43319.000 max=45032.000
+  content_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+  final_majflt: n=20 median=0.000 p95=0.000 mean=0.000 min=0.000 max=0.000
+paired window_ms delta: n=20 median=3.666 mean=1.655 min=-27.073 max=16.352
+paired content_ms delta: n=20 median=6.882 mean=6.496 min=-88.960 max=56.652

@@ -1,0 +1,8 @@
+Diagnostic purpose: isolate whether realistic250k RSS growth continues without input/background fixture activity.
+Binary: byte-identical copy /tmp/bm-idle-test of /tmp/bloodmail-pq-final10
+Binary SHA256: d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b
+Display: isolated real native X11 Xvfb :98
+Fixture: BLOODMAIL_FIXTURE=realistic:250000
+Input: none after window startup
+CSV columns: elapsed_seconds,rss_kb,cpu_ticks
+Result: RSS exactly 252228 KiB at every 30-second sample from 30 through 600 seconds; CPU ticks advanced only 72->73 total. This diagnostic does not replace the concurrent 60-minute active+idle soak; it supports interpreting post-startup idle RSS as flat and the active-phase drift as input/render/allocator high-water behavior rather than background corpus growth.
