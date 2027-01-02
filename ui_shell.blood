@@ -273,6 +273,17 @@ pub struct AppState {
     pub thread_vlist: ThreadVirtualList
     pub thread_entries: Vec<u32> = []
     pub rows_revision: u64 = 0u64
+    pub mail_data_revision: u64 = 0u64
+    pub sidebar_cache_valid: bool = false
+    pub sidebar_cache_data_revision: u64 = 0u64
+    pub sidebar_cache_account: u64 = 0u64
+    pub sidebar_cache_unified: bool = true
+    pub sidebar_cache_fixture_scale: u64 = 7u64
+    pub sidebar_cache_label_len: u64 = 0u64
+    pub sidebar_cache_account_len: u64 = 0u64
+    pub sidebar_label_unread: Vec<u64> = []
+    pub sidebar_account_unread: Vec<u64> = []
+    pub sidebar_unified_unread: u64 = 0u64
     pub search_cache_valid: bool = false
     pub search_cache_revision: u64 = 0u64
     pub search_cache_query: str = ""
@@ -528,6 +539,7 @@ pub fn AppState.mock() -> AppState {
     s.threads = mock_threads()
     s.messages = mock_messages()
     rebuild_thread_vlist(mut s, false)
+    refresh_sidebar_counts_cache(mut s)
     s
 }
 
@@ -1443,6 +1455,7 @@ priv fn install_fixture_corpus(mut s: AppState, scale: u64, move threads: Vec<Th
     invalidate_corpus_search_index(mut s)
     s.fixture_scale = scale
     s.threads = move threads
+    note_mail_data_mutation(mut s)
     if scale == 7u64 && !realistic {
         s.messages = mock_messages()
     } else {
@@ -1734,6 +1747,67 @@ priv fn unread_count_for_label(s: AppState, label: Label) -> u64 {
     count
 }
 
+priv struct SidebarCounts {
+    label_unread: Vec<u64>
+    account_unread: Vec<u64>
+    unified_unread: u64
+}
+
+/// Compute all sidebar badges in one corpus pass. Drawing each folder/account
+/// independently previously multiplied the scan by the number of visible badge
+/// rows, which turned every repaint into several million predicate evaluations
+/// at 250k threads. The predicates and account scoping are exactly the same as
+/// the per-row helpers above; only the traversal is fused.
+priv fn sidebar_counts(s: AppState) -> SidebarCounts {
+    let label_unread: Vec<u64> = Vec.with_capacity(s.labels.len())
+    for _ in 0..s.labels.len() { label_unread.push(0u64) }
+    let account_unread: Vec<u64> = Vec.with_capacity(s.accounts.len())
+    for _ in 0..s.accounts.len() { account_unread.push(0u64) }
+    let unified = 0u64
+    for thread in s.threads {
+        if thread.unread_count == 0u64 { continue }
+        unified += 1u64
+        for account_ix in 0..s.accounts.len() {
+            if thread.account_id == s.accounts[account_ix].id { account_unread[account_ix] += 1u64 }
+        }
+        if !thread_matches_account(s, thread) { continue }
+        for label_ix in 0..s.labels.len() {
+            let label = s.labels[label_ix]
+            let in_projection = if label.kind is .Custom { thread_has_custom_label(thread, label.name, s.fixture_scale) } else { thread_in_label(thread, label.kind) }
+            if in_projection { label_unread[label_ix] += 1u64 }
+        }
+    }
+    SidebarCounts { label_unread, account_unread, unified_unread: unified }
+}
+
+priv fn note_mail_data_mutation(mut s: AppState) {
+    s.mail_data_revision += 1u64
+}
+
+/// Refresh the owned sidebar badge snapshot only when mail data or account
+/// scoping changed. Search input reinstalls row projections frequently but does
+/// not alter these badges, so it reuses the same exact snapshot across frames.
+priv fn refresh_sidebar_counts_cache(mut s: AppState) {
+    if s.sidebar_cache_valid
+        && s.sidebar_cache_data_revision == s.mail_data_revision
+        && s.sidebar_cache_account == s.selected_account
+        && s.sidebar_cache_unified == s.unified_inbox
+        && s.sidebar_cache_fixture_scale == s.fixture_scale
+        && s.sidebar_cache_label_len == s.labels.len()
+        && s.sidebar_cache_account_len == s.accounts.len() { return }
+    let counts = sidebar_counts(s)
+    s.sidebar_label_unread = counts.label_unread
+    s.sidebar_account_unread = counts.account_unread
+    s.sidebar_unified_unread = counts.unified_unread
+    s.sidebar_cache_data_revision = s.mail_data_revision
+    s.sidebar_cache_account = s.selected_account
+    s.sidebar_cache_unified = s.unified_inbox
+    s.sidebar_cache_fixture_scale = s.fixture_scale
+    s.sidebar_cache_label_len = s.labels.len()
+    s.sidebar_cache_account_len = s.accounts.len()
+    s.sidebar_cache_valid = true
+}
+
 priv fn account_card_name(s: AppState) -> str {
     if s.unified_inbox { "Unified inbox" } else { s.account.display_name.clone() }
 }
@@ -1888,7 +1962,7 @@ priv fn unified_unread_count(s: AppState) -> u64 {
     count
 }
 
-priv fn draw_account_row(account: Account, selected: bool, index: u64, s: AppState, p: Palette, collapsed: bool, mut v: ui.View<Msg>) {
+priv fn draw_account_row(account: Account, selected: bool, index: u64, account_unread: u64, s: AppState, p: Palette, collapsed: bool, mut v: ui.View<Msg>) {
     let active = selected && !s.unified_inbox
     let row_key = "account-${index}"
     let focus_id = v.scope_id().child(row_key)
@@ -1901,7 +1975,6 @@ priv fn draw_account_row(account: Account, selected: bool, index: u64, s: AppSta
         color: .Some(if active { p.accent } else { p.muted }),
         font: ui.Font.sized(10.5, ui.FACE_REGULAR),
     })
-    let account_unread = account_unread_count(s, account.id)
     v.row(row_key, ui.Box { align: .Center, gap: 6.0, style: st }) { mut v =>
         v.on_click(Msg.SelectAccount(index))
         v.describe(if active { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
@@ -2050,7 +2123,7 @@ priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut
                     v.col("mailboxes", ui.Box { gap: 1.0 }) { mut v =>
                         for i in 0..s.labels.len() {
                             let label = s.labels[i].clone()
-                            label.unread = unread_count_for_label(s, label)
+                            label.unread = if i < s.sidebar_label_unread.len() { s.sidebar_label_unread[i] } else { 0u64 }
                             draw_label_row(label, i == s.selected_label, i, s, p, collapsed, mut v)
                         }
                     }
@@ -2059,7 +2132,7 @@ priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut
                 if s.labels_expanded {
                     v.col("accounts", ui.Box { gap: 1.0 }) { mut v =>
                         let active = s.unified_inbox
-                        let unified_unread = unified_unread_count(s)
+                        let unified_unread = s.sidebar_unified_unread
                         let unified_focus_id = v.scope_id().child("unified-account")
                         let unified_style = v.style(ui.Style {
                             focus_for: unified_focus_id
@@ -2082,7 +2155,7 @@ priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut
                             }
                         }
                         for i in 0..s.accounts.len() {
-                            draw_account_row(s.accounts[i], i == s.selected_account, i, s, p, collapsed, mut v)
+                            draw_account_row(s.accounts[i], i == s.selected_account, i, if i < s.sidebar_account_unread.len() { s.sidebar_account_unread[i] } else { 0u64 }, s, p, collapsed, mut v)
                         }
                         let custom = v.style(subtle_style(p, 10.5))
                         if !collapsed {
@@ -4614,6 +4687,7 @@ priv fn import_mime_fixture(mut s: AppState) needs { std.sys.Fs, std.sys.Env } {
     }
     if !replaced_message { s.messages.push(message) }
     s.threads.sort_by { a, b => b.updated_at.cmp(a.updated_at) }
+    note_mail_data_mutation(mut s)
     invalidate_corpus_search_index(mut s)
     s.selected_label = 0u64
     s.selected_thread = thread_id
@@ -4925,6 +4999,7 @@ priv fn materialize_scaled_thread_labels(mut s: AppState, ix: u64) {
     if scaled_thread_index(s.threads[ix].id, s.fixture_scale) is .Some(index) {
         s.threads[ix].custom_labels = scaled_default_label_names(index)
         s.threads[ix].labels_materialized = true
+        note_mail_data_mutation(mut s)
     }
 }
 
@@ -5068,6 +5143,7 @@ priv fn capture_undo_entries(s: AppState, ids: Vec<str>) -> Vec<UndoThreadState>
 }
 
 priv fn remember_undo(mut s: AppState, ids: Vec<str>, notice: str) {
+    note_mail_data_mutation(mut s)
     for id in ids {
         materialize_scaled_message(mut s, id)
     }
@@ -5105,6 +5181,7 @@ priv fn bulk_apply(mut s: AppState, mailbox: Option<MailboxKind>, read: Option<b
 
 priv fn undo_bulk(mut s: AppState) {
     if !s.undo_available { return }
+    note_mail_data_mutation(mut s)
     for entry in s.undo_entries {
         let ix = thread_index(s.threads, entry.thread_id)
         if ix < s.threads.len() {
@@ -5164,6 +5241,7 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
         materialize_scaled_message(mut s, s.editing_draft)
         let ix = thread_index(s.threads, s.editing_draft)
         if ix < s.threads.len() {
+            note_mail_data_mutation(mut s)
             let thread_id = s.threads[ix].id.clone()
             let old_thread_texts = thread_searchable_texts(s, s.threads[ix])
             s.threads[ix].subject = subject.clone()
@@ -5225,6 +5303,7 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
         attachments: s.compose_attachments.clone(),
     }
     s.messages.push(message)
+    note_mail_data_mutation(mut s)
     s.threads.push(ThreadSummary {
         id: thread_id.clone(),
         account_id: s.account.id.clone(),
@@ -5872,6 +5951,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .EscapePressed => close_or_escape(mut s)
         .Quit => cmds.quit()
     }
+    refresh_sidebar_counts_cache(mut s)
     if close_message_actions { s.message_actions_open = false }
     if !s.notice.is_empty() && s.notice != initial_notice {
         s.notice_generation += 1u64
@@ -5957,6 +6037,7 @@ pub fn main() -> u8 {
             install_fixture_corpus(mut initial, corpus_scale, move corpus, false, "")
         }
         let _ = load_lifecycle_state(mut initial)
+        refresh_sidebar_counts_cache(mut initial)
         // The Linux host already shortens a long poll to the next animation tick
         // while the display link is active. A long idle timeout therefore avoids
         // a permanent 60 Hz timeout loop without reducing animation or input

@@ -564,6 +564,45 @@ test "scoped unread mailbox counts follow the selected account unless unified in
     assert unified_inbox_count == 4u64
 }
 
+test "fused sidebar unread counts exactly match independent account and label scans" {
+    let s = AppState.mock()
+    let counts = sidebar_counts(s)
+    assert counts.unified_unread == unified_unread_count(s)
+    for i in 0..s.labels.len() {
+        assert counts.label_unread[i] == unread_count_for_label(s, s.labels[i])
+    }
+    for i in 0..s.accounts.len() {
+        assert counts.account_unread[i] == account_unread_count(s, s.accounts[i].id)
+    }
+    s.unified_inbox = false
+    s.selected_account = 1u64
+    s.account = s.accounts[1].clone()
+    let scoped = sidebar_counts(s)
+    for i in 0..s.labels.len() {
+        assert scoped.label_unread[i] == unread_count_for_label(s, s.labels[i])
+    }
+}
+
+test "cached sidebar unread counts invalidate after exact mail mutations" {
+    let s = AppState.mock()
+    refresh_sidebar_counts_cache(mut s)
+    let before = s.sidebar_unified_unread
+    assert before == unified_unread_count(s)
+    mark_selected_read(mut s)
+    refresh_sidebar_counts_cache(mut s)
+    assert s.sidebar_unified_unread == unified_unread_count(s)
+    assert s.sidebar_unified_unread < before
+    for i in 0..s.labels.len() {
+        assert s.sidebar_label_unread[i] == unread_count_for_label(s, s.labels[i])
+    }
+    toggle_selected_read(mut s)
+    refresh_sidebar_counts_cache(mut s)
+    assert s.sidebar_unified_unread == unified_unread_count(s)
+    undo_bulk(mut s)
+    refresh_sidebar_counts_cache(mut s)
+    assert s.sidebar_unified_unread == unified_unread_count(s)
+}
+
 test "expiring notice generation only clears the current notice" {
     let s = AppState.mock()
     s.notice = "first"
