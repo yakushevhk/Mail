@@ -1,8 +1,8 @@
 # Project status and next steps
 
 Last updated: 2027-01-02
-Exact documented application head: `7b55991d3d2160b8ae7b506bd3d7d7276655625b`
-Branch: `devin/20261229-virtualization-offline-core` / PR #1
+Exact merged main baseline: `3760554d578cf5015b6e1d6d7b6c8dcdf73e8cea`
+Branch: `devin/20270102-release-validation` (post-merge validation/redesign continuation)
 Status: **active pre-alpha development snapshot; not a production release**
 
 This is the canonical handoff document. Read it before changing product scope, transport, performance, packaging, or documentation.
@@ -15,7 +15,7 @@ BloodMail is a real native Blood desktop application shell with a deterministic 
 
 | Area | State | Evidence |
 |---|---|---|
-| Linux automated validation | `225/225` tests locally, `31/31` benchmark entry points, lint zero, release build pass | exact CI run `53342305635` for docs/evidence head `61f97fe`; DAV implementation CI must be verified after push |
+| Linux automated validation | `229/229` tests locally, `31/31` benchmark entry points, lint zero, release build pass | exact CI run `53342626843` passed for merged main baseline `3760554`; current workspace slice requires a new exact remote run |
 | Exact CI | Green for documented head at time of writing | GitHub Actions Linux regression |
 | Realistic search exact-head | 100k paired n=20 median/p95 `25.687/32.761 ms`; 250k `21.956/37.578 ms` | upper-bound X11 capture, not frame-present timing |
 | Renderer floor | Large pane quads dominated software present; host-clear reuse reduced exact latency | `docs/validation-render-floor-jan02-linux.md` |
@@ -42,6 +42,8 @@ BloodMail is a real native Blood desktop application shell with a deterministic 
 - Composer recipient chips, validation, duplicate detection, multiline editing, attachments, autosave, drafts, recovery, undo/redo, and local demo send.
 - Safe synthetic/imported attachment preview and explicit two-step local export.
 - Deterministic local Calendar workspace with keyboard navigation and account filtering.
+- Contextual Mail/Calendar titlebar tabs, scoped calendar search, mobile workspace switching, and mobile calendar mode controls.
+- Desktop focus-reader mode and compact contextual titlebar actions at constrained widths.
 - Loading, offline, failed-auth, error, empty, cancellation, and recovery states.
 - Truthful label chips and compact Prod/Ops labels in narrow rows.
 

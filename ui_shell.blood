@@ -27,6 +27,8 @@ pub enum Msg {
     CloseComposer
     SetSearch(str)
     ClearSearch
+    SetCalendarSearch(str)
+    ClearCalendarSearch
     SetComposeTo(str)
     SetComposeCc(str)
     SetComposeBcc(str)
@@ -66,6 +68,7 @@ pub enum Msg {
     Archive
     MoveToTrash
     ToggleMessageActions
+    ToggleReaderFullWidth
     ClearSelection
     BulkArchive
     BulkMarkRead
@@ -316,10 +319,12 @@ pub struct AppState {
     pub calendar_mode: CalendarMode = .Week
     pub calendar_anchor_offset: i64 = 0
     pub calendar_events: Vec<CalendarEvent> = []
+    pub calendar_search: str = ""
     pub selected_calendar_event: str = ""
     pub thread_open: bool = false
     pub conversation_expanded: bool = true
     pub message_actions_open: bool = false
+    pub reader_full_width: bool = false
     pub preview_attachment: str = ""
     pub attachment_download_armed: bool = false
     pub list_width: f32 = 396.0
@@ -2408,9 +2413,11 @@ priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut
         }
         if !collapsed {
             sidebar_compose_button(p, mut v)
-            v.row("workspace-switch", ui.Box { w: .Fill, gap: 6.0 }) { mut v =>
-                sidebar_workspace_button(mut v, "workspace-mail", "Mail", p, s.workspace_mode is .Mail, .ShowMailbox)
-                sidebar_workspace_button(mut v, "workspace-calendar", "Calendar", p, s.workspace_mode is .Calendar, .ShowCalendar)
+            if mobile {
+                v.row("workspace-switch", ui.Box { w: .Fill, gap: 6.0 }) { mut v =>
+                    mobile_workspace_button(mut v, "workspace-mail", "Mail", p, s.workspace_mode is .Mail, .ShowMailbox)
+                    mobile_workspace_button(mut v, "workspace-calendar", "Calendar", p, s.workspace_mode is .Calendar, .ShowCalendar)
+                }
             }
             draw_account_card(s, p, mut v)
         }
@@ -3357,7 +3364,7 @@ priv fn search_chip_query_copy(search: str, pane_width: f32) -> str {
     ellipsize_for_width(search.trim(), if width < 72.0 { 72.0 } else { width }, 11.0)
 }
 
-priv fn sidebar_workspace_button(mut v: ui.View<Msg>, key: str, label: str, p: Palette, active: bool, move msg: Msg) {
+priv fn mobile_workspace_button(mut v: ui.View<Msg>, key: str, label: str, p: Palette, active: bool, move msg: Msg) {
     let bg = if active { p.accent_soft } else { p.surface_alt }
     let fg = if active { p.accent } else { p.muted }
     let focus_id = v.scope_id().child(key)
@@ -3368,16 +3375,59 @@ priv fn sidebar_workspace_button(mut v: ui.View<Msg>, key: str, label: str, p: P
         pressed_bg: .Some(ui.Color.over_srgb(bg, p.text, 0.08)),
         border_w: 1.0,
         border: .Some(if active { p.accent } else { p.border }),
-        radius: 7.0,
+        radius: 8.0,
         corners: .Squircle,
         color: .Some(fg),
-        font: ui.Font.sized(11.5, if active { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }),
-        pad: ui.Insets.xy(4.0, 5.0),
+        font: ui.Font.sized(12.0, if active { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }),
+        pad: ui.Insets.xy(4.0, 6.0),
     })
-    v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+    v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: 36.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
         v.on_click(move msg)
         v.describe_label("${label} workspace")
         v.text("label", label, st)
+    }
+}
+
+priv fn titlebar_mail_actions(width: f32, p: Palette, mut v: ui.View<Msg>) {
+    if width < 1500.0 {
+        glyph_button(mut v, "archive-top", "Archive conversation", "▣", p, false, false, .Archive)
+        glyph_button(mut v, "read-top", "Toggle read state", "✓", p, false, false, .ToggleRead)
+        glyph_button(mut v, "trash-top", "Move to trash", "×", p, false, true, .MoveToTrash)
+    } else {
+        text_button(mut v, "archive-top", "Archive", p, false, false, false, .Archive)
+        text_button(mut v, "read-top", "Read", p, false, false, false, .ToggleRead)
+        text_button(mut v, "trash-top", "Trash", p, false, true, false, .MoveToTrash)
+    }
+}
+
+priv fn workspace_tab_button(mut v: ui.View<Msg>, key: str, label: str, p: Palette, active: bool, move msg: Msg) {
+    let bg = if active { p.accent_soft } else { ui.Color.clear() }
+    let fg = if active { p.accent } else { p.muted }
+    let focus_id = v.scope_id().child(key)
+    let st = v.style(ui.Style {
+        focus_for: focus_id
+        bg: .Some(bg),
+        hover_bg: .Some(ui.Color.over_srgb(p.surface_alt, p.text, 0.03)),
+        pressed_bg: .Some(ui.Color.over_srgb(p.surface_alt, p.text, 0.07)),
+        border_w: 1.0,
+        border: .Some(if active { p.accent } else { p.border }),
+        radius: 8.0,
+        corners: .Squircle,
+        color: .Some(fg),
+        font: ui.Font.sized(12.0, if active { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }),
+        pad: ui.Insets.xy(10.0, 5.0),
+    })
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+        v.on_click(move msg)
+        v.describe_label("${label} workspace")
+        v.text("label", label, st)
+    }
+}
+
+priv fn workspace_tabs(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    v.row("workspace-tabs", ui.Box { w: .Hug, align: .Center, gap: 4.0 }) { mut v =>
+        workspace_tab_button(mut v, "titlebar-mail", "Mail", p, s.workspace_mode is .Mail, .ShowMailbox)
+        workspace_tab_button(mut v, "titlebar-calendar", "Calendar", p, s.workspace_mode is .Calendar, .ShowCalendar)
     }
 }
 
@@ -3408,8 +3458,16 @@ priv fn draw_calendar_event_card(event: CalendarEvent, p: Palette, selected: boo
     }
 }
 
+priv fn calendar_event_matches_search(s: AppState, event: CalendarEvent) -> bool {
+    if s.calendar_search.trim().is_empty() { return true }
+    query_matches_text(s.calendar_search, event.title)
+        || query_matches_text(s.calendar_search, event.location)
+        || query_matches_text(s.calendar_search, event.notes)
+        || query_matches_text(s.calendar_search, calendar_account_label(s, event))
+}
+
 priv fn calendar_event_visible(s: AppState, event: CalendarEvent) -> bool {
-    s.unified_inbox || event.account_id == s.account.id
+    (s.unified_inbox || event.account_id == s.account.id) && calendar_event_matches_search(s, event)
 }
 
 priv fn visible_calendar_event_count(s: AppState) -> u64 {
@@ -3469,7 +3527,7 @@ priv fn draw_calendar_day_events(s: AppState, p: Palette, day_offset: i64, compa
     }
     if !any {
         let quiet = v.style(muted_style(p, 11.0))
-        v.text("no-events-${day_offset}", "No events", quiet)
+        v.text("no-events-${day_offset}", if s.calendar_search.trim().is_empty() { "No events" } else { "No matching events" }, quiet)
     }
 }
 
@@ -4072,8 +4130,9 @@ priv fn reader_toolbar_uses_compact_actions(width: f32) -> bool {
     width < 560.0
 }
 
-priv fn reader_pane_width(window_width: f32, list_width: f32, sidebar_collapsed: bool, compact: bool) -> f32 {
+priv fn reader_pane_width(window_width: f32, list_width: f32, sidebar_collapsed: bool, compact: bool, full_width: bool) -> f32 {
     if compact { return window_width }
+    if full_width { return window_width - chrome_width(window_width, sidebar_collapsed) - 2.0 }
     window_width - chrome_width(window_width, sidebar_collapsed) - list_width - 6.0
 }
 
@@ -4135,6 +4194,7 @@ priv fn reader_memo_stamp(s: AppState, p: Palette, compact: bool, width: f32) ->
     h = stamp_mix(h, match s.density { .Compact => 1u64, .Comfortable => 2u64, .Roomy => 3u64 })
     h = stamp_mix(h, if s.conversation_expanded { 1u64 } else { 0u64 })
     h = stamp_mix(h, if s.message_actions_open { 1u64 } else { 0u64 })
+    h = stamp_mix(h, if s.reader_full_width { 1u64 } else { 0u64 })
     h = stamp_mix(h, provider_stamp(s.account.provider))
     let found = false
     for message in s.messages {
@@ -4163,8 +4223,8 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
     let pane_style = v.style(ui.Style { bg: pane_bg, pad: ui.Insets.xy(0.0, 0.0) })
     v.col("reader-pane", ui.Box { w: .Fill, h: .Fill, style: pane_style }) { mut v =>
         if selected_message(s) is .Some(message) {
-            v.col("reader-column", ui.Box { w: .Fill, h: .Fill, max_w: 1100.0, gap: 0.0 }) { mut v =>
-                let reader_width = reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact)
+            v.col("reader-column", ui.Box { w: .Fill, h: .Fill, max_w: if s.reader_full_width { 1400.0 } else { 1100.0 }, gap: 0.0 }) { mut v =>
+                let reader_width = reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact, s.reader_full_width)
                 let narrow_toolbar = reader_toolbar_uses_compact_actions(reader_width)
                 if narrow_toolbar {
                     let textual_compact = reader_width >= 460.0
@@ -4216,6 +4276,9 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                         text_button(mut v, "forward", "Forward", p, false, false, false, .Forward)
                         text_button(mut v, "star-message", if message.starred { "Starred" } else { "Star" }, p, false, false, false, .ToggleStar)
                         text_button(mut v, "read-message", if message.read { "Unread" } else { "Read" }, p, false, false, false, .ToggleRead)
+                        if !compact {
+                            text_button(mut v, "reader-focus", if s.reader_full_width { "Show list" } else { "Focus reader" }, p, false, false, false, .ToggleReaderFullWidth)
+                        }
                         v.space()
                         text_button(mut v, "trash-message", "Trash", p, false, true, false, .MoveToTrash)
                         glyph_button(mut v, "more-message", "More actions", "⋯", p, s.message_actions_open, false, .ToggleMessageActions)
@@ -4268,7 +4331,7 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                     }
                                     v.col("sender-copy", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
                                         v.text_box("from", message.from_name.clone(), .Fill, .Hug, from_style)
-                                        let sender_width = reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact) - 66.0
+                                        let sender_width = reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact, s.reader_full_width) - 66.0
                                         v.text("to", reader_sender_meta_text(message.from_email, message.to, sender_width), quiet)
                                     }
                                 }
@@ -4328,7 +4391,7 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                         if narrow_toolbar {
                                             v.col("extra-head", ui.Box { gap: 2.0 }) { mut v =>
                                                 v.text("from-name", extra.from_name.clone(), extra_from)
-                                                let meta_width = reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact) - 42.0
+                                                let meta_width = reader_pane_width(v.width(), s.list_width, s.sidebar_collapsed, compact, s.reader_full_width) - 42.0
                                                 v.text("from-email", bracketed_email_for_width(extra.from_email, meta_width, 12.5), v.style(subtle_style(p, 11.5)))
                                                 v.text("time", friendly_timestamp(extra), extra_time)
                                             }
@@ -5479,7 +5542,13 @@ priv fn draw_mobile_toolbar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
         pad: ui.Insets.xy(8.0, 5.0),
     })
     v.row("mobile-toolbar", ui.Box { w: .Fill, h: .Fixed { pt: 54.0 }, align: .Center, justify: .SpaceEvenly, style: bar }) { mut v =>
-        if s.thread_open {
+        if s.workspace_mode is .Calendar {
+            mobile_nav_button(mut v, "mobile-nav", "Open navigation", p, "Menu", "☰", s.mobile_nav_open, false, .ToggleMobileNav)
+            mobile_nav_button(mut v, "mobile-calendar-day", "Calendar day mode", p, "Day", "D", s.calendar_mode is .Day, false, .CalendarModeDay)
+            mobile_nav_button(mut v, "mobile-calendar-week", "Calendar week mode", p, "Week", "W", s.calendar_mode is .Week, false, .CalendarModeWeek)
+            mobile_nav_button(mut v, "mobile-calendar-month", "Calendar month mode", p, "Month", "M", s.calendar_mode is .Month, false, .CalendarModeMonth)
+            mobile_nav_button(mut v, "mobile-settings", "Settings", p, "Settings", "⚙", s.settings_open, false, .OpenSettings)
+        } else if s.thread_open {
             mobile_nav_button(mut v, "mobile-back", "Back to conversations", p, "Back", "‹", false, false, .BackToList)
             mobile_nav_button(mut v, "mobile-reply", "Reply", p, "Reply", "↩", false, false, .Reply)
             mobile_nav_button(mut v, "mobile-archive", "Archive conversation", p, "Archive", "▣", false, false, .Archive)
@@ -5512,53 +5581,89 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let quiet = v.style(muted_style(p, 11.5))
     let narrow_chrome = v.width() < 560.0
     let medium_chrome = v.width() < 900.0
+    let in_calendar = s.workspace_mode is .Calendar
+    let search_has_text = if in_calendar { !s.calendar_search.is_empty() } else { !s.search.is_empty() }
     if narrow_chrome {
         v.col("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 48.0 }, justify: .Center, style: bar }) { mut v =>
             v.row("search-wrap", ui.Box { w: .Fill, align: .Center, gap: 6.0 }) { mut v =>
-                v.field("search", "Search mail", s.search,
-                    ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
-                    |move text| .SetSearch(move text))
-                if !s.search.is_empty() {
-                    glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
+                if in_calendar {
+                    v.field("search", "Search calendar", s.calendar_search,
+                        ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
+                        |move text| .SetCalendarSearch(move text))
+                } else {
+                    v.field("search", "Search mail", s.search,
+                        ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
+                        |move text| .SetSearch(move text))
+                }
+                if search_has_text {
+                    if in_calendar {
+                        glyph_button(mut v, "clear-search", "Clear calendar search", "×", p, false, false, .ClearCalendarSearch)
+                    } else {
+                        glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
+                    }
                 }
             }
         }
     } else if medium_chrome {
         v.col("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 88.0 }, justify: .Center, gap: 5.0, style: bar }) { mut v =>
             v.row("medium-actions", ui.Box { w: .Fill, align: .Center, gap: 5.0 }) { mut v =>
-                text_button(mut v, "compose-top", "+ Compose", p, true, false, false, .Compose)
-                text_button(mut v, "archive-top", "Archive", p, false, false, false, .Archive)
-                text_button(mut v, "read-top", "Read", p, false, false, false, .ToggleRead)
-                text_button(mut v, "trash-top", "Trash", p, false, true, false, .MoveToTrash)
-                v.text("search-scope", if s.unified_inbox { "Unified" } else { s.account.email }, quiet)
+                workspace_tabs(s, p, mut v)
+                if s.workspace_mode is .Mail {
+                    titlebar_mail_actions(v.width(), p, mut v)
+                } else {
+                    text_button(mut v, "calendar-today-top", "Today", p, false, false, false, .CalendarToday)
+                }
+                v.text("search-scope", if s.workspace_mode is .Calendar { "${calendar_mode_name(s.calendar_mode)} fixture" } else if s.unified_inbox { "Unified" } else { s.account.email }, quiet)
                 v.space()
                 v.text("sync-state", "Demo · ${sync_status_name(s.account.status)}", quiet)
                 glyph_button(mut v, "refresh", "Refresh demo data", "↻", p, false, false, .RefreshMock)
                 glyph_button(mut v, "settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
             }
             v.row("search-wrap", ui.Box { w: .Fill, align: .Center, gap: 6.0 }) { mut v =>
-                v.field("search", if v.width() < 1400.0 { "Search mail" } else { "Search mail, people, attachments" }, s.search,
-                    ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
-                    |move text| .SetSearch(move text))
-                if !s.search.is_empty() {
-                    glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
+                if in_calendar {
+                    v.field("search", "Search calendar events", s.calendar_search,
+                        ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
+                        |move text| .SetCalendarSearch(move text))
+                } else {
+                    v.field("search", if v.width() < 1400.0 { "Search mail" } else { "Search mail, people, attachments" }, s.search,
+                        ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
+                        |move text| .SetSearch(move text))
+                }
+                if search_has_text {
+                    if in_calendar {
+                        glyph_button(mut v, "clear-search", "Clear calendar search", "×", p, false, false, .ClearCalendarSearch)
+                    } else {
+                        glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
+                    }
                 }
             }
         }
     } else {
         v.row("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 52.0 }, align: .Center, gap: 10.0, style: bar }) { mut v =>
-            text_button(mut v, "compose-top", "+ Compose", p, true, false, false, .Compose)
-            text_button(mut v, "archive-top", "Archive", p, false, false, false, .Archive)
-            text_button(mut v, "read-top", "Read", p, false, false, false, .ToggleRead)
-            text_button(mut v, "trash-top", "Trash", p, false, true, false, .MoveToTrash)
-            v.text("search-scope", if s.unified_inbox { "Unified" } else { s.account.email }, quiet)
+            workspace_tabs(s, p, mut v)
+            if s.workspace_mode is .Mail {
+                titlebar_mail_actions(v.width(), p, mut v)
+            } else {
+                text_button(mut v, "calendar-today-top", "Today", p, false, false, false, .CalendarToday)
+            }
+            v.text("search-scope", if s.workspace_mode is .Calendar { "${calendar_mode_name(s.calendar_mode)} fixture" } else if s.unified_inbox { "Unified" } else { s.account.email }, quiet)
             v.space()
             v.row("search-wrap", ui.Box { w: .Fill, max_w: 680.0, align: .Center, gap: 6.0 }) { mut v =>
-                v.field("search", if v.width() < 1400.0 { "Search mail" } else { "Search mail, people, attachments" }, s.search,
-                    ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
-                    |move text| .SetSearch(move text))
-                if !s.search.is_empty() {
-                    glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
+                if in_calendar {
+                    v.field("search", "Search calendar events", s.calendar_search,
+                        ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
+                        |move text| .SetCalendarSearch(move text))
+                } else {
+                    v.field("search", if v.width() < 1400.0 { "Search mail" } else { "Search mail, people, attachments" }, s.search,
+                        ui.FieldSpec { w: .Fill, h: .Fixed(34.0), style: search_style },
+                        |move text| .SetSearch(move text))
+                }
+                if search_has_text {
+                    if in_calendar {
+                        glyph_button(mut v, "clear-search", "Clear calendar search", "×", p, false, false, .ClearCalendarSearch)
+                    } else {
+                        glyph_button(mut v, "clear-search", "Clear search", "×", p, false, false, .ClearSearch)
+                    }
                 }
             }
             v.space()
@@ -5693,6 +5798,8 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
                         draw_calendar_workspace(s, p, compact, mut v)
                     } else if compact && s.thread_open {
                         draw_reader_memo(s, p, true, width, mut v)
+                    } else if !compact && s.thread_open && s.reader_full_width {
+                        draw_reader_memo(s, p, false, width, mut v)
                     } else {
                         draw_thread_list(s, p, compact, mut v)
                         if !compact {
@@ -6599,6 +6706,8 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .CancelDiscard => s.confirm_discard = false
         .SetSearch(text) => set_search_query(mut s, text)
         .ClearSearch => set_search_query(mut s, "")
+        .SetCalendarSearch(text) => s.calendar_search = text
+        .ClearCalendarSearch => s.calendar_search = ""
         .SetComposeTo(text) => { s.compose_to = absorb_completed_recipients(mut s.compose_to_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
         .SetComposeCc(text) => { s.compose_cc = absorb_completed_recipients(mut s.compose_cc_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
         .SetComposeBcc(text) => { s.compose_bcc = absorb_completed_recipients(mut s.compose_bcc_tokens, text.clone()); schedule_draft_autosave(mut s, mut cmds) }
@@ -6738,6 +6847,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
             save_preferences(s)
         }
         .ToggleMessageActions => s.message_actions_open = !s.message_actions_open
+        .ToggleReaderFullWidth => s.reader_full_width = !s.reader_full_width
         .OpenSettings => s.settings_open = true
         .CloseSettings => s.settings_open = false
         .EscapePressed => close_or_escape(mut s)

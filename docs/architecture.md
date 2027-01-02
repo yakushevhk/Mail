@@ -51,7 +51,13 @@ The Calendar workspace is currently a deterministic local fixture surface, not a
 
 Calendar keyboard behavior is explicit: Left/Right move the fixture period, `D`/`W`/`M` choose modes when the Calendar workspace is focused, Up/Down step through visible fixture events, and Escape closes event detail before other workspace-level Escape behavior. Events are filtered by the same unified/per-account fixture boundary as mail; no CalDAV, invitations, recurrence, editing, or live synchronization is implied.
 
+Workspace chrome is contextual. Desktop and medium widths use explicit Mail/Calendar titlebar tabs; mail archive/read/trash actions appear only in Mail, while Calendar exposes Today and a scoped calendar-search field. Calendar search is independent from mail search and filters deterministic title, location, notes, and account text. On phone widths the navigation sheet retains large workspace switching controls, and the bottom toolbar switches from mail actions to Day/Week/Month modes in Calendar.
+
 Transport readiness includes a separate CalDAV-shaped deterministic loopback contract in `provider.blood`: `.invalid` endpoint shape, authentication, per-account fixture events, sync tokens, tombstones, validated upsert/delete, cross-account rejection, exactly-once operation ledgers, offline token preservation, and timeout-after-write reconciliation. That contract is wired into the provider diagnostic boundary but is not yet the data source for the visible Calendar screen; the visible screen remains local fixture-only until sync conflict/recovery UX is designed.
+
+## Reader geometry
+
+Desktop wide layouts normally keep a resizable thread list beside the reader. A user-controlled focus-reader mode can hide that list when a conversation is open; the reader pane then uses the full post-chrome width and exposes a visible Show list control. The mode is part of the reader memo stamp and width calculation, so action layout, readable text measure, and control labels cannot go stale after toggling.
 
 ## Application state
 

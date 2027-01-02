@@ -29,7 +29,7 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 225/225 pass
+blood test   — 229/229 pass
 blood bench  — 31 benchmark entry points pass
 blood build  — pass
 ```

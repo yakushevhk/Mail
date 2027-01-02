@@ -1,8 +1,35 @@
-# Outlook reference product map and BloodMail design direction
+# Product reference map and BloodMail design direction
 
-This is a reference-based product map, not a copy of Microsoft assets, trademarks, icons, screenshots, or proprietary layout artwork. The implementation below uses original BloodMail glyphs, colors, spacing, and synthetic content.
+This is a reference-based product map, not a copy of Microsoft assets, Bloodmail assets, trademarks, icons, screenshots, source code, or proprietary layout artwork. The implementation uses original BloodMail glyphs, colors, spacing, typography, and synthetic content.
 
-## Official references reviewed
+## Reference precedence
+
+The independent public Bloodmail project is the primary product/visual behavior reference because it demonstrates a native Blood mail/calendar client shape. Its unclear-license boundary is strict: use high-level behavior and publicly documented product expectations only; never copy or derive source, graphics, mascot, icons, branding, exact artwork, text, or assets. Microsoft Outlook remains a secondary familiarity reference for navigation panes, reading hierarchy, dense mail workflows, command grouping, and responsive desktop mail conventions. BloodMail must improve usability and clarity through independent implementation rather than cloning either product.
+
+## Bloodmail reference observations
+
+Reviewed on 2027-01-02 from the legally public landing page and product image at <https://bloodmail.dipxsy.app/>. These observations are behavioral only; the repository declares no license, so this project does not reuse code, screenshots, glyphs, color values, mascot/brand assets, marketing copy, or proprietary artwork.
+
+Observable product directions:
+
+- Dense desktop three-region inbox: narrow account/module area, compact folder list, wide message list and reader emphasis.
+- Workspace-like navigation is lightweight rather than ribbon-heavy.
+- Rows emphasize sender/subject/time and compact metadata without large marketing cards.
+- Product promises center on account separation, local search, remote-image control, native platforms, and multiple mailbox providers.
+- The public visual direction is darker and more consumer-polished than enterprise Outlook, with restrained accent color and minimal chrome.
+
+Independent improvements adopted or queued in BloodMail:
+
+1. Explicit Mail/Calendar workspace switching in both desktop chrome and the phone navigation sheet, so workspace state is never hidden behind a keyboard-only shortcut.
+2. Contextual command surfaces: mail bulk/archive actions do not appear in Calendar, and Calendar exposes its own Today, mode, and scoped search controls.
+3. Truthful safety copy in the product surface: deterministic fixture, no CalDAV/live sync, demo-only send, and blocked remote content remain visible rather than implied.
+4. Responsive behavior is tested as real running native windows at 320/480/768/1280/1920 in both themes rather than only a desktop screenshot.
+5. Accessibility and keyboard state are first-class implementation requirements: visible focus, named controls, Enter/Space activation, and deterministic headless accessibility assertions.
+6. Large corpus behavior is a product feature: unread badges and mailbox counts must be indexed/incremental rather than scanning hundreds of thousands of fixture rows per repaint.
+
+Remaining gaps versus the public reference/product target are tracked in [`competitive-product-gap.md`](competitive-product-gap.md); unverified competitor claims are never copied into BloodMail as achievements.
+
+## Outlook references reviewed
 
 - Microsoft Support, [What is the Navigation Pane?](https://support.microsoft.com/en-us/outlook/what-is-the-navigation-pane): narrow left module rail; adjacent folder pane; folder selection activates the item list.
 - Microsoft Support, [Getting started with the new Outlook for Windows](https://support.microsoft.com/en-us/outlook/getstarted/getting-started-with-the-new-outlook-for-windows): settings in upper-right, account management in folder list/settings, simplified modern ribbon, view controls, pinned mail, snooze, scheduled send, categories.
@@ -49,7 +76,7 @@ BloodMail uses direction B:
 
 - **Navigation rail:** 48–56 px wide on desktop, original glyphs only, active Mail state, settings/account access, narrow-screen Mail menu.
 - **Folder pane:** account scope card, unified/account entries, folder rows with right-aligned unread badges, deterministic offline status.
-- **Command bar:** primary Compose, contextual archive/read/trash/reply actions, scoped search, unread filter, sync and settings controls; compact fallback at narrow widths.
+- **Command bar:** workspace tabs plus contextual actions. Mail exposes archive/read/trash/reply semantics and mail search; Calendar exposes Today, mode controls, and scoped calendar search. Compose remains in the sidebar/rail rather than duplicated in the titlebar. Compact widths move navigation into an explicit sheet and bottom contextual toolbar.
 - **Message list:** flush rows with separators, 32 px avatars, sender-first hierarchy, subject/preview lines, right-aligned date, unread pill, attachment/flag/priority metadata, checkbox selection and visible search matches.
 - **Reader:** compact action strip, restrained subject, sender identity row, plain-safe state line, readable body measure, attachment rows, collapsible conversation cards.
 - **Composer:** right-side dock at desktop, true full-width single-pane workspace under 640 px, visible validation/save/send/discard semantics.

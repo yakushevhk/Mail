@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Deterministic local Calendar workspace with Day, Week, and Month modes.
 - Calendar fixture event details, account filtering, compact event indicators, and keyboard navigation.
 - Independent premium mailbox visual hierarchy with truthful label chips, compact responsive rows, and refined compose/navigation controls.
+- Contextual Mail/Calendar workspace tabs, scoped calendar search, mobile workspace switching, and a mobile calendar mode toolbar.
+- Desktop focus-reader mode with memo-safe geometry/state invalidation and compact titlebar actions that preserve search width at 1280 px.
 - Product-quality native evidence matrix covering inbox, reader, compose, reply, forward, attachment preview/export, draft recovery, search, multi-select, folders, unread filtering, keyboard navigation, empty/loading/error states, and resizing.
 - Realistic deterministic 100k/250k fixtures and exact paired performance measurement scripts.
 - Renderer-floor control measurements and host-clear content-surface reuse validation.

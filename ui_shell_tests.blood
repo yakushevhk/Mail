@@ -1501,6 +1501,32 @@ test "show mailbox returns to inbox list and closes mobile navigation" {
     assert s.selected_label == 0u64
 }
 
+test "mobile navigation sheet exposes calendar workspace switching" {
+    provide { std.sys.Host } {
+        let s = AppState.mock()
+        s.mobile_nav_open = true
+        let shell = ui.FakeShell {}
+        let w = ui.Scene.open<Msg>(64, 480.0, 800.0)
+        let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+        let tab = ui.key("root").child("base").child("single-pane-shell").child("sidebar").child("workspace-switch").child("workspace-calendar")
+        assert w.a11y.speak(tab).contains("Calendar workspace")
+    }
+}
+
+test "mobile calendar toolbar exposes contextual modes instead of mail actions" {
+    provide { std.sys.Host } {
+        let s = AppState.mock()
+        show_calendar(mut s)
+        let shell = ui.FakeShell {}
+        let w = ui.Scene.open<Msg>(64, 480.0, 800.0)
+        let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+        let month = ui.key("root").child("base").child("single-pane-shell").child("mobile-toolbar").child("mobile-calendar-month")
+        assert w.a11y.speak(month).contains("Calendar month mode")
+        let compose = ui.key("root").child("base").child("single-pane-shell").child("mobile-toolbar").child("mobile-compose")
+        assert w.a11y.speak(compose).is_empty()
+    }
+}
+
 test "query highlighting matcher is deterministic and case-insensitive for ascii" {
     assert query_matches_text("design", "Design review: calmer inbox")
     assert query_matches_text("CALMER", "Design review: calmer inbox")
@@ -1531,9 +1557,10 @@ test "derived priority exposes only visible starred unread state" {
 test "reader toolbar switches to compact actions before text truncates" {
     assert reader_toolbar_uses_compact_actions(559.0)
     assert !reader_toolbar_uses_compact_actions(560.0)
-    assert reader_pane_width(1280.0, 500.0, false, false) == 510.0
-    assert reader_toolbar_uses_compact_actions(reader_pane_width(1280.0, 500.0, false, false))
-    assert !reader_toolbar_uses_compact_actions(reader_pane_width(1280.0, 396.0, false, false))
+    assert reader_pane_width(1280.0, 500.0, false, false, false) == 510.0
+    assert reader_toolbar_uses_compact_actions(reader_pane_width(1280.0, 500.0, false, false, false))
+    assert !reader_toolbar_uses_compact_actions(reader_pane_width(1280.0, 396.0, false, false, false))
+    assert reader_pane_width(1280.0, 396.0, false, false, true) > 900.0
 }
 
 test "responsive folder and chrome widths preserve minimum desktop geometry" {
@@ -2077,6 +2104,21 @@ test "shell accessibility tree exposes full thread mailbox names selection and e
     assert mailboxes_spoken.contains("expanded")
 }
 
+test "desktop focus reader mode hides the thread list and exposes show-list control" {
+    provide { std.sys.Host } {
+        let s = AppState.mock()
+        s.thread_open = true
+        s.reader_full_width = true
+        let shell = ui.FakeShell {}
+        let w = ui.Scene.open<Msg>(64, 1280.0, 800.0)
+        let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+        let panel = ui.key("root").child("base").child("workspace").child("thread-panel")
+        assert w.a11y.speak(panel).is_empty()
+        let toggle = ui.key("root").child("base").child("workspace").child("reader-pane").child("reader-column").child("reader-toolbar").child("reader-focus")
+        assert w.a11y.speak(toggle).contains("Show list")
+    }
+}
+
 test "narrow sidebar account and privacy copy use bounded non-overlapping lines" {
     let narrow_name = sidebar_unified_inbox_copy(768.0)
     assert !narrow_name.is_empty()
@@ -2203,8 +2245,12 @@ test "calendar shell exposes workspace tabs event details and empty recovery cop
     let w = ui.Scene.open<Msg>(64, 1920.0, 900.0)
     let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
 
-    let calendar_tab = ui.key("root").child("base").child("workspace").child("sidebar").child("workspace-switch").child("workspace-calendar")
+    let calendar_tab = ui.key("root").child("base").child("titlebar").child("workspace-tabs").child("titlebar-calendar")
     assert w.a11y.speak(calendar_tab).contains("Calendar workspace")
+    let today_button = ui.key("root").child("base").child("titlebar").child("calendar-today-top")
+    assert w.a11y.speak(today_button).contains("Today")
+    let mail_only_action = ui.key("root").child("base").child("titlebar").child("archive-top")
+    assert w.a11y.speak(mail_only_action).is_empty()
 
     let detail = ui.key("root").child("base").child("workspace").child("calendar-pane").child("calendar-body").child("calendar-detail-column").child("calendar-detail")
     let wide_week = ui.key("root").child("base").child("workspace").child("calendar-pane").child("calendar-header").child("calendar-week-mode")
@@ -2218,6 +2264,23 @@ test "calendar shell exposes workspace tabs event details and empty recovery cop
 
     let boundary = ui.key("root").child("base").child("workspace").child("calendar-pane").child("calendar-boundary")
     assert w.a11y.speak(boundary).contains("no CalDAV")
+}
+
+test "calendar search filters visible fixture events independently from mail search" {
+    let s = AppState.mock()
+    assert visible_calendar_event_count(s) == 5u64
+    s.calendar_search = "contrast"
+    assert visible_calendar_event_count(s) == 1u64
+    assert calendar_event_visible(s, s.calendar_events[2])
+    assert !calendar_event_visible(s, s.calendar_events[0])
+    s.calendar_search = "STUDIO"
+    assert visible_calendar_event_count(s) == 1u64
+    assert calendar_event_visible(s, s.calendar_events[0])
+    s.calendar_search = "zz-no-event"
+    assert visible_calendar_event_count(s) == 0u64
+    assert s.search.is_empty()
+    s.calendar_search = ""
+    assert visible_calendar_event_count(s) == 5u64
 }
 
 test "calendar fixture id equality is exact" {
