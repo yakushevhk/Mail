@@ -1880,3 +1880,20 @@ test "mailbox accessibility names use explicit singular plural and zero unread s
     assert named_accessibility_label("Inbox", 1u64) == "Inbox, 1 unread conversation"
     assert named_accessibility_label("Inbox", 4u64) == "Inbox, 4 unread conversations"
 }
+
+test "reader omits empty attachment chrome but preserves real attachment sections" {
+    let s = AppState.mock()
+    let first_ix = thread_index(s.threads, "thr-001")
+    let first_message = mock_message_for_thread(s.threads[first_ix].id)
+    assert first_message is .Some(_)
+    if first_message is .Some(message) {
+        assert !reader_shows_attachment_section(message)
+    }
+    let attachment_ix = thread_index(s.threads, "thr-005")
+    let attachment_message = mock_message_for_thread(s.threads[attachment_ix].id)
+    assert attachment_message is .Some(_)
+    if attachment_message is .Some(message) {
+        assert reader_shows_attachment_section(message)
+        assert message.attachments.len() > 0u64
+    }
+}

@@ -3094,6 +3094,13 @@ priv fn selected_conversation_count_without_materializing(s: AppState) -> u64 {
     0u64
 }
 
+priv fn reader_shows_attachment_section(message: Message) -> bool {
+    // Outlook-style reading hierarchy omits empty attachment chrome entirely:
+    // a persistent "No attachments" label competed with the message body and
+    // conversation header without carrying useful state.
+    message.attachments.len() > 0u64
+}
+
 priv fn attachment_summary(message: Message) -> str {
     if message.attachments.len() == 0u64 { return "No attachments" }
     let total = 0u64
@@ -3456,15 +3463,12 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                             font: ui.Font { scale: 1.0, face: ui.FACE_REGULAR, line_height: reader_font(s) + 7.0, ..ui.Font.body() },
                         })
                         v.text_box("body", message.body_text, .Fill, .Hug, body_style)
-                        v.col("attachments", ui.Box { gap: 8.0 }) { mut v =>
-                            let attach_head = v.style(text_style(p, 12.5, ui.FACE_SEMIBOLD))
-                            if message.attachments.len() == 0u64 {
-                                v.text("attachments-heading", attachment_summary(message), v.style(subtle_style(p, 11.5)))
-                            } else {
-                                v.text("attachments-heading", attachment_summary(message), attach_head)
-                            }
-                            for attachment in message.attachments {
-                                draw_attachment_card(attachment, reader_width, p, mut v)
+                        if reader_shows_attachment_section(message) {
+                            v.col("attachments", ui.Box { gap: 8.0 }) { mut v =>
+                                v.text("attachments-heading", attachment_summary(message), v.style(text_style(p, 12.5, ui.FACE_SEMIBOLD)))
+                                for attachment in message.attachments {
+                                    draw_attachment_card(attachment, reader_width, p, mut v)
+                                }
                             }
                         }
                         let conversation_count = selected_conversation_count_without_materializing(s)
