@@ -190,14 +190,28 @@ priv fn ascii_hostname_char(byte: u8) -> bool {
     (byte >= 97u8 && byte <= 122u8) || (byte >= 65u8 && byte <= 90u8) || (byte >= 48u8 && byte <= 57u8) || byte == 45u8
 }
 
+priv fn ascii_digit_label(label: str) -> bool {
+    if label.len() == 0u64 { return false }
+    for i in 0..label.len() {
+        let byte = label.byte(i)
+        if byte < 48u8 || byte > 57u8 { return false }
+    }
+    true
+}
+
 /// Strict DNS hostname shape for a future certificate-verified mail endpoint.
 /// This is configuration validation only, not a substitute for TLS SAN hostname
 /// verification. Userinfo, ports, paths, whitespace, wildcard/underscore names,
-/// empty labels, and non-ASCII names are rejected so ambiguous configuration
-/// fails closed before any transport exists.
+/// empty labels, resolver-dependent single-label names, all-numeric final
+/// labels, and non-ASCII names are rejected so ambiguous configuration fails
+/// closed before any transport exists.
 pub fn valid_endpoint_hostname(host: str) -> bool {
     if host != host.trim() || host.len() == 0u64 || host.len() > 253u64 { return false }
-    for label in host.split(".") {
+    let labels = host.split(".")
+    // Single-label names are resolver/search-path dependent, and an all-numeric
+    // final label is not a DNS hostname suitable for certificate SAN matching.
+    if labels.len() < 2u64 || ascii_digit_label(labels[labels.len() - 1u64]) { return false }
+    for label in labels {
         if label.len() == 0u64 || label.len() > 63u64 { return false }
         if label.byte(0u64) == 45u8 || label.byte(label.len() - 1u64) == 45u8 { return false }
         for i in 0..label.len() {

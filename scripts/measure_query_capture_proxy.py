@@ -5,12 +5,15 @@ The warm full-query measurement types all but the final query byte first, then
 measures the final byte until direct X11 region hashes prove that the message
 list pixels changed. The cold-index measurement separately measures the third
 byte that lazily constructs the index until the search field itself changes.
-Direct XCB capture keeps observer cost near 1-3 ms instead of the older
-ImageMagick/PNG path, but these remain input-to-observable-capture upper
-bounds, not exact compositor frame-present latency.
+Measured ASCII key bytes are injected through a persistent XTest connection so
+helper-process exec is outside the timed path. Direct XCB capture keeps observer
+cost near 1-3 ms instead of the older ImageMagick/PNG path, but these remain
+input-to-observable-capture upper bounds, not exact compositor frame-present
+latency. Multi-byte prefix setup still uses xdotool outside the timed region.
 """
 import argparse
 import csv
+import ctypes
 import os
 import subprocess
 import time
@@ -32,9 +35,65 @@ def compile_helper():
     return str(helper)
 
 
-def type_text(wid, text):
+_XTEST_DISPLAY = None
+
+
+def xtest_display():
+    """Shared X11 connection for measured single-byte key events.
+
+    Spawning xdotool inside the timed region previously added a variable CLI
+    process-start cost before the key event existed. ctypes still injects real
+    XTest press/release events into the focused native window, but starts the
+    measurement at event submission rather than at helper-process exec.
+    """
+    global _XTEST_DISPLAY
+    if _XTEST_DISPLAY is not None:
+        return _XTEST_DISPLAY
+    try:
+        x11 = ctypes.CDLL("libX11.so.6")
+        xtst = ctypes.CDLL("libXtst.so.6")
+        x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        x11.XOpenDisplay.restype = ctypes.c_void_p
+        x11.XStringToKeysym.argtypes = [ctypes.c_char_p]
+        x11.XStringToKeysym.restype = ctypes.c_ulong
+        x11.XKeysymToKeycode.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+        x11.XKeysymToKeycode.restype = ctypes.c_uint
+        x11.XFlush.argtypes = [ctypes.c_void_p]
+        xtst.XTestFakeKeyEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_int, ctypes.c_ulong]
+        xtst.XTestFakeKeyEvent.restype = ctypes.c_int
+        display = x11.XOpenDisplay(None)
+        if not display:
+            return None
+        _XTEST_DISPLAY = (x11, xtst, display)
+        return _XTEST_DISPLAY
+    except Exception:
+        return None
+
+
+def send_ascii_key_xtest(ch):
+    if len(ch) != 1 or not ch.isascii() or not ch.isprintable():
+        return False
+    ctx = xtest_display()
+    if ctx is None:
+        return False
+    x11, xtst, display = ctx
+    keysym = x11.XStringToKeysym(ch.encode("ascii"))
+    keycode = x11.XKeysymToKeycode(display, keysym)
+    if not keycode:
+        return False
+    if not xtst.XTestFakeKeyEvent(display, keycode, 1, 0):
+        return False
+    if not xtst.XTestFakeKeyEvent(display, keycode, 0, 0):
+        return False
+    x11.XFlush(display)
+    return True
+
+
+def type_text(wid, text, delay_ms=1):
     if text:
-        run(["xdotool", "type", "--window", wid, "--delay", "1", text])
+        if len(text) == 1 and send_ascii_key_xtest(text):
+            return
+        run(["xdotool", "type", "--window", wid, "--delay", str(delay_ms), text])
 
 
 def capture_hash(helper, wid, region):
@@ -97,6 +156,7 @@ def main():
     parser.add_argument("--fixture", default="100000")
     parser.add_argument("--query", default="Scaled conversation 99999")
     parser.add_argument("--runs", type=int, default=12)
+    parser.add_argument("--type-delay-ms", type=int, default=1)
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
     if len(args.query) < 4:
@@ -135,7 +195,7 @@ def main():
             # search-field hash proves that the input update became observable
             # after the synchronous event/index work rather than merely being
             # delivered to the X server.
-            type_text(wid, args.query[:2])
+            type_text(wid, args.query[:2], args.type_delay_ms)
             time.sleep(0.4)
             before = capture_hash(helper, wid, SEARCH_REGION)
             for control in range(1, 4):
@@ -149,7 +209,7 @@ def main():
             for i in range(1, args.runs + 1):
                 run(["xdotool", "key", "--window", wid, "ctrl+a"])
                 time.sleep(0.1)
-                type_text(wid, args.query[:-1])
+                type_text(wid, args.query[:-1], args.type_delay_ms)
                 time.sleep(0.35)
                 before = capture_hash(helper, wid, LIST_REGION)
                 elapsed, current, changed, attempts = measure_visible_change(helper, wid, before, f"warm-{i}", LIST_REGION, args.query[-1])

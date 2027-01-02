@@ -60,6 +60,10 @@ test "endpoint hostnames fail closed on ambiguous or non-dns shapes" {
     assert !valid_endpoint_hostname("imap..gmail.com")
     assert !valid_endpoint_hostname("-imap.gmail.com")
     assert !valid_endpoint_hostname("imap-.gmail.com")
+    assert !valid_endpoint_hostname("localhost")
+    assert !valid_endpoint_hostname("imap")
+    assert !valid_endpoint_hostname("192.168.1.10")
+    assert !valid_endpoint_hostname("mail.example.123")
     assert !valid_endpoint_hostname("почта.example.com")
     let endpoint = ProviderEndpoint { host: "user@imap.gmail.com", port: 993u64, security: .Tls }
     assert !valid_endpoint(endpoint)

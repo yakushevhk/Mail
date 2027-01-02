@@ -512,11 +512,16 @@ test "draft autosave updates or creates a recoverable local draft exactly for th
     s.compose_subject = "Autosaved demo"
     s.compose_body = "First autosave"
     s.draft_autosave_generation = 4u64
+    s.draft_dirty_since_save = true
+    assert composer_draft_status(s) == "Unsaved draft changes"
     autosave_draft(mut s, 3u64)
     assert s.editing_draft.is_empty()
     autosave_draft(mut s, 4u64)
     let first = s.editing_draft.clone()
     assert !first.is_empty()
+    assert !s.draft_dirty_since_save
+    assert composer_draft_status(s) == "Draft saved locally"
+    assert s.notice.is_empty()
     let ix = thread_index(s.threads, first)
     assert s.threads[ix].mailbox is .Drafts
     s.compose_body = "Second autosave"
@@ -1978,4 +1983,18 @@ test "shell accessibility tree exposes full thread mailbox names selection and e
     let mailboxes_spoken = w.a11y.speak(mailboxes_id)
     assert mailboxes_spoken.contains("FOLDERS")
     assert mailboxes_spoken.contains("expanded")
+}
+
+test "narrow sidebar account and privacy copy stay on bounded single lines" {
+    let narrow_name = sidebar_unified_inbox_copy(768.0)
+    assert !narrow_name.is_empty()
+    assert !narrow_name.contains("\n")
+    assert sidebar_unified_inbox_copy(1280.0) == "Unified inbox"
+    assert !sidebar_fixture_note_copy(768.0).contains("\n")
+    assert sidebar_fixture_note_copy(768.0) == "Fixture accounts only"
+    assert sidebar_fixture_note_copy(1280.0).contains("no live service")
+    assert !sidebar_privacy_copy(768.0).contains("\n")
+    assert sidebar_privacy_copy(768.0).contains("no live mailbox")
+    assert sidebar_privacy_copy(1280.0).contains("\n")
+    assert sidebar_privacy_copy(1280.0).contains("No real mailbox connected")
 }

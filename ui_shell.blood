@@ -325,6 +325,7 @@ pub struct AppState {
     pub pending_send_id: str = ""
     pub confirm_discard: bool = false
     pub draft_autosave_generation: u64 = 0u64
+    pub draft_dirty_since_save: bool = false
     pub notice_generation: u64 = 0u64
     pub refresh_generation: u64 = 0u64
     pub undo_available: bool = false
@@ -1991,6 +1992,24 @@ priv fn folder_pane_width(window_width: f32) -> f32 {
     216.0
 }
 
+priv fn sidebar_unified_inbox_copy(window_width: f32) -> str {
+    // The narrow folder pane also carries the selection indicator and unread
+    // badge. Shorten the visual label there rather than letting it wrap onto a
+    // second line; accessibility still speaks the full "Unified inbox" name.
+    if window_width < 900.0 { return "Unified…" }
+    "Unified inbox"
+}
+
+priv fn sidebar_fixture_note_copy(window_width: f32) -> str {
+    if window_width < 900.0 { return "Fixture accounts only" }
+    "Fixture accounts · no live service"
+}
+
+priv fn sidebar_privacy_copy(window_width: f32) -> str {
+    if window_width < 900.0 { return "Local demo · no live mailbox" }
+    "Local deterministic demo\nNo real mailbox connected"
+}
+
 priv fn chrome_width(window_width: f32, folders_hidden: bool) -> f32 {
     if window_width < 640.0 { return 0.0 }
     64.0 + (if folders_hidden { 0.0 } else { folder_pane_width(window_width) + 2.0 }) + 2.0
@@ -2044,7 +2063,7 @@ priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut
                             v.describe_label(named_accessibility_label("Unified inbox", unified_unread))
                             selection_indicator(p, active, mut v)
                             if !collapsed {
-                                v.text("name", "Unified inbox", unified_style)
+                                v.text("name", sidebar_unified_inbox_copy(v.width()), unified_style)
                                 v.space()
                                 unread_badge(mut v, "unified-unread", unified_unread, p, active)
                             }
@@ -2054,7 +2073,7 @@ priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut
                         }
                         let custom = v.style(subtle_style(p, 10.5))
                         if !collapsed {
-                            v.text("labels-note", "Fixture accounts · no live service", custom)
+                            v.text("labels-note", sidebar_fixture_note_copy(v.width()), custom)
                         }
                     }
                 }
@@ -2062,7 +2081,7 @@ priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut
         }
         if !collapsed {
             let foot = v.style(subtle_style(p, 10.0))
-            v.text("privacy-note", "Local deterministic demo\nNo real mailbox connected", foot)
+            v.text("privacy-note", sidebar_privacy_copy(v.width()), foot)
         }
     }
 }
@@ -4191,6 +4210,13 @@ priv fn composer_body_editor_id() -> ui.Id {
     ui.key("root").child("composer-layer").child("composer-dock").child("compose-body-editor")
 }
 
+priv fn composer_draft_status(s: AppState) -> str {
+    if !s.composer_open { return "" }
+    if s.draft_dirty_since_save { return "Unsaved draft changes" }
+    if !s.editing_draft.is_empty() { return "Draft saved locally" }
+    ""
+}
+
 priv fn reader_sender_meta_text(from_email: str, to: str, width: f32) -> str {
     ellipsize_for_width("${from_email} · to ${to}", width, 12.0)
 }
@@ -4314,6 +4340,11 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
             let validation = composer_validation(s)
             if !validation.is_empty() {
                 v.text("validation", validation, error)
+            } else {
+                let draft_status = composer_draft_status(s)
+                if !draft_status.is_empty() {
+                    v.text("draft-status", draft_status, quiet)
+                }
             }
             v.row("composer-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
                 if full_width {
@@ -5217,11 +5248,12 @@ priv fn autosave_draft(mut s: AppState, generation: u64) {
     if generation != s.draft_autosave_generation || !s.composer_open || !composer_dirty(s) { return }
     let thread_id = update_compose_target(mut s, .Drafts)
     s.editing_draft = thread_id
-    s.notice = "Draft autosaved locally"
+    s.draft_dirty_since_save = false
 }
 
 priv fn schedule_draft_autosave(mut s: AppState, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs, std.sys.Env } {
     if !composer_dirty(s) { return }
+    s.draft_dirty_since_save = true
     let _ = save_lifecycle_state(s)
     s.draft_autosave_generation += 1u64
     cmds.after(std.time.millis(800), .AutosaveDraft(s.draft_autosave_generation))
@@ -5248,6 +5280,7 @@ priv fn clear_composer(mut s: AppState) {
     s.compose_attachments.clear()
     s.compose_validation = ""
     s.editing_draft = ""
+    s.draft_dirty_since_save = false
     reset_composer_edit_state(mut s)
     s.compose_caret = 0u64
     s.compose_anchor = 0u64
@@ -5425,6 +5458,7 @@ priv fn save_compose_draft(mut s: AppState) {
     s.selected_thread = thread_id
     s.selected_label = label_index_by_kind(s.labels, .Drafts)
     s.notice = "Draft saved locally"
+    s.draft_dirty_since_save = false
     clear_composer(mut s)
 }
 
@@ -5441,6 +5475,7 @@ priv fn edit_selected_draft(mut s: AppState) {
     s.compose_body = message.body_text.clone()
     s.compose_attachments = message.attachments.clone()
     s.editing_draft = message.thread_id.clone()
+    s.draft_dirty_since_save = false
     s.composer_mode = .New
     reset_composer_edit_state(mut s)
     s.confirm_discard = false
@@ -6120,6 +6155,41 @@ pub fn bench_scaled_navigation_keyscan_100000(mut b: std.perf.Bencher) -> u64 {
     let acc = 0u64
     while b.step() {
         select_by_delta(mut s, true, 1u64)
+        acc = acc.wrapping_add(s.thread_entries.len().black_box())
+    }
+    acc
+}
+
+/// Warm final-keystroke projection cost on a realistic index. Alternating two
+/// exact queries prevents the bounded one-entry projection cache from becoming
+/// a no-op while preserving the same warm-index update work a typing user hits.
+pub fn bench_realistic_typed_search_final_update_100000(mut b: std.perf.Bencher) -> u64 {
+    let s = AppState.mock()
+    s.threads = realistic_threads(100000u64)
+    s.messages.clear()
+    s.fixture_scale = 100000u64
+    ensure_corpus_search_index(mut s)
+    let first = true
+    let acc = 0u64
+    while b.step() {
+        set_search_query(mut s, if first { "owner-99998" } else { "owner-99997" })
+        first = !first
+        acc = acc.wrapping_add(s.thread_entries.len().black_box())
+    }
+    acc
+}
+
+pub fn bench_realistic_typed_search_final_update_250000(mut b: std.perf.Bencher) -> u64 {
+    let s = AppState.mock()
+    s.threads = realistic_threads(250000u64)
+    s.messages.clear()
+    s.fixture_scale = 250000u64
+    ensure_corpus_search_index(mut s)
+    let first = true
+    let acc = 0u64
+    while b.step() {
+        set_search_query(mut s, if first { "owner-249998" } else { "owner-249997" })
+        first = !first
         acc = acc.wrapping_add(s.thread_entries.len().black_box())
     }
     acc
