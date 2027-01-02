@@ -311,6 +311,7 @@ pub struct AppState {
     pub mailboxes_expanded: bool = true
     pub labels_expanded: bool = true
     pub theme_mode: ThemeMode = .System
+    pub native_theme_light: bool = false
     pub density: DensityMode = .Comfortable
     pub high_contrast: bool = false
     pub zoom_level: u64 = 100u64
@@ -387,8 +388,8 @@ pub struct Palette {
 pub fn palette_light() -> Palette {
     Palette {
         dark: false,
-        bg: ui.Color.from_rgb(0xf3f5f7u32, 1.0),
-        surface: ui.Color.from_rgb(0xffffffu32, 1.0),
+        bg: ui.Color.from_rgb(0xecececu32, 1.0),
+        surface: ui.Color.from_rgb(0xecececu32, 1.0),
         surface_alt: ui.Color.from_rgb(0xedf1f5u32, 1.0),
         input: ui.Color.from_rgb(0xffffffu32, 1.0),
         border: ui.Color.from_rgb(0xd3dae2u32, 1.0),
@@ -413,8 +414,8 @@ pub fn palette_light() -> Palette {
 pub fn palette_dark() -> Palette {
     Palette {
         dark: true,
-        bg: ui.Color.from_rgb(0x000000u32, 1.0),
-        surface: ui.Color.from_rgb(0x0b0d10u32, 1.0),
+        bg: ui.Color.from_rgb(0x161618u32, 1.0),
+        surface: ui.Color.from_rgb(0x161618u32, 1.0),
         surface_alt: ui.Color.from_rgb(0x151a20u32, 1.0),
         input: ui.Color.from_rgb(0x11151au32, 1.0),
         border: ui.Color.from_rgb(0x2b333du32, 1.0),
@@ -431,6 +432,22 @@ pub fn palette_dark() -> Palette {
         success: ui.Color.from_rgb(0x66c18cu32, 1.0),
         overlay: ui.Color.srgb(0u8, 0u8, 0u8, 0.56),
     }
+}
+
+
+// Linux and Windows host renderers clear opaque windows to the neutral
+// workspace colors below. Letting that clear show through large flat chrome
+// panes avoids a second full-window rounded-rectangle fragment pass on the
+// software Vulkan host. macOS windows are transparent for native vibrancy, so
+// they keep explicit opaque pane fills rather than depending on the clear.
+priv fn host_clear_backdrop_available() -> bool {
+    let os = std.os.target_os()
+    os == 0u8 || os == 2u8
+}
+
+priv fn backdrop_fill(color: ui.Color, high_contrast: bool, content_dark: bool, native_light: bool) -> Option<ui.Color> {
+    let matches_host_clear = content_dark != native_light
+    if high_contrast || !host_clear_backdrop_available() || !matches_host_clear { Option<ui.Color>.Some(color) } else { Option<ui.Color>.None }
 }
 
 pub fn palette_for(mode: ThemeMode) -> Palette {
@@ -2111,6 +2128,32 @@ priv fn chrome_width(window_width: f32, folders_hidden: bool) -> f32 {
     64.0 + (if folders_hidden { 0.0 } else { folder_pane_width(window_width) + 2.0 }) + 2.0
 }
 
+priv fn sidebar_compose_button(p: Palette, mut v: ui.View<Msg>) {
+    let focus_id = v.scope_id().child("sidebar-compose")
+    let st = v.style(ui.Style {
+        focus_for: focus_id
+        bg: .Some(p.accent),
+        hover_bg: .Some(ui.Color.over_srgb(p.accent, p.text, 0.06)),
+        pressed_bg: .Some(ui.Color.over_srgb(p.accent, p.text, 0.12)),
+        radius: 8.0,
+        corners: .Squircle,
+        color: .Some(p.accent_text),
+        font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD),
+        pad: ui.Insets.xy(11.0, 7.0),
+    })
+    let hint = v.style(ui.Style {
+        color: .Some(ui.Color.over_srgb(p.accent_text, p.accent, 0.28)),
+        font: ui.Font.sized(10.5, ui.FACE_MEDIUM),
+    })
+    v.row("sidebar-compose", ui.Box { w: .Fill, h: .Fixed { pt: 36.0 }, align: .Center, style: st }) { mut v =>
+        v.on_click(Msg.Compose)
+        v.describe_label("New email")
+        v.text("label", "+ New Email", st)
+        v.space()
+        v.text("shortcut", "N", hint)
+    }
+}
+
 priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut v: ui.View<Msg>) {
     let width = if mobile { ui.Sizing.Fill } else { ui.Sizing.Fixed { pt: folder_pane_width(v.width()) } }
     let side = v.style(ui.Style { bg: .Some(if p.dark { ui.Color.from_rgb(0x07090cu32, 1.0) } else { ui.Color.from_rgb(0xf7f9fbu32, 1.0) }), pad: ui.Insets.xy(8.0, 10.0) })
@@ -2124,6 +2167,7 @@ priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut
             }
         }
         if !collapsed {
+            sidebar_compose_button(p, mut v)
             draw_account_card(s, p, mut v)
         }
         v.scroll("sidebar-scroll", ui.Box { h: .Fill }) { mut v =>
@@ -2893,12 +2937,12 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
         pad: ui.Insets { left: 8.0, top: pad_y, right: 9.0, bottom: pad_y, specified: true },
     })
     let sender_style = v.style(ui.Style {
-        color: .Some(if unread { p.text } else { p.muted }),
-        font: ui.Font.sized(size, if unread { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }),
+        color: .Some(p.text),
+        font: ui.Font.sized(size, if unread { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }),
     })
     let subject_style = v.style(ui.Style {
         color: .Some(if unread { p.text } else { p.muted }),
-        font: ui.Font.sized(size, if unread { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }),
+        font: ui.Font.sized(size, if unread { ui.FACE_MEDIUM } else { ui.FACE_REGULAR }),
     })
     let snippet_style = v.style(subtle_style(p, size - 1.0))
     let meta_style = v.style(ui.Style {
@@ -3044,7 +3088,8 @@ priv fn search_chip_query_copy(search: str, pane_width: f32) -> str {
 }
 
 priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
-    let panel = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 8.0) })
+    let panel_bg = backdrop_fill(p.surface, s.high_contrast, p.dark, s.native_theme_light)
+    let panel = v.style(ui.Style { bg: panel_bg, pad: ui.Insets.xy(0.0, 8.0) })
     // Row/unread totals are projection metadata captured when the virtual list
     // is installed. Recomputing them here would scan every row of a 100k/250k
     // corpus on each repaint even though only the small visible window changes.
@@ -3469,7 +3514,8 @@ priv fn draw_reader_memo(s: AppState, p: Palette, compact: bool, width: f32, mut
 }
 
 priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
-    let pane_style = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 0.0) })
+    let pane_bg = backdrop_fill(p.surface, s.high_contrast, p.dark, s.native_theme_light)
+    let pane_style = v.style(ui.Style { bg: pane_bg, pad: ui.Insets.xy(0.0, 0.0) })
     v.col("reader-pane", ui.Box { w: .Fill, h: .Fill, style: pane_style }) { mut v =>
         if selected_message(s) is .Some(message) {
             v.col("reader-column", ui.Box { w: .Fill, h: .Fill, max_w: 1100.0, gap: 0.0 }) { mut v =>
@@ -4805,7 +4851,8 @@ priv fn draw_mobile_toolbar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
 }
 
 priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
-    let bar = v.style(ui.Style { bg: .Some(p.bg), pad: ui.Insets.xy(14.0, 9.0) })
+    let bar_bg = backdrop_fill(p.bg, s.high_contrast, p.dark, s.native_theme_light)
+    let bar = v.style(ui.Style { bg: bar_bg, pad: ui.Insets.xy(14.0, 9.0) })
     let search_style = v.style(ui.Style {
         color: .Some(p.text),
         caret_ink: .Some(p.accent),
@@ -4929,12 +4976,11 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
     let width = v.width()
     let single_pane = width < 640.0
     let compact = width < 1024.0
-    // The shell's opaque titlebar and workspace panes tile the entire client
-    // area in every supported layout. Painting another full-screen root quad
-    // underneath them is invisible overdraw, and on the software X11/Vulkan
-    // host it costs roughly one whole-window fragment pass in the critical
-    // first present. Keep the root transparent; visible regions remain owned
-    // by the opaque panes themselves.
+    // The shell's titlebar and workspace panes tile the entire client area in
+    // every supported layout. Painting another full-screen root quad underneath
+    // them is invisible overdraw. Large flat panes may additionally reuse the
+    // host clear backdrop through `backdrop_fill`; contrasting sidebar/rail,
+    // high-contrast, macOS, card, and control surfaces still own their fills.
     v.stack("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         v.key(ui.KeyIn.Escape, ui.Mods {}, Msg.EscapePressed)
         v.key(ui.KeyIn.Down, ui.Mods {}, Msg.SelectNext)
@@ -4949,6 +4995,7 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
         v.key(ui.KeyIn.Char { ch: 115u32 }, ui.Mods {}, Msg.ToggleStar)
         v.key(ui.KeyIn.Char { ch: 101u32 }, ui.Mods {}, Msg.Archive)
         v.key(ui.KeyIn.Delete, ui.Mods {}, Msg.MoveToTrash)
+        v.key(ui.KeyIn.Char { ch: 110u32 }, ui.Mods {}, Msg.Compose)
         v.key(ui.KeyIn.Char { ch: 110u32 }, ui.Mods { cmd: true }, Msg.Compose)
         v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true }, Msg.Reply)
         v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true, shift: true }, Msg.ReplyAll)
@@ -6048,6 +6095,8 @@ pub fn main() -> u8 {
             let corpus = construct_fixture_corpus(corpus_scale, use_realistic)
             (sh, initial, corpus)
         }
+        initial.native_theme_light = initial.theme_mode is .Light
+        let _ = sh.set_theme(if initial.native_theme_light { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark })
         if !sh.is_open() { return 2u8 }
         defer sh.close()
         // Do not spend the critical first paint on a transient startup toast

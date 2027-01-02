@@ -5,6 +5,28 @@ All captures are real Linux native windows rendered by the Blood application. Th
 The full row-level atlas is in [`../evidence/2026-12-30-polish/native/shots/`](../evidence/2026-12-30-polish/native/shots/) and the final Undo addendum atlas is in [`../evidence/2026-12-30-polish/native/undo-addendum/shots/`](../evidence/2026-12-30-polish/native/undo-addendum/shots/).
 
 
+
+## January 2 renderer-floor/content-surface round
+
+These are real native windows for validation binary SHA256 `56b62bab6a89bc43128e35993e64e8bb6a693f36605f1803cf2a82b9eb717635`. They show the first scoped visual-design slice: a prominent sidebar compose action, truthful plain-`N` shortcut, neutral host-clear workspace surfaces, and stronger sender/subject scan hierarchy. Static width/theme captures were made on isolated Xvfb to avoid racing the measurement display; they are real application windows, not mockups. Raw files are in [`../evidence/2027-01-02-render-floor/native/`](../evidence/2027-01-02-render-floor/native/) and the validation report is [`validation-render-floor-jan02-linux.md`](validation-render-floor-jan02-linux.md).
+
+| Width/theme | Capture |
+|---|---|
+| 320 dark | ![320 dark](../evidence/2027-01-02-render-floor/native/static-after-320-dark.png) |
+| 320 light | ![320 light](../evidence/2027-01-02-render-floor/native/static-after-320-light.png) |
+| 480 dark | ![480 dark](../evidence/2027-01-02-render-floor/native/static-after-480-dark.png) |
+| 480 light | ![480 light](../evidence/2027-01-02-render-floor/native/static-after-480-light.png) |
+| 768 dark | ![768 dark](../evidence/2027-01-02-render-floor/native/static-after-768-dark.png) |
+| 768 light | ![768 light](../evidence/2027-01-02-render-floor/native/static-after-768-light.png) |
+| 1280 dark | ![1280 dark](../evidence/2027-01-02-render-floor/native/static-after-1280-dark.png) |
+| 1280 light | ![1280 light](../evidence/2027-01-02-render-floor/native/static-after-1280-light.png) |
+| 1920 dark | ![1920 dark](../evidence/2027-01-02-render-floor/native/static-after-1920-dark.png) |
+| 1920 light | ![1920 light](../evidence/2027-01-02-render-floor/native/static-after-1920-light.png) |
+
+| Interaction evidence | Capture |
+|---|---|
+| Plain `N` opens the composer after list focus | ![Plain N composer](../evidence/2027-01-02-render-floor/native/plain-n-compose-proof.png) |
+
 ## January 2 product-quality/capacity round
 
 These captures are exact-final native windows for application commit `6a5d367d118722f202e7e3777a875b5d8c7444e8` and binary SHA256 `d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b`. Round-start before captures are retained under `native/superseded-prefinal8/static-before/`; final10 captures are in `native/static-after/`. The exact final10 atlas covers 320/390/480/768/1280/1440/1920 px in dark and light. Lossless pixel comparisons, hashes, drivers, crops, and row-level status are in [`../evidence/2027-01-02-product-quality/native/`](../evidence/2027-01-02-product-quality/native/). The contaminated superseded pre-final8 768-light capture is excluded from final verdicts. Because the static capture fixture is the unchanged resident mock corpus rather than a realistic lazy corpus, the final10 static width/theme PNGs are byte-identical to the final8 static captures; the interaction atlas below is what proves the realistic reader fix.

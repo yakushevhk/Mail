@@ -1,0 +1,6 @@
+mode0-rc=0
+mode1-rc=0
+mode2-rc=0
+mode0 postwarm_n=20 median=25.038 p95=28.246 min=21.666 max=28.278 all=40
+mode1 postwarm_n=20 median=4.073 p95=6.628 min=3.327 max=11.048 all=40
+mode2 postwarm_n=20 median=23.841 p95=38.925 min=21.734 max=40.280 all=40

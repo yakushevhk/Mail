@@ -1136,7 +1136,9 @@ test "high contrast palette differs in both themes and preserves dark semantics"
     assert light.border != light_base.border
     assert dark.text != dark_base.muted
     assert dark.bg == ui.Color.from_rgb(0x000000u32, 1.0)
-    assert dark_base.bg == ui.Color.from_rgb(0x000000u32, 1.0)
+    assert dark_base.bg == ui.Color.from_rgb(0x161618u32, 1.0)
+    assert light_base.bg == ui.Color.from_rgb(0xecececu32, 1.0)
+    assert host_clear_backdrop_available() == (std.os.target_os() == 0u8 || std.os.target_os() == 2u8)
 }
 
 test "search anchor uses the viewport anchor rather than overscan rows" {
@@ -2059,6 +2061,10 @@ test "shell accessibility tree exposes full thread mailbox names selection and e
     assert label_spoken.contains("unread conversation")
     assert label_spoken.contains("selected")
 
+    let compose_id = ui.key("root").child("base").child("workspace").child("sidebar").child("sidebar-compose")
+    let compose_spoken = w.a11y.speak(compose_id)
+    assert compose_spoken.contains("New email")
+
     let unified_id = ui.key("root").child("base").child("workspace").child("sidebar").child("sidebar-scroll").child("sidebar-scroll-content").child("accounts").child("unified-account")
     let unified_spoken = w.a11y.speak(unified_id)
     assert unified_spoken.contains("Unified inbox,")
@@ -2082,4 +2088,65 @@ test "narrow sidebar account and privacy copy use bounded non-overlapping lines"
     assert sidebar_privacy_copy(768.0) == "Local demo\nNo live mailbox"
     assert sidebar_privacy_copy(1280.0).contains("\n")
     assert sidebar_privacy_copy(1280.0).contains("No real mailbox connected")
+}
+
+@derive(Copy)
+priv struct GpuSurfaceAuditShell {
+    gpu_quads: u64 = 0
+    gpu_quad_area: u64 = 0
+    full_area_quads: u64 = 0
+}
+
+impl ui.engine.Backend for GpuSurfaceAuditShell {
+    fn present(mut sh: GpuSurfaceAuditShell, decl: ui.engine.Decl, shown: ui.engine.Shown, out: ui.engine.Projected, kind: ui.engine.FrameKind) {
+        let fb = ui.engine.FrameBuffers.new()
+        ui.engine.encode_gpu(decl, shown, ui.tokens.Theme.Dark, mut fb)
+        sh.gpu_quads = fb.quads.len()
+        sh.gpu_quad_area = 0
+        sh.full_area_quads = 0
+        for q in fb.quads {
+            let xy = std.simd.f32x4.to_array(q.rect)
+            let area = xy[2] * xy[3]
+            sh.gpu_quad_area += area.to_u64()
+            if area > 400000.0 { sh.full_area_quads += 1 }
+        }
+    }
+    fn projects_paint() -> bool { true }
+    fn fullscreen(mut sh: GpuSurfaceAuditShell) { }
+    fn access(mut sh: GpuSurfaceAuditShell, a: ui.engine.Access) { }
+}
+
+priv fn audit_gpu_surface_area(high_contrast: bool) -> (u64, u64) {
+    let s = AppState.mock()
+    s.high_contrast = high_contrast
+    let shell = GpuSurfaceAuditShell {}
+    let w = ui.Scene.open<Msg>(64, 1280.0, 800.0)
+    let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+    (shell.gpu_quad_area, shell.full_area_quads)
+}
+
+test "normal Linux and Windows chrome reuses host clear without full-pane quad passes" {
+    let (area, full) = audit_gpu_surface_area(false)
+    if host_clear_backdrop_available() {
+        assert full == 0u64
+        assert area < 450000u64
+    } else {
+        assert full >= 1u64
+        assert area > 900000u64
+    }
+    let (contrast_area, contrast_full) = audit_gpu_surface_area(true)
+    assert contrast_full >= 1u64
+    assert contrast_area > 900000u64
+}
+
+test "plain N keyboard shortcut opens the composer outside text editing" {
+    provide { std.sys.Host } {
+        let s = AppState.mock()
+        let shell = ui.FakeShell {}
+        let w = ui.Scene.open<Msg>(64, 1280.0, 800.0)
+        let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+        w.input_with(mut s, ui.Input.Key { key: ui.KeyIn.Char { ch: 110u32 } }, draw, on)
+        assert s.composer_open
+        assert s.composer_mode is .New
+    }
 }

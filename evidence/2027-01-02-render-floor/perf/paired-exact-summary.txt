@@ -1,0 +1,8 @@
+Exact rendercheck input-to-visible upper-bound paired results.
+100k baseline n=20 median=36.545 p95=50.756 min=32.318 max=52.971
+100k current n=20 median=19.889 p95=41.369 min=14.941 max=46.913
+100k paired_delta median=-16.538 mean=-17.187 n=20
+250k clean baseline n=20 median=41.555 p95=58.521 min=31.954 max=73.230
+250k clean current n=20 median=21.414 p95=42.311 min=16.902 max=49.204
+250k clean paired_delta median=-18.113 mean=-19.177 n=20
+The first exact 250k run was retained in paired250k-noisy-invalidated.csv but was not used as a gate because concurrent validation/build work was active.

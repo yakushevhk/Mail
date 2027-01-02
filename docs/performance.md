@@ -16,9 +16,9 @@ This page records measured evidence for the deterministic native demo. It separa
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
 | Redesign paired baseline commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
 | Redesign paired baseline SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
-| Current application-code commit | `6a5d367d118722f202e7e3777a875b5d8c7444e8` |
+| Current application-code commit | final PR head containing the renderer/content-surface fix |
 | Measurement/evidence commit | final PR head containing this file |
-| Interactive validation binary SHA256 | `d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b` |
+| Interactive validation binary SHA256 | `56b62bab6a89bc43128e35993e64e8bb6a693f36605f1803cf2a82b9eb717635` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -29,12 +29,32 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 208/208 pass
+blood test   — 210/210 pass
 blood bench  — 31 benchmark entry points pass
 blood build  — pass
 ```
 
 Hosted Linux regression CI is executable on the free GitHub-hosted `ubuntu-24.04` runner and has repeatedly run `check`, `test`, benchmarks, and release build on same-branch commits. Exact final-run links are recorded in the pull request and responsive validation report; no paid runner is used.
+
+## January 2 renderer-floor/content-surface round
+
+Exact interactive validation binary SHA-256 `56b62bab6a89bc43128e35993e64e8bb6a693f36605f1803cf2a82b9eb717635`. Baseline: exact final10 binary `d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b`. Full report: [`validation-render-floor-jan02-linux.md`](validation-render-floor-jan02-linux.md).
+
+### Kept changes
+
+- normal Linux/Windows titlebar, thread-list, and reader workspace surfaces reuse the host renderer's neutral opaque clear when startup theme polarity matches it, avoiding large rounded-rectangle fragment passes;
+- high-contrast and macOS paths retain explicit fills, and runtime theme mismatches fall back to correct explicit fills;
+- startup native theme follows the saved light/dark preference so the host clear and content polarity agree;
+- the first visual-design slice adds a prominent sidebar compose action with a truthful plain-`N` shortcut and stronger sender/subject scan hierarchy.
+
+### Exact input-to-visible upper-bound results
+
+| Fixture | baseline median/p95 | current median/p95 | paired median delta | verdict |
+|---|---:|---:|---:|---|
+| realistic 100k | 36.545 / 50.756 ms | 19.889 / 41.369 ms | -16.538 ms | PASS ≤60 ms |
+| realistic 250k | 41.555 / 58.521 ms | 21.414 / 42.311 ms | -18.113 ms | PASS ≤60 ms |
+
+The initial 250k measurement was retained but invalidated as a gate because concurrent validation/build work was active. The clean rerun is the pass/fail row in the table. These are X11 observable-capture upper bounds, not exact compositor/frame-present timings.
 
 ## January 2 product-quality/capacity round
 
