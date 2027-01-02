@@ -1491,9 +1491,16 @@ priv fn sync_banner_copy(status: SyncStatus) -> str {
         .Offline => "Offline demo mode · local fixture only"
         .Ready => ""
         .Syncing => "Refreshing deterministic demo data…"
-        .AuthRequired => "Demo authentication required state · no real credential flow exists"
-        .Failed => "Demo sync failure state · local data remains available"
+        .AuthRequired => "Auth required · demo only"
+        .Failed => "Sync failure · local data kept"
     }
+}
+
+priv fn empty_list_copy(search: str) -> str {
+    if search.trim().is_empty() {
+        return "This account has no fixture conversations.\nSwitch accounts or import a local MIME fixture."
+    }
+    "Try clearing search or changing the active filters."
 }
 
 priv fn set_selected_sync_status(mut s: AppState, status: SyncStatus) {
@@ -3004,7 +3011,7 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
             v.col("empty-list", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 8.0 }) { mut v =>
                 let empty_title = v.style(text_style(p, 15.0, ui.FACE_SEMIBOLD))
                 v.text("empty-title", if s.search.trim().is_empty() { "No conversations" } else { "No results for this search" }, empty_title)
-                v.text("empty-copy", if s.search.trim().is_empty() { "This account has no fixture conversations. Switch accounts or import a local MIME fixture." } else { "Try clearing search or changing the active filters." }, quiet)
+                v.text("empty-copy", empty_list_copy(s.search), quiet)
                 if !s.search.trim().is_empty() {
                     text_button(mut v, "clear-empty-search", "Clear search", p, false, false, false, .ClearSearch)
                 }

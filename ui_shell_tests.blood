@@ -368,7 +368,13 @@ test "demo sync states expose distinct copy and refresh restoration" {
     assert sync_status_name(.Offline) == "Offline"
     assert sync_status_name(.Failed) == "Sync failed"
     assert sync_banner_copy(.Ready).is_empty()
-    assert sync_banner_copy(.Failed).contains("failure")
+    assert sync_banner_copy(.Failed) == "Sync failure · local data kept"
+    assert sync_banner_copy(.AuthRequired) == "Auth required · demo only"
+}
+
+test "empty-state explanatory copy wraps within narrow conversation panes" {
+    assert empty_list_copy("") == "This account has no fixture conversations.\nSwitch accounts or import a local MIME fixture."
+    assert empty_list_copy("nothing-found") == "Try clearing search or changing the active filters."
 }
 
 test "threaded fixture aggregates conversation count without duplicate summaries" {
