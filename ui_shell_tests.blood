@@ -1858,3 +1858,25 @@ test "reader conversation count preserves resident multi-message mock threads" {
     assert selected_conversation_count_without_materializing(s) == 2u64
     assert selected_messages(s).len() == 2u64
 }
+
+test "bulk actions stack from thread pane width rather than window width" {
+    assert bulk_actions_stacked(320.0)
+    assert bulk_actions_stacked(390.0)
+    assert bulk_actions_stacked(519.0)
+    assert !bulk_actions_stacked(520.0)
+    assert !bulk_actions_stacked(768.0)
+}
+
+test "accessibility names preserve full thread subject and interaction state" {
+    let s = AppState.mock()
+    let ix = thread_index(s.threads, "thr-001")
+    let thread = s.threads[ix].clone()
+    assert thread_accessibility_label(thread, "Design review: calmer unified inbox", true, true) == "Mina Hart, Design review: calmer unified inbox, unread, checked"
+    assert thread_accessibility_label(thread, "Design review: calmer unified inbox", false, false) == "Mina Hart, Design review: calmer unified inbox, read"
+}
+
+test "mailbox accessibility names use explicit singular plural and zero unread states" {
+    assert named_accessibility_label("Inbox", 0u64) == "Inbox, no unread conversations"
+    assert named_accessibility_label("Inbox", 1u64) == "Inbox, 1 unread conversation"
+    assert named_accessibility_label("Inbox", 4u64) == "Inbox, 4 unread conversations"
+}
