@@ -45,6 +45,26 @@ test "imap validation rejects missing usernames and insecure port combinations" 
     assert error.contains("IMAP")
 }
 
+test "endpoint hostnames fail closed on ambiguous or non-dns shapes" {
+    assert valid_endpoint_hostname("imap.gmail.com")
+    assert valid_endpoint_hostname("mock.imap.local")
+    assert valid_endpoint_hostname("a-b.example.invalid")
+    assert !valid_endpoint_hostname("")
+    assert !valid_endpoint_hostname(" imap.gmail.com")
+    assert !valid_endpoint_hostname("imap.gmail.com ")
+    assert !valid_endpoint_hostname("user@imap.gmail.com")
+    assert !valid_endpoint_hostname("imap.gmail.com:993")
+    assert !valid_endpoint_hostname("imap.gmail.com/path")
+    assert !valid_endpoint_hostname("*.gmail.com")
+    assert !valid_endpoint_hostname("imap_gmail.com")
+    assert !valid_endpoint_hostname("imap..gmail.com")
+    assert !valid_endpoint_hostname("-imap.gmail.com")
+    assert !valid_endpoint_hostname("imap-.gmail.com")
+    assert !valid_endpoint_hostname("почта.example.com")
+    let endpoint = ProviderEndpoint { host: "user@imap.gmail.com", port: 993u64, security: .Tls }
+    assert !valid_endpoint(endpoint)
+}
+
 test "checkpoints encode provider-specific incremental requirements" {
     let gmail = SyncCheckpoint {
         account_id: "acct",

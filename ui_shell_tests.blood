@@ -134,6 +134,31 @@ test "recipient validation accepts lists and rejects malformed addresses" {
     assert !validate_recipients("mina example@example.com")
 }
 
+test "recipient chips wrap in bounded rows and keep visible labels at narrow widths" {
+    let tokens = tokens_from_recipient_text("first@example.com,second@example.com,verylongrecipientname@verylongdomainexample.com,четвертый@example.com")
+    let narrow_width = recipient_chip_row_width(320.0, true)
+    assert narrow_width == 242.0
+    let breaks = recipient_chip_row_breaks(tokens, narrow_width)
+    assert breaks.len() > 1u64
+    let total = 0u64
+    for count in breaks {
+        assert count > 0u64
+        total += count
+    }
+    assert total == tokens.len()
+    assert !recipient_chip_label(tokens[0], narrow_width).is_empty()
+    assert recipient_chip_label(tokens[2], narrow_width).contains("…")
+    assert recipient_chip_row_width(1280.0, false) > narrow_width
+}
+
+test "long search chip copy is bounded to one ellipsized line" {
+    let long = "owner-99998 оченьдлинныйзапрос БезРезультатов overflow-overflow-overflow"
+    let copy = search_chip_query_copy(long, 320.0)
+    assert copy.contains("…")
+    assert copy.len() < long.len()
+    assert !copy.contains("\n")
+}
+
 test "duplicate recipient detection covers cc and bcc as one recipient set" {
     assert duplicate_recipient_count("mina@example.com,mina@example.com") == 1u64
     let s = AppState.mock()
@@ -1016,6 +1041,7 @@ test "virtual rows keep dense scanlines and zoom scaling" {
     assert thread_content_height(s, thread) == compact_height
     assert thread_subject_lines(thread) == 1u64
     assert thread_snippet_lines(thread) == 1u64
+    assert thread_row_height(s) == 74.0
     assert ellipsize_for_width_lines(thread.subject, 180.0, 13.0, 1u64).contains("…")
     let zoomed = s
     zoomed.zoom_level = 130u64
@@ -1216,6 +1242,16 @@ test "hundred-thousand fixture scale is accepted and preserves account scoping" 
     assert visible_threads(s).len() > 0u64
     s.unified_inbox = false
     s.selected_account = 1u64
+    assert visible_threads(s).len() > 0u64
+}
+
+test "quarter-million fixture scale is accepted for capacity validation" {
+    let s = AppState.mock()
+    load_fixture_scale(mut s, 250000u64)
+    assert s.threads.len() == 250000u64
+    assert s.messages.len() == 0u64
+    assert s.fixture_scale == 250000u64
+    assert fixture_scale_name(s.fixture_scale) == "250k threads"
     assert visible_threads(s).len() > 0u64
 }
 

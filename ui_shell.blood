@@ -528,7 +528,7 @@ pub fn AppState.mock() -> AppState {
 
 priv fn thread_row_height(s: AppState) -> f32 {
     let base = match s.density {
-        .Comfortable => 68.0
+        .Comfortable => 74.0
         .Compact => 62.0
         .Roomy => 78.0
     }
@@ -1417,7 +1417,8 @@ priv fn fixture_scale_name(scale: u64) -> str {
         1000u64 => "1k threads"
         10000u64 => "10k threads"
         50000u64 => "50k threads"
-        _ => "100k threads"
+        100000u64 => "100k threads"
+        _ => "250k threads"
     }
 }
 
@@ -2920,6 +2921,11 @@ priv fn thread_list_viewport_estimate(compact: bool, frame_h: f32) -> f32 {
     if estimate < 240.0 { 240.0 } else { estimate }
 }
 
+priv fn search_chip_query_copy(search: str, pane_width: f32) -> str {
+    let width = pane_width - 100.0
+    ellipsize_for_width(search.trim(), if width < 72.0 { 72.0 } else { width }, 11.0)
+}
+
 priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
     let panel = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 8.0) })
     let visible_count = 0u64
@@ -2986,7 +2992,8 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
                     pad: ui.Insets.xy(7.0, 4.0),
                 })
                 v.row("query-chip", ui.Box { w: .Hug, style: chip }) { mut v =>
-                    v.text("copy", "Search: ${s.search}", chip)
+                    v.describe_label("Search filter: ${s.search}")
+                    v.text("copy", "Search: ${search_chip_query_copy(s.search, text_width)}", chip)
                 }
                 glyph_button(mut v, "clear-query-chip", "Clear search", "×", p, false, false, .ClearSearch)
             }
@@ -3652,7 +3659,67 @@ priv fn all_composer_recipients(s: AppState) -> str {
     all
 }
 
-priv fn draw_recipient_chips(mut v: ui.View<Msg>, key: str, field_ix: u64, tokens: Vec<str>, p: Palette) {
+priv fn recipient_chip_row_width(window_width: f32, full_width: bool) -> f32 {
+    let card_width = if full_width { window_width } else { 560.0 }
+    let card_pad = if full_width { 22.0 } else { 28.0 }
+    let width = card_width - card_pad - 56.0
+    if width < 96.0 { return 96.0 }
+    width
+}
+
+priv fn recipient_chip_label(token: str, row_width: f32) -> str {
+    let text_width = row_width - 43.0
+    ellipsize_for_width(token, if text_width < 32.0 { 32.0 } else { text_width }, 10.5)
+}
+
+priv fn recipient_chip_width(label: str) -> f32 {
+    // Conservative byte-width estimate: CJK/Cyrillic input overestimates and
+    // therefore wraps early rather than clipping. The fixed part is the 22 pt
+    // remove control, 3 pt gap, horizontal padding, borders, and slack.
+    label.len().to_f32() * 10.5 * 0.72 + 43.0
+}
+
+priv fn recipient_chip_row_breaks(tokens: Vec<str>, row_width: f32) -> Vec<u64> {
+    let rows: Vec<u64> = []
+    let i = 0u64
+    while i < tokens.len() {
+        let used = 0.0
+        let count = 0u64
+        while i + count < tokens.len() {
+            let label = recipient_chip_label(tokens[i + count], row_width)
+            let chip_width = recipient_chip_width(label)
+            let next = if count == 0u64 { chip_width } else { used + 4.0 + chip_width }
+            if count > 0u64 && next > row_width { break }
+            used = next
+            count += 1u64
+        }
+        rows.push(count)
+        i += count
+    }
+    rows
+}
+
+priv fn recipient_chip_remove_button(mut v: ui.View<Msg>, key: str, label: str, p: Palette, invalid: bool, move msg: Msg) {
+    let fg = if invalid { p.danger } else { p.muted }
+    let focus_id = v.scope_id().child(key)
+    let st = v.style(ui.Style {
+        focus_for: focus_id
+        bg: .Some(ui.Color.clear()),
+        hover_bg: .Some(if p.dark { ui.Color.srgb(255u8, 255u8, 255u8, 0.07) } else { ui.Color.srgb(0u8, 0u8, 0u8, 0.055) }),
+        pressed_bg: .Some(p.accent_soft),
+        radius: 6.0,
+        corners: .Squircle,
+        color: .Some(fg),
+        font: ui.Font.sized(12.0, ui.FACE_MEDIUM),
+    })
+    v.row(key, ui.Box { w: .Fixed { pt: 22.0 }, h: .Fixed { pt: 22.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+        v.on_click(move msg)
+        v.describe_label(label)
+        v.text("glyph", "×", st)
+    }
+}
+
+priv fn draw_recipient_chips(mut v: ui.View<Msg>, key: str, field_ix: u64, tokens: Vec<str>, row_width: f32, p: Palette) {
     if tokens.len() == 0u64 { return }
     let chip = v.style(ui.Style {
         bg: .Some(p.surface_alt),
@@ -3674,13 +3741,23 @@ priv fn draw_recipient_chips(mut v: ui.View<Msg>, key: str, field_ix: u64, token
         font: ui.Font.sized(10.5, ui.FACE_MEDIUM),
         pad: ui.Insets.xy(6.0, 3.0),
     })
-    v.row(key, ui.Box { gap: 4.0, pad: ui.Insets { left: 56.0, top: 0.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
-        for i in 0..tokens.len() {
-            let style = if valid_recipient(tokens[i]) { chip } else { invalid }
-            v.row("chip-${i}", ui.Box { w: .Hug, style, align: .Center, gap: 3.0 }) { mut v =>
-                v.text("name", tokens[i].clone(), style)
-                glyph_button(mut v, "remove-chip-${i}", "Remove recipient ${tokens[i]}", "×", p, false, true, .RemoveRecipientToken(field_ix, i))
+    let rows = recipient_chip_row_breaks(tokens, row_width)
+    v.col(key, ui.Box { gap: 4.0, pad: ui.Insets { left: 56.0, top: 0.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v =>
+        let start = 0u64
+        for row_ix in 0..rows.len() {
+            v.row("chip-row-${row_ix}", ui.Box { gap: 4.0 }) { mut v =>
+                for offset in 0..rows[row_ix] {
+                    let i = start + offset
+                    let is_valid = valid_recipient(tokens[i])
+                    let style = if is_valid { chip } else { invalid }
+                    let label = recipient_chip_label(tokens[i], row_width)
+                    v.row("chip-${i}", ui.Box { w: .Hug, style, align: .Center, gap: 3.0 }) { mut v =>
+                        v.text("name", label, style)
+                        recipient_chip_remove_button(mut v, "remove-chip-${i}", "Remove recipient ${tokens[i]}", p, !is_valid, .RemoveRecipientToken(field_ix, i))
+                    }
+                }
             }
+            start += rows[row_ix]
         }
     }
 }
@@ -4141,6 +4218,7 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let title = v.style(text_style(p, 15.0, ui.FACE_SEMIBOLD))
     let quiet = v.style(muted_style(p, 11.5))
     let error = v.style(ui.Style { color: .Some(p.danger), font: ui.Font.sized(11.5, ui.FACE_MEDIUM) })
+    let recipient_row_width = recipient_chip_row_width(v.width(), full_width)
     v.row("composer-layer", ui.Box { w: .Fill, h: .Fill, justify: .End, style: v.style(ui.Style { overlay: true, blocks_input: full_width, pad: ui.Insets { left: 0.0, top: if full_width { 0.0 } else { 70.0 }, right: if full_width { 0.0 } else { 18.0 }, bottom: if full_width { 0.0 } else { 18.0 }, specified: true } }) }) { mut v =>
         v.col("composer-dock", ui.Box { w: if full_width { .Fill } else { .Fixed { pt: 560.0 } }, h: .Fill, max_h: if full_width { 10000.0 } else { 690.0 }, style: card, gap: 10.0 }) { mut v =>
             v.row("composer-head", ui.Box { align: .Center }) { mut v =>
@@ -4150,14 +4228,14 @@ priv fn draw_composer(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 glyph_button(mut v, "close-composer", "Close composer", "×", p, false, false, .CloseComposer)
             }
             draw_composer_field(mut v, "to-row", ComposerFieldCopy { label: "To", placeholder: "Add recipient" }, s.compose_to, p, 0u64, |move text| .SetComposeTo(move text))
-            draw_recipient_chips(mut v, "to-chips", 0u64, s.compose_to_tokens, p)
+            draw_recipient_chips(mut v, "to-chips", 0u64, s.compose_to_tokens, recipient_row_width, p)
             let has_secondary_recipients = !s.compose_cc.is_empty() || !s.compose_bcc.is_empty() || s.compose_cc_tokens.len() > 0u64 || s.compose_bcc_tokens.len() > 0u64
             let show_secondary_recipients = !full_width || s.composer_recipients_expanded || has_secondary_recipients
             if show_secondary_recipients {
                 draw_composer_field(mut v, "cc-row", ComposerFieldCopy { label: "Cc", placeholder: "Optional" }, s.compose_cc, p, 1u64, |move text| .SetComposeCc(move text))
-                draw_recipient_chips(mut v, "cc-chips", 1u64, s.compose_cc_tokens, p)
+                draw_recipient_chips(mut v, "cc-chips", 1u64, s.compose_cc_tokens, recipient_row_width, p)
                 draw_composer_field(mut v, "bcc-row", ComposerFieldCopy { label: "Bcc", placeholder: "Optional" }, s.compose_bcc, p, 2u64, |move text| .SetComposeBcc(move text))
-                draw_recipient_chips(mut v, "bcc-chips", 2u64, s.compose_bcc_tokens, p)
+                draw_recipient_chips(mut v, "bcc-chips", 2u64, s.compose_bcc_tokens, recipient_row_width, p)
             } else {
                 v.row("secondary-recipient-toggle", ui.Box { align: .Center }) { mut v =>
                     text_button(mut v, "show-cc-bcc", "Cc/Bcc", p, false, false, false, .ToggleComposerRecipients)
@@ -5708,6 +5786,7 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
                 1000u64 => 10000u64
                 10000u64 => 50000u64
                 50000u64 => 100000u64
+                100000u64 => 250000u64
                 _ => 7u64
             }
             load_fixture_scale(mut s, next)
@@ -5762,7 +5841,7 @@ priv fn initial_realistic_fixture_scale() -> u64 needs { std.sys.Env } {
         let prefix = "realistic:"
         if text.starts_with(prefix) && text.len() > prefix.len() {
             if parse_pref_u64(text[prefix.len()..]) is .Some(scale) {
-                if scale == 1000u64 || scale == 50000u64 || scale == 100000u64 { return scale }
+                if scale == 1000u64 || scale == 50000u64 || scale == 100000u64 || scale == 250000u64 { return scale }
             }
         }
     }
@@ -5772,7 +5851,7 @@ priv fn initial_realistic_fixture_scale() -> u64 needs { std.sys.Env } {
 priv fn initial_fixture_scale() -> u64 needs { std.sys.Env } {
     if std.sys.Env.var("BLOODMAIL_FIXTURE") is .Some(text) {
         if parse_pref_u64(text) is .Some(scale) {
-            if scale == 7u64 || scale == 10u64 || scale == 100u64 || scale == 1000u64 || scale == 10000u64 || scale == 50000u64 || scale == 100000u64 {
+            if scale == 7u64 || scale == 10u64 || scale == 100u64 || scale == 1000u64 || scale == 10000u64 || scale == 50000u64 || scale == 100000u64 || scale == 250000u64 {
                 return scale
             }
         }
