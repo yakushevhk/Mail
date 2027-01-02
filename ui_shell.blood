@@ -3181,13 +3181,25 @@ priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<
     }
 }
 
+priv fn generated_message_in_state(s: AppState, thread_id: str) -> Option<Message> {
+    if scaled_message_for_thread(thread_id, s.fixture_scale) is .Some(generated) {
+        return .Some(generated)
+    }
+    if realistic_thread_index(thread_id, s.fixture_scale) is .Some(i) {
+        if i < s.threads.len() && s.threads[i].id == thread_id {
+            return realistic_message_from_summary(s.threads[i], s.fixture_scale)
+        }
+    }
+    .None
+}
+
 priv fn selected_message(s: AppState) -> Option<Message> {
     for message in s.messages {
         if message.thread_id == s.selected_thread {
             return .Some(message.clone())
         }
     }
-    if generated_message_for_thread(s.selected_thread, s.fixture_scale) is .Some(generated) {
+    if generated_message_in_state(s, s.selected_thread) is .Some(generated) {
         return .Some(generated)
     }
     mock_message_for_thread(s.selected_thread)
@@ -3248,7 +3260,7 @@ priv fn find_attachment(s: AppState, id: str) -> Option<Attachment> {
             if attachment.id == id { return .Some(attachment.clone()) }
         }
     }
-    if generated_message_for_thread(s.selected_thread, s.fixture_scale) is .Some(generated) {
+    if generated_message_in_state(s, s.selected_thread) is .Some(generated) {
         for attachment in generated.attachments {
             if attachment.id == id { return .Some(attachment.clone()) }
         }
@@ -5114,7 +5126,7 @@ priv fn trash_selected(mut s: AppState) {
 }
 
 priv fn materialize_generated_message(mut s: AppState, thread_id: str) {
-    if generated_message_for_thread(thread_id, s.fixture_scale) is .Some(generated) {
+    if generated_message_in_state(s, thread_id) is .Some(generated) {
         for message in s.messages {
             if message.thread_id == thread_id { return }
         }

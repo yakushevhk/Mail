@@ -1992,7 +1992,7 @@ test "reader omits empty attachment chrome but preserves real attachment section
 test "realistic generated messages match resident projection fields" {
     let threads = realistic_threads(1000u64)
     for i in [0u64, 41u64, 43u64, 47u64, 998u64] {
-        let generated = realistic_message_for_thread("real-thr-${i}", 1000u64)
+        let generated = realistic_message_from_summary(threads[i], 1000u64)
         assert generated is .Some(_)
         if generated is .Some(message) {
             assert message.thread_id == threads[i].id
