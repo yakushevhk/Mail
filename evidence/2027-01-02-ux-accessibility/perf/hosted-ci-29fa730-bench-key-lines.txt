@@ -1,0 +1,4 @@
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2027-01-02T09:29:30.5232531Z ok listed=0 picked=198 executed=198 passed=198 failed=0 skipped=0 refused=0
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2027-01-02T09:29:42.3537892Z bloodmail.bench_realistic_incremental_update_100000              12889        18626  95.9 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2027-01-02T09:29:42.3543425Z bloodmail.bench_typed_search_prefix_cold_update_100000          177769       185822  28.2 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2027-01-02T09:29:42.3548657Z bench: 29 benchmarks (-O3)

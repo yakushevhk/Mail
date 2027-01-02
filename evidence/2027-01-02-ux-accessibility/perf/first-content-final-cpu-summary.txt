@@ -1,0 +1,33 @@
+evidence/2027-01-02-ux-accessibility/perf/startup-events-final-1000-n30.csv
+  baseline content_utime median 40.5 mean 40.867 min 34.0 max 58.0
+  baseline content_stime median 6.5 mean 6.533 min 5.0 max 11.0
+  baseline content_majflt median 0.0 mean 0.0 min 0.0 max 0.0
+  baseline content_rss_kb median 162748.0 mean 162738.8 min 162328.0 max 163292.0
+  baseline content_threads median 36.0 mean 36.0 min 36.0 max 36.0
+  current content_utime median 40.0 mean 40.033 min 34.0 max 48.0
+  current content_stime median 6.0 mean 6.6 min 5.0 max 11.0
+  current content_majflt median 0.0 mean 0.0 min 0.0 max 0.0
+  current content_rss_kb median 162650.0 mean 162612.267 min 161972.0 max 163028.0
+  current content_threads median 36.0 mean 36.0 min 36.0 max 36.0
+evidence/2027-01-02-ux-accessibility/perf/startup-events-final-100000-n30.csv
+  baseline content_utime median 47.0 mean 48.733 min 39.0 max 88.0
+  baseline content_stime median 8.0 mean 8.9 min 7.0 max 17.0
+  baseline content_majflt median 0.0 mean 0.0 min 0.0 max 0.0
+  baseline content_rss_kb median 180918.0 mean 180871.067 min 180460.0 max 181436.0
+  baseline content_threads median 38.0 mean 38.0 min 38.0 max 38.0
+  current content_utime median 47.0 mean 48.2 min 38.0 max 70.0
+  current content_stime median 9.0 mean 8.9 min 5.0 max 13.0
+  current content_majflt median 0.0 mean 0.033 min 0.0 max 1.0
+  current content_rss_kb median 180852.0 mean 180827.467 min 180292.0 max 181284.0
+  current content_threads median 38.0 mean 38.0 min 38.0 max 38.0
+evidence/2027-01-02-ux-accessibility/perf/startup-events-final-50000-n30.csv
+  baseline content_utime median 42.0 mean 43.167 min 37.0 max 59.0
+  baseline content_stime median 7.5 mean 7.633 min 6.0 max 10.0
+  baseline content_majflt median 0.0 mean 0.0 min 0.0 max 0.0
+  baseline content_rss_kb median 171728.0 mean 171701.867 min 171300.0 max 172140.0
+  baseline content_threads median 38.0 mean 38.0 min 38.0 max 38.0
+  current content_utime median 42.5 mean 43.1 min 36.0 max 53.0
+  current content_stime median 7.5 mean 7.567 min 5.0 max 11.0
+  current content_majflt median 0.0 mean 0.0 min 0.0 max 0.0
+  current content_rss_kb median 171688.0 mean 171658.4 min 171032.0 max 172180.0
+  current content_threads median 38.0 mean 38.0 min 38.0 max 38.0

@@ -1,0 +1,6 @@
+Blood 0.0.26 check, lint, tests, benches, release build	Lint	2027-01-02T10:10:53.0864046Z ok: 0 lint findings
+Blood 0.0.26 check, lint, tests, benches, release build	Run regression tests	2027-01-02T10:11:26.3145674Z ok listed=0 picked=199 executed=199 passed=199 failed=0 skipped=0 refused=0
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2027-01-02T10:11:45.4038305Z name                                                    median ns/iter  p95 ns/iter  peak RSS
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2027-01-02T10:11:45.4043722Z bloodmail.bench_realistic_incremental_update_100000              22506        29182  71.6 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Run deterministic benches	2027-01-02T10:11:45.4054680Z bloodmail.bench_typed_search_prefix_cold_update_100000          401037       418931  28.1 MiB
+Blood 0.0.26 check, lint, tests, benches, release build	Build release binary	2027-01-02T10:12:03.0118722Z ok: built bloodmail.main -> bloodmail-ci

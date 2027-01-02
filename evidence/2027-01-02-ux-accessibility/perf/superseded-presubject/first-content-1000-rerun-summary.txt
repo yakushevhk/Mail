@@ -1,0 +1,5 @@
+evidence/2027-01-02-ux-accessibility/perf/startup-events-1000-n30-rerun.csv
+  baseline median=319.635 mean=325.241 min=260.034 max=429.185
+  current  median=310.495 mean=312.571 min=229.706 max=391.354
+  reduction median-of-medians=2.86% mean=3.90% paired-ratio-median=2.22% paired-ratio-mean=2.79% improved=16/30
+  paired delta median=-6.528 mean=-12.670 min=-128.336 max=79.863

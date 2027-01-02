@@ -1,0 +1,11 @@
+evidence/2027-01-02-ux-accessibility/perf/input-final-realistic-100k-baseline.csv
+  capture-control-list-no-input: n=5 median=2.349 mean=2.426 min=2.146 max=2.830
+  capture-control-search-no-input: n=3 median=3.173 mean=4.317 min=1.827 max=7.950
+  cold-index-third-byte: n=1 median=410.589 mean=410.589 min=410.589 max=410.589
+  warm-full-query-final-byte: n=30 median=88.561 mean=93.666 min=59.948 max=173.161
+evidence/2027-01-02-ux-accessibility/perf/input-final-realistic-100k-current.csv
+  capture-control-list-no-input: n=5 median=1.812 mean=1.981 min=1.753 max=2.393
+  capture-control-search-no-input: n=3 median=2.180 mean=2.551 min=1.999 max=3.473
+  cold-index-third-byte: n=1 median=388.534 mean=388.534 min=388.534 max=388.534
+  warm-full-query-final-byte: n=30 median=68.613 mean=73.766 min=58.085 max=127.553
+paired-ish warm medians: first=88.561 second=68.613 delta=-19.948

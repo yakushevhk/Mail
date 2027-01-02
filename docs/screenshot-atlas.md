@@ -5,6 +5,57 @@ All captures are real Linux native windows rendered by the Blood application. Th
 The full row-level atlas is in [`../evidence/2026-12-30-polish/native/shots/`](../evidence/2026-12-30-polish/native/shots/) and the final Undo addendum atlas is in [`../evidence/2026-12-30-polish/native/undo-addendum/shots/`](../evidence/2026-12-30-polish/native/undo-addendum/shots/).
 
 
+## January 2 UX/accessibility round
+
+These captures are exact-final native windows for application commit `53f278231fc8ed9b087dd06c6531964e84c16fa8` and binary SHA256 `44504dd945cc819f8ba461956610cbf251e7647b1b6fd8dd3d7ee0c4cdbacdad`. Static before captures use exact prior validation binary `bfe2c74162372fd41d19bea392dc11f2a67a5e93c6bc7923189d1bd68a71bc79`. The intentional static visual delta is removal of passive empty reader attachment chrome; focus, compact multi-select, responsive compose/search, and narrow empty/error copy-layout evidence is in interaction captures. Raw hashes, pixel-difference data, drivers, and row-level status are in [`../evidence/2027-01-02-ux-accessibility/native/`](../evidence/2027-01-02-ux-accessibility/native/).
+
+| Width/theme | Before | After |
+|---|---|---|
+| 320 dark | ![320 dark before](../evidence/2027-01-02-ux-accessibility/native/static-before/static-before-320-dark.png) | ![320 dark after](../evidence/2027-01-02-ux-accessibility/native/static-after/static-after-320-dark.png) |
+| 320 light | ![320 light before](../evidence/2027-01-02-ux-accessibility/native/static-before/static-before-320-light.png) | ![320 light after](../evidence/2027-01-02-ux-accessibility/native/static-after/static-after-320-light.png) |
+| 390 dark | ![390 dark before](../evidence/2027-01-02-ux-accessibility/native/static-before/static-before-390-dark.png) | ![390 dark after](../evidence/2027-01-02-ux-accessibility/native/static-after/static-after-390-dark.png) |
+| 390 light | ![390 light before](../evidence/2027-01-02-ux-accessibility/native/static-before/static-before-390-light.png) | ![390 light after](../evidence/2027-01-02-ux-accessibility/native/static-after/static-after-390-light.png) |
+| 768 dark | ![768 dark before](../evidence/2027-01-02-ux-accessibility/native/static-before/static-before-768-dark.png) | ![768 dark after](../evidence/2027-01-02-ux-accessibility/native/static-after/static-after-768-dark.png) |
+| 768 light | ![768 light before](../evidence/2027-01-02-ux-accessibility/native/static-before/static-before-768-light.png) | ![768 light after](../evidence/2027-01-02-ux-accessibility/native/static-after/static-after-768-light.png) |
+| 1280 dark | ![1280 dark before](../evidence/2027-01-02-ux-accessibility/native/static-before/static-before-1280-dark.png) | ![1280 dark after](../evidence/2027-01-02-ux-accessibility/native/static-after/static-after-1280-dark.png) |
+| 1280 light | ![1280 light before](../evidence/2027-01-02-ux-accessibility/native/static-before/static-before-1280-light.png) | ![1280 light after](../evidence/2027-01-02-ux-accessibility/native/static-after/static-after-1280-light.png) |
+| 1440 dark | ![1440 dark before](../evidence/2027-01-02-ux-accessibility/native/static-before/static-before-1440-dark.png) | ![1440 dark after](../evidence/2027-01-02-ux-accessibility/native/static-after/static-after-1440-dark.png) |
+| 1440 light | ![1440 light before](../evidence/2027-01-02-ux-accessibility/native/static-before/static-before-1440-light.png) | ![1440 light after](../evidence/2027-01-02-ux-accessibility/native/static-after/static-after-1440-light.png) |
+| 1920 dark | ![1920 dark before](../evidence/2027-01-02-ux-accessibility/native/static-before/static-before-1920-dark.png) | ![1920 dark after](../evidence/2027-01-02-ux-accessibility/native/static-after/static-after-1920-dark.png) |
+| 1920 light | ![1920 light before](../evidence/2027-01-02-ux-accessibility/native/static-before/static-before-1920-light.png) | ![1920 light after](../evidence/2027-01-02-ux-accessibility/native/static-after/static-after-1920-light.png) |
+
+| UX/accessibility evidence | Capture |
+|---|---|
+| Complete compact bulk actions at 1280px | ![Compact bulk actions](../evidence/2027-01-02-ux-accessibility/native/shots/ux-bulk-actions-desktop.png) |
+| Complete compact bulk actions at 320px | ![Narrow bulk actions](../evidence/2027-01-02-ux-accessibility/native/shots/ux-bulk-actions-320.png) |
+| Visible focused action | ![Focused action](../evidence/2027-01-02-ux-accessibility/native/shots/ux-focus-action-crop3x.png) |
+| Visible focused thread row | ![Focused thread row](../evidence/2027-01-02-ux-accessibility/native/shots/ux-focus-thread-row-crop3x.png) |
+| Enter activates focused row | ![Enter row activation](../evidence/2027-01-02-ux-accessibility/native/shots/ux-enter-activates-focused-row.png) |
+| Responsive search at 320px | ![Search 320](../evidence/2027-01-02-ux-accessibility/native/shots/ux-search-320.png) |
+| Responsive search at 1920px | ![Search 1920](../evidence/2027-01-02-ux-accessibility/native/shots/ux-search-1920.png) |
+| Responsive compose at 320px | ![Compose 320](../evidence/2027-01-02-ux-accessibility/native/shots/ux-compose-320.png) |
+| Responsive compose at 1920px | ![Compose 1920](../evidence/2027-01-02-ux-accessibility/native/shots/ux-compose-1920.png) |
+| Space activates focused row | ![Space row activation](../evidence/2027-01-02-ux-accessibility/native/shots/ux-space-activates-focused-row.png) |
+| Narrow empty account copy | ![Narrow empty account](../evidence/2027-01-02-ux-accessibility/native/shots/narrow-empty-account.png) |
+| Concise failure banner | ![Failure banner](../evidence/2027-01-02-ux-accessibility/native/shots/failure-banner.png) |
+| Offline fixture state | ![Offline banner](../evidence/2027-01-02-ux-accessibility/native/shots/offline-banner.png) |
+
+| Exact-final workflow evidence | Capture |
+|---|---|
+| Unified inbox and reader | ![Unified inbox workflow](../evidence/2027-01-02-ux-accessibility/native/shots/workflow-desktop-initial.png) |
+| Reply composer | ![Reply composer](../evidence/2027-01-02-ux-accessibility/native/shots/workflow-reply-composer.png) |
+| Reply-all composer | ![Reply-all composer](../evidence/2027-01-02-ux-accessibility/native/shots/workflow-replyall-composer.png) |
+| Forward composer | ![Forward composer](../evidence/2027-01-02-ux-accessibility/native/shots/workflow-forward-composer.png) |
+| Draft resumed | ![Draft resumed](../evidence/2027-01-02-ux-accessibility/native/shots/draft-resumed.png) |
+| Archive Undo | ![Archive undo](../evidence/2027-01-02-ux-accessibility/native/shots/workflow-archive-undo.png) |
+| Trash Undo | ![Trash undo](../evidence/2027-01-02-ux-accessibility/native/shots/workflow-trash-undo.png) |
+| Account switching | ![Work account](../evidence/2027-01-02-ux-accessibility/native/shots/account-work.png) |
+| Empty account | ![Empty account](../evidence/2027-01-02-ux-accessibility/native/shots/account-empty.png) |
+| Settings | ![Settings](../evidence/2027-01-02-ux-accessibility/native/shots/settings-scrolled.png) |
+| Attachment export | ![Attachment export](../evidence/2027-01-02-ux-accessibility/native/shots/workflow-attachment-export-complete.png) |
+| Realistic 100k search | ![Realistic 100k search](../evidence/2027-01-02-ux-accessibility/native/shots/realistic-100k-positive-search.png) |
+
+
 ## January 2 first-content/UX round
 
 These captures are exact-final native windows for application commit `4b31dee8d74f93f06a592ecbbaa63e3959dfa62d` and binary SHA256 `bfe2c74162372fd41d19bea392dc11f2a67a5e93c6bc7923189d1bd68a71bc79`. They cover the refreshed 114-row physical matrix; raw hashes are in [`../evidence/2027-01-02-first-content/native/evidence/shots-sha256.txt`](../evidence/2027-01-02-first-content/native/evidence/shots-sha256.txt).

@@ -1,0 +1,15 @@
+evidence/2027-01-02-ux-accessibility/perf/startup-events-final-1000-n30.csv
+  baseline median=300.972 mean=308.095 min=254.190 max=459.475
+  current  median=285.258 mean=312.986 min=243.787 max=552.549
+  reduction median-of-medians=5.22% mean=-1.59% paired-ratio-median=-2.97% paired-ratio-mean=-1.95% improved=14/30
+  paired delta median=9.823 mean=4.891 min=-135.127 max=103.240
+evidence/2027-01-02-ux-accessibility/perf/startup-events-final-100000-n30.csv
+  baseline median=302.651 mean=304.246 min=252.941 max=393.359
+  current  median=303.783 mean=303.314 min=249.400 max=363.816
+  reduction median-of-medians=-0.37% mean=0.31% paired-ratio-median=-1.76% paired-ratio-mean=-0.58% improved=13/30
+  paired delta median=5.413 mean=-0.933 min=-77.354 max=69.248
+evidence/2027-01-02-ux-accessibility/perf/startup-events-final-50000-n30.csv
+  baseline median=280.813 mean=301.233 min=245.047 max=427.459
+  current  median=279.540 mean=294.202 min=245.602 max=524.387
+  reduction median-of-medians=0.45% mean=2.33% paired-ratio-median=1.42% paired-ratio-mean=1.17% improved=16/30
+  paired delta median=-3.912 mean=-7.031 min=-140.842 max=96.928

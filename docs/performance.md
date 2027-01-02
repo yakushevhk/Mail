@@ -16,9 +16,9 @@ This page records measured evidence for the deterministic native demo. It separa
 | Baseline release SHA256 | `528055eb184699a8884a154cb36b04ce4741bfe3ded395d480264609aaf4ee33` |
 | Redesign paired baseline commit | `e03cbf74eb025825128cb612a4b0562be00c6714` |
 | Redesign paired baseline SHA256 | `876347c5426f2587e2b1f3218855e489009a44385f91b15eee0ac4219eb0fb4e` |
-| Current application-code commit | `4b31dee8d74f93f06a592ecbbaa63e3959dfa62d` |
+| Current application-code commit | `53f278231fc8ed9b087dd06c6531964e84c16fa8` |
 | Current measurement-tooling commit | `082e74fdf148ec40ccef46790e7c20e974baf572` |
-| Interactive validation binary SHA256 | `bfe2c74162372fd41d19bea392dc11f2a67a5e93c6bc7923189d1bd68a71bc79` |
+| Interactive validation binary SHA256 | `44504dd945cc819f8ba461956610cbf251e7647b1b6fd8dd3d7ee0c4cdbacdad` |
 
 macOS and Windows runtime validation remain blocked because no real macOS or Windows machine is available in this session. Cross-compilation is not treated as execution evidence.
 
@@ -29,12 +29,45 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 193/193 pass
+blood test   — 199/199 pass
 blood bench  — 29 benchmark entry points pass
 blood build  — pass
 ```
 
 Hosted Linux regression CI is executable on the free GitHub-hosted `ubuntu-24.04` runner and has repeatedly run `check`, `test`, benchmarks, and release build on same-branch commits. Exact final-run links are recorded in the pull request and responsive validation report; no paid runner is used.
+
+## January 2 UX/accessibility preservation round
+
+Exact application commit `53f278231fc8ed9b087dd06c6531964e84c16fa8`; exact interactive validation binary SHA-256 `44504dd945cc819f8ba461956610cbf251e7647b1b6fd8dd3d7ee0c4cdbacdad`. Exact hosted application CI [run 53282026647](https://github.com/yakushevhk/Mail/actions/runs/53282026647) passed check, lint, 199/199 tests, all 29 benchmark entry points, and release build. Full report: [`validation-ux-accessibility-jan02-linux.md`](validation-ux-accessibility-jan02-linux.md).
+
+### Kept changes
+
+- compact multi-select bulk actions use the actual conversation-pane width and stack into two readable rows instead of ellipsizing `Archive`, `Read`, `Star`, `Trash`, and `Clear` into fragments;
+- custom buttons, navigation rows, folder/account rows, section headers, and virtual conversation rows expose visible focus geometry;
+- multi-pane Enter now activates the focused control instead of being preempted by the global open-selected shortcut, while the single-pane phone layout retains Enter as open-selected;
+- folder/account/unified/thread rows expose selection/expansion state and explicit accessible names; thread names use the full model subject even when visual copy is ellipsized;
+- passive empty "No attachments" reader chrome is omitted while real attachment sections remain intact;
+- a headless Blood semantic-tree regression covers full thread/mailbox names, selected/checked state, and folder expansion;
+- narrow empty-account explanatory copy wraps intentionally instead of clipping at 320 px, and failure/auth banner copy is concise enough to coexist with Reconnect.
+
+### Exact results
+
+| Measurement | Result | Target verdict |
+|---|---:|---|
+| First observable content, exact-final direct-XCB paired n=30 at 1k | 268.035→266.292 ms median | preserved within noise; paired-ratio median -3.45%, improved 12/30 |
+| First observable content, exact-final direct-XCB paired n=30 at 50k | 306.770→292.182 ms median | preserved within noise; paired-ratio median 4.51%, improved 17/30 |
+| First observable content, exact-final direct-XCB paired n=30 at 100k | 329.514→335.631 ms median | preserved within noise; paired-ratio median 1.15%, improved 16/30 |
+| Content-time user CPU medians | 40.5→40.0 / 42.0→42.5 / 47.0→47.0 ticks at 1k/50k/100k | PASS; RSS slightly favorable; major faults zero except one 100k current fault |
+| Realistic 100k positive `owner-99998` warm final-byte input-to-visible proxy, n=30 | 88.561→68.613 ms median | PASS/preserved within high retained host variance; upper-bound X11 capture, not frame-present |
+| Hosted broad scaled-prefix p95 | 418931 ns | PASS versus <=940287 ns |
+| Local sustained broad scaled-prefix p95, n=120 | 666795 ns | PASS versus <=940287 ns |
+| Hosted warm incremental p95 | 29182 ns | PASS versus <=7.98 ms |
+| Local sustained warm incremental p95, n=60 | 47039 ns | PASS versus <=7.98 ms |
+| Required shell startup/RSS paired n=30 | current startup medians 31/34/31 ms vs baseline 34/31/32 ms; RSS medians 162774/172254/181284 KiB | RSS PASS versus 164668/173848/183316 KiB; startup noisy/preserved, visibility not frame-present |
+| Exact physical matrix | 119 PASS / 0 FAIL / 3 BLOCKED across 122 rows; 16/16 driver stages rc=0 | PASS with blocked harness rows disclosed, never counted as passes |
+
+The first-content wall distributions overlap heavily and are not a new startup-performance claim. They establish preservation for a UX-focused round within host noise; direct-XCB timing remains an observable-capture upper bound rather than compositor frame-present timing. Raw CSVs, input captures, benchmark output, static visual diffs, and matrix evidence are in [`../evidence/2027-01-02-ux-accessibility/`](../evidence/2027-01-02-ux-accessibility/).
+
 
 ## January 2 first-visible-content/input round
 

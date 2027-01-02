@@ -37,6 +37,14 @@ Important UI mechanisms:
 - compact-width navigation that switches between list and reader instead of squeezing three panes
 - a custom committed-text multiline composer editor because upstream `SharedDocument` does not expose enough document state for send validation and body extraction
 
+## Keyboard and accessibility semantics
+
+Interactive rows and custom buttons are ordinary native UI nodes rather than drawn-only text. They declare explicit focus geometry, participate in toolkit Tab traversal, and keep Enter/Space activation semantics. In multi-pane layouts Enter activates the focused control; the global open-selected shortcut is intentionally limited to the single-pane phone layout so it cannot preempt focused-row activation.
+
+Folder, account, unified-inbox, section, and conversation rows expose selection or expansion state through the UI accessibility layer. Conversation rows use an explicit accessible name built from the full sender and model subject plus read/checked state, rather than relying on ellipsized visual copy. Mailbox and account names include exact singular/plural/zero unread counts. A headless Blood semantic-tree regression inspects the generated tree for these names and states; external AT-SPI/screen-reader validation remains a separate platform limitation documented in the validation reports.
+
+Compact multiselect uses the conversation pane's width rather than the whole window width. When the pane is narrow, bulk actions stack into readable rows so destructive and non-destructive labels remain complete instead of depending on ellipsis.
+
 ## Application state
 
 `AppState` is the single product state owner. It contains:

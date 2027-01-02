@@ -1,0 +1,14 @@
+file: evidence/2027-01-02-ux-accessibility/perf/paired-startup-rss-50000-n30.csv
+baseline
+  first_window_ms: median=31.000 mean=34.233 min=17.000 max=60.000
+  rss_kb: median=172272.000 mean=172262.533 min=171836.000 max=172644.000
+  pss_kb: median=113439.500 mean=113452.867 min=113210.000 max=113836.000
+  threads: median=38.000 mean=38.000 min=38.000 max=38.000
+  idle_cpu_percent: median=0.000 mean=0.000 min=0.000 max=0.000
+current
+  first_window_ms: median=34.000 mean=36.967 min=28.000 max=57.000
+  rss_kb: median=172254.000 mean=172233.600 min=171860.000 max=172564.000
+  pss_kb: median=113381.500 mean=113364.967 min=113051.000 max=113628.000
+  threads: median=38.000 mean=38.000 min=38.000 max=38.000
+  idle_cpu_percent: median=0.000 mean=0.000 min=0.000 max=0.000
+paired_first_window_delta_ms: median=0.500 mean=2.733 min=-27.000 max=33.000 positive=15 negative=11
