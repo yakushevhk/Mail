@@ -1897,3 +1897,43 @@ test "reader omits empty attachment chrome but preserves real attachment section
         assert message.attachments.len() > 0u64
     }
 }
+
+test "shell accessibility tree exposes full thread mailbox names selection and expansion state" {
+    let s = AppState.mock()
+    let row_ix = 0u64
+    while row_ix < s.thread_entries.len() && thread_entry_is_header(s.thread_entries[row_ix]) {
+        row_ix += 1u64
+    }
+    assert row_ix < s.thread_entries.len()
+    let entry = s.thread_entries[row_ix]
+    assert entry < s.threads.len()
+    let thread = s.threads[entry].clone()
+    s.checked_threads.push(thread.id.clone())
+
+    let shell = ui.FakeShell {}
+    let w = ui.Scene.open<Msg>(64, 1280.0, 800.0)
+    let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+
+    let thread_id = ui.key("root").child("base").child("workspace").child("thread-panel").child("thread-scroll").index(row_ix)
+    let thread_spoken = w.a11y.speak(thread_id)
+    assert thread_spoken.contains(thread_accessibility_label(thread, thread.subject, thread.unread_count > 0u64, true))
+    assert thread_spoken.contains("list item")
+    assert thread_spoken.contains("selected")
+
+    let label_id = ui.key("root").child("base").child("workspace").child("sidebar").child("sidebar-scroll").child("sidebar-scroll-content").child("mailboxes").child("label-0")
+    let label_spoken = w.a11y.speak(label_id)
+    assert label_spoken.contains("Inbox,")
+    assert label_spoken.contains("unread conversation")
+    assert label_spoken.contains("selected")
+
+    let unified_id = ui.key("root").child("base").child("workspace").child("sidebar").child("sidebar-scroll").child("sidebar-scroll-content").child("accounts").child("unified-account")
+    let unified_spoken = w.a11y.speak(unified_id)
+    assert unified_spoken.contains("Unified inbox,")
+    assert unified_spoken.contains("unread conversation")
+    assert unified_spoken.contains("selected")
+
+    let mailboxes_id = ui.key("root").child("base").child("workspace").child("sidebar").child("sidebar-scroll").child("sidebar-scroll-content").child("mailboxes-head")
+    let mailboxes_spoken = w.a11y.speak(mailboxes_id)
+    assert mailboxes_spoken.contains("FOLDERS")
+    assert mailboxes_spoken.contains("expanded")
+}

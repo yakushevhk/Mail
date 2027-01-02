@@ -2799,7 +2799,7 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
     v.row_ix(row_ix, ui.Box { h: .Fixed { pt: thread_content_height(s, thread) }, style: row_style, align: .Center, gap: 8.0 }) { mut v =>
         v.on_click(Msg.SelectThread(thread.id.clone()))
         v.describe(if selected { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
-        v.describe_label(thread_accessibility_label(thread, subject_text, unread, checked))
+        v.describe_label(thread_accessibility_label(thread, thread.subject, unread, checked))
         selection_indicator(p, selected, mut v)
         tiny_action(mut v, "check", if checked { "Deselect conversation" } else { "Select conversation" }, if checked { "●" } else { "○" }, p, checked, .ToggleThreadCheck(thread.id.clone()))
         v.row("avatar", ui.Box { w: .Fixed { pt: 32.0 }, h: .Fixed { pt: 32.0 }, align: .Center, justify: .Center, style: avatar }) { mut v =>
