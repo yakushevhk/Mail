@@ -110,6 +110,8 @@ priv fn thread_entry_group(entry: u32) -> u64 {
 /// height, header positions, and an anchor.
 pub struct ThreadVirtualList {
     count: u64
+    visible_thread_count: u64
+    visible_unread_count: u64
     row_height: i64
     header_height: i64
     header0: u64
@@ -125,6 +127,8 @@ pub struct ThreadVirtualList {
 pub fn ThreadVirtualList.empty() -> ThreadVirtualList {
     ThreadVirtualList {
         count: 0u64,
+        visible_thread_count: 0u64,
+        visible_unread_count: 0u64,
         row_height: 0,
         header_height: 0,
         header0: std.u64.MAX,
@@ -1163,9 +1167,15 @@ priv fn flatten_thread_entries_newest_meta(visible: Vec<u32>, threads: Vec<Threa
     (entries, header0, header1, header2, first_thread)
 }
 
-priv fn build_thread_vlist_newest_meta(s: AppState, entry_count: u64, header0: u64, header1: u64, header2: u64, first_thread: u64) -> ThreadVirtualList {
+priv fn build_thread_vlist_newest_meta(s: AppState, entries: Vec<u32>, header0: u64, header1: u64, header2: u64, first_thread: u64) -> ThreadVirtualList {
     let list = ThreadVirtualList.empty()
-    list.count = entry_count
+    list.count = entries.len()
+    for entry in entries {
+        if !thread_entry_is_header(entry) && entry < s.threads.len() {
+            list.visible_thread_count += 1u64
+            if s.threads[entry].unread_count > 0u64 { list.visible_unread_count += 1u64 }
+        }
+    }
     list.row_height = ui.engine.units(thread_row_height(s))
     list.header_height = ui.engine.units(thread_header_height(s))
     list.header0 = header0
@@ -1191,12 +1201,16 @@ priv fn build_thread_vlist(s: AppState, entries: Vec<u32>) -> ThreadVirtualList 
             if header_slot == 1u64 { list.header1 = row }
             if header_slot == 2u64 { list.header2 = row }
             header_slot += 1u64
-        } else if !saw_thread && entry < s.threads.len() {
-            // Thread rows are deliberately single-line subject/snippet rows; the
-            // first row therefore determines the uniform row height. A layout
-            // regression test covers this product invariant.
-            list.row_height = ui.engine.units(thread_content_height(s, s.threads[entry]))
-            saw_thread = true
+        } else if entry < s.threads.len() {
+            list.visible_thread_count += 1u64
+            if s.threads[entry].unread_count > 0u64 { list.visible_unread_count += 1u64 }
+            if !saw_thread {
+                // Thread rows are deliberately single-line subject/snippet rows; the
+                // first row therefore determines the uniform row height. A layout
+                // regression test covers this product invariant.
+                list.row_height = ui.engine.units(thread_content_height(s, s.threads[entry]))
+                saw_thread = true
+            }
         }
     }
     list
@@ -1308,7 +1322,7 @@ priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool
         // At 50k-100k rows this removes one full vector scan from every search
         // or projection rebuild while preserving the exact same compact vlist.
         let (entries, header0, header1, header2, first_thread) = flatten_thread_entries_newest_meta(visible, s.threads)
-        let next_vlist = build_thread_vlist_newest_meta(s, entries.len(), header0, header1, header2, first_thread)
+        let next_vlist = build_thread_vlist_newest_meta(s, entries, header0, header1, header2, first_thread)
         install_thread_rows(mut s, preserve_offset, move next_vlist, move entries)
         return
     }
@@ -1319,8 +1333,7 @@ priv fn rebuild_thread_vlist_with_visible(mut s: AppState, preserve_offset: bool
 
 priv fn rebuild_thread_vlist(mut s: AppState, preserve_offset: bool) {
     if direct_newest_thread_entries(s) is .Some(direct) {
-        let entry_count = direct.entries.len()
-        let next_vlist = build_thread_vlist_newest_meta(s, entry_count, direct.header0, direct.header1, direct.header2, direct.first_thread)
+        let next_vlist = build_thread_vlist_newest_meta(s, direct.entries, direct.header0, direct.header1, direct.header2, direct.first_thread)
         install_thread_rows(mut s, preserve_offset, move next_vlist, move direct.entries)
         return
     }
@@ -2262,8 +2275,7 @@ priv fn set_search_query(mut s: AppState, text: str) {
     let scaled_body_possible = scaled_body_fixed_text_can_match(search)
     if direct_token_prefix_entries(s, search, scaled_subject_possible, scaled_snippet_possible, scaled_body_possible, kind, custom_name) is .Some(direct) {
         ensure_selection_in_entries(mut s, direct.entries, s.threads.len())
-        let entry_count = direct.entries.len()
-        let next_vlist = build_thread_vlist_newest_meta(s, entry_count, direct.header0, direct.header1, direct.header2, direct.first_thread)
+        let next_vlist = build_thread_vlist_newest_meta(s, direct.entries, direct.header0, direct.header1, direct.header2, direct.first_thread)
         install_thread_rows(mut s, true, move next_vlist, move direct.entries)
         store_search_cache(mut s, q)
         return
@@ -2947,14 +2959,11 @@ priv fn search_chip_query_copy(search: str, pane_width: f32) -> str {
 
 priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
     let panel = v.style(ui.Style { bg: .Some(p.surface), pad: ui.Insets.xy(0.0, 8.0) })
-    let visible_count = 0u64
-    let unread_visible = 0u64
-    for entry in s.thread_entries {
-        if !thread_entry_is_header(entry) && entry < s.threads.len() {
-            visible_count += 1u64
-            if s.threads[entry].unread_count > 0u64 { unread_visible += 1u64 }
-        }
-    }
+    // Row/unread totals are projection metadata captured when the virtual list
+    // is installed. Recomputing them here would scan every row of a 100k/250k
+    // corpus on each repaint even though only the small visible window changes.
+    let visible_count = s.thread_vlist.visible_thread_count
+    let unread_visible = s.thread_vlist.visible_unread_count
     let mailbox_title = selected_label_name(s)
     let title = v.style(text_style(p, 16.0, ui.FACE_SEMIBOLD))
     let quiet = v.style(muted_style(p, 11.5))

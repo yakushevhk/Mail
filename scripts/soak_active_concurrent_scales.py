@@ -58,12 +58,17 @@ def main() -> int:
     parser.add_argument("binary")
     parser.add_argument("--minutes", type=int, default=30)
     parser.add_argument("--scales", default="50000,100000")
-    parser.add_argument("--active-scale", type=int, default=50000)
     parser.add_argument("--out", default="/tmp/bloodmail-active-soak.csv")
     parser.add_argument("--log-dir", default="/tmp/bloodmail-active-soak-logs")
     args = parser.parse_args()
 
-    scales = [int(x) for x in args.scales.split(",") if x]
+    scales = [x for x in args.scales.split(",") if x]
+
+    def fixture_value(scale):
+        return scale if ":" in scale else f"realistic:{scale}"
+
+    def safe_scale(scale):
+        return scale.replace(":", "-")
     log_dir = Path(args.log_dir)
     log_dir.mkdir(parents=True, exist_ok=True)
     procs = {}
@@ -75,12 +80,13 @@ def main() -> int:
     last_input = 0.0
     try:
         for scale in scales:
-            out_log = open(log_dir / f"app-{scale}.out", "wb")
-            err_log = open(log_dir / f"app-{scale}.err", "wb")
+            scale_name = safe_scale(scale)
+            out_log = open(log_dir / f"app-{scale_name}.out", "wb")
+            err_log = open(log_dir / f"app-{scale_name}.err", "wb")
             env = os.environ.copy()
-            env["BLOODMAIL_CONFIG"] = f"/tmp/bloodmail-active-soak-{scale}.prefs"
-            env["BLOODMAIL_STATE"] = f"/tmp/bloodmail-active-soak-{scale}.state"
-            env["BLOODMAIL_FIXTURE"] = str(scale)
+            env["BLOODMAIL_CONFIG"] = f"/tmp/bloodmail-active-soak-{scale_name}.prefs"
+            env["BLOODMAIL_STATE"] = f"/tmp/bloodmail-active-soak-{scale_name}.state"
+            env["BLOODMAIL_FIXTURE"] = fixture_value(scale)
             for suffix in ("", ".bak"):
                 for prefix in (env["BLOODMAIL_CONFIG"], env["BLOODMAIL_STATE"]):
                     try:

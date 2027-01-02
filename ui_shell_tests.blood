@@ -634,6 +634,9 @@ test "compact virtual list preserves exact fixed row offsets around date headers
     let s = fixture_state(1000u64)
     assert s.thread_entries.len() > 100u64
     assert s.thread_vlist.len() == s.thread_entries.len()
+    assert s.thread_vlist.visible_thread_count > 100u64
+    assert s.thread_vlist.visible_thread_count + 3u64 >= s.thread_entries.len()
+    assert s.thread_vlist.visible_unread_count <= s.thread_vlist.visible_thread_count
     let header_rows = 0u64
     for entry in s.thread_entries {
         if thread_entry_is_header(entry) { header_rows += 1u64 }
@@ -697,6 +700,8 @@ test "search rebuilds the virtual rows without a paginated result facade" {
         if !thread_entry_is_header(entry) { thread_rows += 1u64 }
     }
     assert thread_rows == 1u64
+    assert s.thread_vlist.visible_thread_count == 1u64
+    assert s.thread_vlist.visible_unread_count <= 1u64
 }
 
 test "snippet ellipsis is deliberate and preserves utf8 boundaries" {

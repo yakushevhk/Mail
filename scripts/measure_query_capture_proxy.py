@@ -157,6 +157,7 @@ def main():
     parser.add_argument("--query", default="Scaled conversation 99999")
     parser.add_argument("--runs", type=int, default=12)
     parser.add_argument("--type-delay-ms", type=int, default=1)
+    parser.add_argument("--settle-ms", type=int, default=350)
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
     if len(args.query) < 4:
@@ -210,7 +211,7 @@ def main():
                 run(["xdotool", "key", "--window", wid, "ctrl+a"])
                 time.sleep(0.1)
                 type_text(wid, args.query[:-1], args.type_delay_ms)
-                time.sleep(0.35)
+                time.sleep(args.settle_ms / 1000.0)
                 before = capture_hash(helper, wid, LIST_REGION)
                 elapsed, current, changed, attempts = measure_visible_change(helper, wid, before, f"warm-{i}", LIST_REGION, args.query[-1])
                 writer.writerow([i, "warm-full-query-final-byte", len(args.query.encode()), elapsed, current, changed, attempts])
