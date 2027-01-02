@@ -60,7 +60,7 @@ HTML is never rendered as HTML in the demo. It is deterministically converted to
 
 ## Source-level no-network audit
 
-A source audit of `*.blood` in this repository finds no use of `std.net`, sockets, TLS APIs, OAuth clients, provider network calls, or subprocess execution (`std.sys.Process`) in production or test code. The only URL strings are provider endpoint/scopes documentation constants and malicious-fixture test strings that are parsed as data, never fetched. MIME import uses `std.sys.Fs` only for the explicitly selected local fixture path. The exact Linux validation binary for application commit `37f4d45994eeb56ea36d1d5c79729d33d8fc46c6` was also launched under `strace` with zero IPv4/IPv6 endpoint connection attempts; observed sockets were local Unix desktop/X11/nscd plumbing. Raw evidence is archived in `evidence/2026-12-31-next-performance/native/evidence/strace-final-37f4d45.txt` with the connect-family summary beside it. The prior exact transport-round binary had the same zero-endpoint result in `evidence/2026-12-31-transport-readiness/native/evidence/strace-final-27d446a.txt`. This is still not a kernel-level sandbox proof; the binary is not yet run under seccomp or an equivalent network deny policy.
+A source audit of `*.blood` in this repository finds no use of `std.net`, sockets, TLS APIs, OAuth clients, provider network calls, or subprocess execution (`std.sys.Process`) in production or test code. The only URL strings are provider endpoint/scopes documentation constants and malicious-fixture test strings that are parsed as data, never fetched. MIME import uses `std.sys.Fs` only for the explicitly selected local fixture path. The January 2 Linux validation binary `/tmp/bloodmail-pq-final7` (`sha256 f55db2fe64b35587f4983e0246015ad38cc60e16a855b203cc08eff8e18f1dd8`) was launched under network-syscall `strace` with zero IPv4/IPv6 endpoint connection attempts; observed connects were local Unix desktop/X11/nscd plumbing. Raw evidence is archived in `evidence/2027-01-02-product-quality/perf/strace-final7-network.txt`. This is still not a kernel-level sandbox proof; the binary is not yet run under seccomp or an equivalent network deny policy.
 
 Reproducible audit command from the repository root:
 
@@ -71,7 +71,7 @@ grep -RInE 'std\.net|std\.sys\.Process|Tcp|Udp|Socket' -- *.blood
 At the documented revision this command produces no matches. The audit covers application source, not upstream Blood/wgpu/platform libraries; those native dependencies may use network-capable OS facilities even though BloodMail does not call them for mail access.
 
 
-The detailed read-only API audit is recorded in [TLS and cryptography boundary audit](tls-boundary-audit.md); the exact upstream API/test-vector/CI evidence request and OAuth/token-store threat model are in [transport readiness requirements](transport-readiness-dec31.md).
+The detailed read-only API audit is recorded in [TLS and cryptography boundary audit](tls-boundary-audit.md); the January 2 exact transport validation is in [transport fail-closed validation](validation-transport-jan02-linux.md); the exact upstream API/test-vector/CI evidence request and OAuth/token-store threat model are in [transport readiness requirements](transport-readiness-dec31.md).
 
 ## Production-enablement checklist for real mail transport
 

@@ -1,0 +1,217 @@
+900932 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0) = 5
+900932 connect(5, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+900932 getpeername(5, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, [124 => 20]) = 0
+900932 getsockname(5, {sa_family=AF_UNIX}, [124 => 2]) = 0
+900932 recvfrom(5, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+900932 recvfrom(5, "\214\245\270\0\0\0`\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\10\1\0\36\0\0\0\37\0\0\0\0\0\0\0w\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 152
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\2\0\0\0\0\0\1\210X\211\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\1\3\0\0\0\0\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\1\5\0\0\0\0\0\0\0\200\3\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\3\6\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\7\0\0\0\0\0\354\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\10\t\0\5\0\0\0\37\0\0\0\0\0\0\0\21\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 52
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\7\n\0\310\6\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 4096
+900932 recvfrom(5, "\0\0\0\0{\377\10\20\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., 2880, 0, NULL, NULL) = 2880
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\4\v\0\10\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 64
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\1\r\0\0\0\0\0\0\0\200\3\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0\r\0\32\5\0\0\10\1\0\0\352S\241\t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0\16\0\0\0`\3'\0\0\0\352S\241\t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 96
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0\17\0\0\0`\3\257\1\0\0\352S\241\t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\20\0\0\0\0\0J\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0\21\0\0\0`\3\33\1\0\0\353S\241\t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 64
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\23\0\0\0\0\0\370\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\24\0\0\0\0\0 \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\25\0\0\0\0\0#\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\26\0\0\0\0\0!\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\27\0\0\0\0\0\30\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\30\0\0\0\0\0\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\31\0\0\0\0\0F\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\32\0\0\0\0\0G\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\33\0\0\0\0\0\2\2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\34\0\0\0\0\0\1\2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\35\0\0\0\0\0\16\2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\36\0\0\0\0\0\5\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0\37\0\0\0`\3\367\0\0\0\354S\241\t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 96
+900932 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC|SOCK_NONBLOCK, 0) = 6
+900932 connect(6, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+900932 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC|SOCK_NONBLOCK, 0) = 6
+900932 connect(6, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+900932 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0) = 6
+900932 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+900932 getpeername(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, [124 => 20]) = 0
+900932 getsockname(6, {sa_family=AF_UNIX}, [124 => 2]) = 0
+900932 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+900932 recvfrom(6, "\214\245\270\0\0\0\300\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+900932 recvmsg(6, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 shutdown(6, SHUT_RDWR)           = 0
+900932 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0) = 6
+900932 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+900932 getpeername(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, [124 => 20]) = 0
+900932 getsockname(6, {sa_family=AF_UNIX}, [124 => 2]) = 0
+900932 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+900932 recvfrom(6, "\214\245\270\0\0\0\300\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+900932 recvmsg(6, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 shutdown(6, SHUT_RDWR)           = 0
+900932 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0) = 6
+900932 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+900932 getpeername(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, [124 => 20]) = 0
+900932 getsockname(6, {sa_family=AF_UNIX}, [124 => 2]) = 0
+900932 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+900932 recvfrom(6, "\214\245\270\0\0\0\300\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+900932 recvmsg(6, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 shutdown(6, SHUT_RDWR)           = 0
+900932 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0) = 6
+900932 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+900932 getpeername(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, [124 => 20]) = 0
+900932 getsockname(6, {sa_family=AF_UNIX}, [124 => 2]) = 0
+900932 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+900932 recvfrom(6, "\214\245\270\0\0\0\300\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+900932 recvmsg(6, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 shutdown(6, SHUT_RDWR)           = 0
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0\"\0\0\0`\3\36\1\0\0\355S\241\t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 864
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0%\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0'\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0)\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0+\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0) = 6
+900932 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+900932 getpeername(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, [124 => 20]) = 0
+900932 getsockname(6, {sa_family=AF_UNIX}, [124 => 2]) = 0
+900932 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+900932 recvfrom(6, "\214\245\270\0\0\0\300\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+900932 recvmsg(6, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 shutdown(6, SHUT_RDWR)           = 0
+900932 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0) = 6
+900932 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+900932 getpeername(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, [124 => 20]) = 0
+900932 getsockname(6, {sa_family=AF_UNIX}, [124 => 2]) = 0
+900932 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+900932 recvfrom(6, "\214\245\270\0\0\0\300\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+900932 recvmsg(6, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 shutdown(6, SHUT_RDWR)           = 0
+900932 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0) = 6
+900932 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+900932 getpeername(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, [124 => 20]) = 0
+900932 getsockname(6, {sa_family=AF_UNIX}, [124 => 2]) = 0
+900932 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+900932 recvfrom(6, "\214\245\270\0\0\0\300\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+900932 recvmsg(6, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 shutdown(6, SHUT_RDWR)           = 0
+900932 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0) = 6
+900932 connect(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, 20) = 0
+900932 getpeername(6, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X0"}, [124 => 20]) = 0
+900932 getsockname(6, {sa_family=AF_UNIX}, [124 => 2]) = 0
+900932 recvfrom(6, "\1\0\v\0\0\0U\t", 8, 0, NULL, NULL) = 8
+900932 recvfrom(6, "\214\245\270\0\0\0\300\3\377\377\37\0\0\1\0\0\24\0\377\377\1\6\0\0  \10\377\0\0\0\0"..., 9556, 0, NULL, NULL) = 9556
+900932 recvmsg(6, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 shutdown(6, SHUT_RDWR)           = 0
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0-\0\0\0\0\0\1\207V\206\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 288
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0006\0\0\0\0\0\1\224\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0007\0\0\0\0\0\1\0\0\0\2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\08\0\0\0\0\0\1\213Z\214\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\09\0\0\0\0\0\6\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0:\0\0\0\0\0\1\215\\\223\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0;\0\0\0\0\0\1\0\0\0\3\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0<\0\220\0\0\0;(\0\0;(\0\0\1\0\1\0\16\0u\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 608
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0=\0\22\0\0\0;(\0\0:\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0\16\0\1\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 104
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0>\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\30@\0\0\0\0\0\32\5\0\0\0\0\0\0\0\4\320\2\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0A\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0C\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0E\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\30G\0\0\0\0\0\32\5\0\0\0\0\0\0\0\4\320\2\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0H\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0J\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0K\0\0\0`\3\205\1\0\0\325T\241\t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\1L\0\0\0\0\09w \1\0\3V\2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0M\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\30O\0\0\0\0\0\32\5\0\0\0\0\0\0\0\4\320\2\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0P\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0R\0\0\0\0\0\32\5\0\0:w \1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 76
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\30T\0\0\0\0\0\32\5\0\0\0\0\0\0\0\4\320\2\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0U\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0[\0\0\0\0\0\17\2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\30]\0\0\0\0\0\32\5\0\0\0\0\0\0\0\4\320\2\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0^\0\0\0\0\0\1\206\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\0_\0\0\0\0\0\377\377?\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1 a\0\1\0\0\0\4\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 36
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1 b\0\1\0\0\0\4\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 36
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1 c\0\1\0\0\0\4\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 36
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1 d\0\1\0\0\0\4\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 36
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1 e\0\1\0\0\0\4\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 36
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\1\30f\0\0\0\0\0\32\5\0\0\0\0\0\0\0\4\320\2\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0g\0\32\5\0\0\10\1\0\0\272^\241\t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0g\0\32\5\0\0\10\1\0\0\272^\241\t\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0g\0\32\5\0\0\30\1\0\0\272^\241\t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0g\0\32\5\0\0\10\1\0\0\316^\241\t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 64
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0g\0\32\5\0\0\10\1\0\0\253n\241\t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0g\0\32\5\0\0\10\1\0\0\253n\241\t\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 32
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base="\34\0g\0\32\5\0\0\10\1\0\0\302n\241\t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., iov_len=4096}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 64
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900932 recvmsg(5, {msg_namelen=0}, 0)   = -1 EAGAIN (Resource temporarily unavailable)
+900950 --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=900928, si_uid=1000} ---
+900947 ????( <unfinished ...>
+900946 ????( <unfinished ...>
+900945 ????( <unfinished ...>
+900944 ????( <unfinished ...>
+900943 ????( <unfinished ...>
+900942 ????( <unfinished ...>
+900940 ????( <unfinished ...>
+900939 ????( <unfinished ...>
+900937 ????( <unfinished ...>
+900936 ????( <unfinished ...>
+900934 ????( <unfinished ...>
+900935 +++ killed by SIGTERM +++
+900966 +++ killed by SIGTERM +++
+900965 +++ killed by SIGTERM +++
+900964 +++ killed by SIGTERM +++
+900963 +++ killed by SIGTERM +++
+900961 +++ killed by SIGTERM +++
+900958 +++ killed by SIGTERM +++
+900957 +++ killed by SIGTERM +++
+900955 +++ killed by SIGTERM +++
+900954 +++ killed by SIGTERM +++
+900952 +++ killed by SIGTERM +++
+900951 +++ killed by SIGTERM +++
+900949 +++ killed by SIGTERM +++
+900948 +++ killed by SIGTERM +++
+900947 +++ killed by SIGTERM +++
+900946 +++ killed by SIGTERM +++
+900945 +++ killed by SIGTERM +++
+900943 +++ killed by SIGTERM +++
+900944 +++ killed by SIGTERM +++
+900942 +++ killed by SIGTERM +++
+900940 +++ killed by SIGTERM +++
+900939 +++ killed by SIGTERM +++
+900938 +++ killed by SIGTERM +++
+900937 +++ killed by SIGTERM +++
+900936 +++ killed by SIGTERM +++
+900934 +++ killed by SIGTERM +++
+900967 +++ killed by SIGTERM +++
+900950 +++ killed by SIGTERM +++
+900959 +++ killed by SIGTERM +++
+900956 +++ killed by SIGTERM +++
+900953 +++ killed by SIGTERM +++
+900962 +++ killed by SIGTERM +++
+900933 +++ killed by SIGTERM +++
+900941 +++ killed by SIGTERM +++
+900960 +++ killed by SIGTERM +++
+900932 +++ killed by SIGTERM +++
