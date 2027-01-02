@@ -77,7 +77,7 @@ int main(int argc, char **argv) {
         if ((ev->response_type & 0x7f) == 35) {
             struct present_complete_notify_wire n;
             memcpy(&n, ev, sizeof(n));
-            if (n.evtype == 1 && n.eid == eid) {
+            if (n.extension == ext->major_opcode && n.evtype == 1 && n.eid == eid) {
                 printf("complete serial=%u ust=%llu local=%llu kind=%u mode=%u window=%u\n",
                        n.serial, (unsigned long long)n.ust, (unsigned long long)mono_us(),
                        (unsigned)n.kind, (unsigned)n.mode, (unsigned)n.window);
