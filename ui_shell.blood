@@ -3388,16 +3388,10 @@ priv fn mobile_workspace_button(mut v: ui.View<Msg>, key: str, label: str, p: Pa
     }
 }
 
-priv fn titlebar_mail_actions(width: f32, p: Palette, mut v: ui.View<Msg>) {
-    if width < 1500.0 {
-        glyph_button(mut v, "archive-top", "Archive conversation", "▣", p, false, false, .Archive)
-        glyph_button(mut v, "read-top", "Toggle read state", "✓", p, false, false, .ToggleRead)
-        glyph_button(mut v, "trash-top", "Move to trash", "×", p, false, true, .MoveToTrash)
-    } else {
-        text_button(mut v, "archive-top", "Archive", p, false, false, false, .Archive)
-        text_button(mut v, "read-top", "Read", p, false, false, false, .ToggleRead)
-        text_button(mut v, "trash-top", "Trash", p, false, true, false, .MoveToTrash)
-    }
+priv fn titlebar_mail_actions(p: Palette, mut v: ui.View<Msg>) {
+    text_button(mut v, "archive-top", "Archive", p, false, false, false, .Archive)
+    text_button(mut v, "read-top", "Read", p, false, false, false, .ToggleRead)
+    text_button(mut v, "trash-top", "Trash", p, false, true, false, .MoveToTrash)
 }
 
 priv fn workspace_tab_button(mut v: ui.View<Msg>, key: str, label: str, p: Palette, active: bool, move msg: Msg) {
@@ -3525,9 +3519,9 @@ priv fn draw_calendar_day_events(s: AppState, p: Palette, day_offset: i64, compa
             draw_calendar_event_card(event, p, event.id == s.selected_calendar_event, compact, mut v)
         }
     }
-    if !any {
+    if !any && s.calendar_search.trim().is_empty() {
         let quiet = v.style(muted_style(p, 11.0))
-        v.text("no-events-${day_offset}", if s.calendar_search.trim().is_empty() { "No events" } else { "No matching events" }, quiet)
+        v.text("no-events-${day_offset}", "No events", quiet)
     }
 }
 
@@ -3760,6 +3754,10 @@ priv fn draw_calendar_workspace(s: AppState, p: Palette, compact: bool, mut v: u
             }
         }
         v.text("calendar-boundary", if s.unified_inbox { "Deterministic local fixture calendar · unified accounts · no CalDAV sync" } else { "Deterministic local fixture calendar · ${s.account.email} · no CalDAV sync" }, quiet)
+        if !s.calendar_search.trim().is_empty() {
+            let matches = visible_calendar_event_count(s)
+            v.text("calendar-search-summary", if matches == 0u64 { "No matching fixture events" } else if matches == 1u64 { "1 matching fixture event" } else { "${matches} matching fixture events" }, quiet)
+        }
         if wide {
             v.row("calendar-body", ui.Box { w: .Fill, h: .Fill, gap: 10.0 }) { mut v =>
                 v.col("calendar-main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
@@ -4127,7 +4125,7 @@ priv fn draw_attachment_card(attachment: Attachment, reader_width: f32, p: Palet
 }
 
 priv fn reader_toolbar_uses_compact_actions(width: f32) -> bool {
-    width < 560.0
+    width < 820.0
 }
 
 priv fn reader_pane_width(window_width: f32, list_width: f32, sidebar_collapsed: bool, compact: bool, full_width: bool) -> f32 {
@@ -4251,6 +4249,9 @@ priv fn draw_reader(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>)
                                 text_button(mut v, "star-message", if message.starred { "Starred" } else { "Star" }, p, false, false, false, .ToggleStar)
                                 text_button(mut v, "read-message", if message.read { "Unread" } else { "Read" }, p, false, false, false, .ToggleRead)
                                 text_button(mut v, "label-message", "Label", p, false, false, false, .ToggleProductLabel)
+                                if !compact {
+                                    text_button(mut v, "reader-focus", if s.reader_full_width { "Show list" } else { "Focus reader" }, p, false, false, false, .ToggleReaderFullWidth)
+                                }
                                 v.space()
                                 text_button(mut v, "trash-message", "Trash", p, false, true, false, .MoveToTrash)
                             } else {
@@ -5609,13 +5610,15 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
             v.row("medium-actions", ui.Box { w: .Fill, align: .Center, gap: 5.0 }) { mut v =>
                 workspace_tabs(s, p, mut v)
                 if s.workspace_mode is .Mail {
-                    titlebar_mail_actions(v.width(), p, mut v)
+                    titlebar_mail_actions(p, mut v)
                 } else {
                     text_button(mut v, "calendar-today-top", "Today", p, false, false, false, .CalendarToday)
                 }
-                v.text("search-scope", if s.workspace_mode is .Calendar { "${calendar_mode_name(s.calendar_mode)} fixture" } else if s.unified_inbox { "Unified" } else { s.account.email }, quiet)
-                v.space()
-                v.text("sync-state", "Demo · ${sync_status_name(s.account.status)}", quiet)
+                if v.width() >= 1500.0 {
+                    v.text("search-scope", if s.workspace_mode is .Calendar { "${calendar_mode_name(s.calendar_mode)} fixture" } else if s.unified_inbox { "Unified" } else { s.account.email }, quiet)
+                    v.space()
+                    v.text("sync-state", "Demo · ${sync_status_name(s.account.status)}", quiet)
+                }
                 glyph_button(mut v, "refresh", "Refresh demo data", "↻", p, false, false, .RefreshMock)
                 glyph_button(mut v, "settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
             }
@@ -5642,11 +5645,13 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
         v.row("titlebar", ui.Box { w: .Fill, h: .Fixed { pt: 52.0 }, align: .Center, gap: 10.0, style: bar }) { mut v =>
             workspace_tabs(s, p, mut v)
             if s.workspace_mode is .Mail {
-                titlebar_mail_actions(v.width(), p, mut v)
+                titlebar_mail_actions(p, mut v)
             } else {
                 text_button(mut v, "calendar-today-top", "Today", p, false, false, false, .CalendarToday)
             }
-            v.text("search-scope", if s.workspace_mode is .Calendar { "${calendar_mode_name(s.calendar_mode)} fixture" } else if s.unified_inbox { "Unified" } else { s.account.email }, quiet)
+            if v.width() >= 1500.0 {
+                v.text("search-scope", if s.workspace_mode is .Calendar { "${calendar_mode_name(s.calendar_mode)} fixture" } else if s.unified_inbox { "Unified" } else { s.account.email }, quiet)
+            }
             v.space()
             v.row("search-wrap", ui.Box { w: .Fill, max_w: 680.0, align: .Center, gap: 6.0 }) { mut v =>
                 if in_calendar {
@@ -5667,7 +5672,9 @@ priv fn draw_titlebar(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                 }
             }
             v.space()
-            v.text("sync-state", "Demo · ${sync_status_name(s.account.status)}", quiet)
+            if v.width() >= 1500.0 {
+                v.text("sync-state", "Demo · ${sync_status_name(s.account.status)}", quiet)
+            }
             glyph_button(mut v, "refresh", "Refresh demo data", "↻", p, false, false, .RefreshMock)
             glyph_button(mut v, "settings", "Settings", "⚙", p, s.settings_open, false, .OpenSettings)
         }
@@ -5798,7 +5805,7 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
                         draw_calendar_workspace(s, p, compact, mut v)
                     } else if compact && s.thread_open {
                         draw_reader_memo(s, p, true, width, mut v)
-                    } else if !compact && s.thread_open && s.reader_full_width {
+                    } else if !compact && !s.selected_thread.is_empty() && s.reader_full_width {
                         draw_reader_memo(s, p, false, width, mut v)
                     } else {
                         draw_thread_list(s, p, compact, mut v)

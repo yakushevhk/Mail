@@ -1555,11 +1555,12 @@ test "derived priority exposes only visible starred unread state" {
 }
 
 test "reader toolbar switches to compact actions before text truncates" {
-    assert reader_toolbar_uses_compact_actions(559.0)
-    assert !reader_toolbar_uses_compact_actions(560.0)
+    assert reader_toolbar_uses_compact_actions(819.0)
+    assert !reader_toolbar_uses_compact_actions(820.0)
     assert reader_pane_width(1280.0, 500.0, false, false, false) == 510.0
     assert reader_toolbar_uses_compact_actions(reader_pane_width(1280.0, 500.0, false, false, false))
-    assert !reader_toolbar_uses_compact_actions(reader_pane_width(1280.0, 396.0, false, false, false))
+    assert reader_toolbar_uses_compact_actions(reader_pane_width(1280.0, 396.0, false, false, false))
+    assert !reader_toolbar_uses_compact_actions(reader_pane_width(1920.0, 396.0, false, false, false))
     assert reader_pane_width(1280.0, 396.0, false, false, true) > 900.0
 }
 
@@ -2107,7 +2108,8 @@ test "shell accessibility tree exposes full thread mailbox names selection and e
 test "desktop focus reader mode hides the thread list and exposes show-list control" {
     provide { std.sys.Host } {
         let s = AppState.mock()
-        s.thread_open = true
+        // Desktop thread_open remains false even while the reader pane is visible;
+        // focus mode must follow the visible desktop reader rather than compact navigation state.
         s.reader_full_width = true
         let shell = ui.FakeShell {}
         let w = ui.Scene.open<Msg>(64, 1280.0, 800.0)
