@@ -29,12 +29,23 @@ Current local validation:
 ```text
 blood check  — pass
 blood lint   — 0 findings
-blood test   — 210/210 pass
+blood test   — 221/221 pass
 blood bench  — 31 benchmark entry points pass
 blood build  — pass
 ```
 
 Hosted Linux regression CI is executable on the free GitHub-hosted `ubuntu-24.04` runner and has repeatedly run `check`, `test`, benchmarks, and release build on same-branch commits. Exact final-run links are recorded in the pull request and responsive validation report; no paid runner is used.
+
+## January 2 exact calendar/design head round
+
+Exact application commit `7b55991d3d2160b8ae7b506bd3d7d7276655625b`; exact validation binary SHA256 `b61fe9e37a6131fef1df469f03b9764734ac5d65f299fcfb0dd5516b6c8229e2`. Baseline: exact final10 binary SHA256 `d7652e352a7d6b65e0d8cbad9d3afe798a7fc0bbff38b299a2593ddc8b09615b`. Raw paired CSVs: `evidence/2027-01-02-calendar-design/perf/`. Exact GitHub CI run `53340908946` passed for the application head.
+
+| Fixture / positive query | baseline median/p95 | exact current median/p95 | paired median delta | verdict |
+|---|---:|---:|---:|---|
+| realistic 100k / `owner-99998` | 45.663 / 67.188 ms | 25.687 / 32.761 ms | -21.553 ms | PASS ≤60 ms p95 |
+| realistic 250k / `owner-249998` | 41.335 / 61.342 ms | 21.956 / 37.578 ms | -18.224 ms | PASS ≤60 ms p95 |
+
+These are input-to-visible upper-bound X11 observable-capture timings, not exact compositor/frame-present timings. The 250k run has one positive paired outlier (`+33.6 ms`), so the median improvement is not extrapolated into a per-frame guarantee. A fresh 60-minute active+idle soak is still required before any release-candidate performance claim for this exact head.
 
 ## January 2 renderer-floor/content-surface round
 

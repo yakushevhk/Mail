@@ -69,6 +69,10 @@ All images are real native Linux window captures using synthetic fixtures; they 
 |---|---|---|
 | ![Wide calendar week](evidence/2027-01-02-calendar-design/native/interactions/calendar-week-1920-dark.png) | ![Compact calendar month](evidence/2027-01-02-calendar-design/native/interactions/calendar-month-320-dark.png) | ![Calendar event detail](evidence/2027-01-02-calendar-design/native/interactions/calendar-day-detail-1280-dark.png) |
 
+| 320 px light inbox | 480 px dark inbox | 768 px light inbox | 1920 px dark inbox |
+|---|---|---|---|
+| ![320 px light inbox](evidence/2027-01-02-calendar-design/native/static/static-after-320-light.png) | ![480 px dark inbox](evidence/2027-01-02-calendar-design/native/static/static-after-480-dark.png) | ![768 px light inbox](evidence/2027-01-02-calendar-design/native/static/static-after-768-light.png) | ![1920 px dark inbox](evidence/2027-01-02-calendar-design/native/static/static-after-1920-dark.png) |
+
 ## Redesign evidence
 
 | Before (`d4ad08d`) | After |
@@ -108,6 +112,8 @@ Cross-compilation is not treated as runtime validation.
 
 Detailed documentation lives in [`docs/`](docs/):
 
+- [Project status and next steps](docs/project-status.md)
+- [Installation and building from source](docs/installation.md)
 - [Architecture](docs/architecture.md)
 - [Provider integration strategy](docs/providers.md)
 - [Gmail integration setup](docs/gmail-setup.md)
@@ -132,8 +138,11 @@ Detailed documentation lives in [`docs/`](docs/):
 - [January 1 posting-memory validation](docs/validation-posting-memory-jan01-linux.md)
 - [January 1 general-search/startup validation](docs/validation-general-index-jan01-linux.md)
 - [December 31 next-performance validation](docs/validation-next-performance-dec31-linux.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [Release checklist](docs/release-checklist.md)
 - [Development guide](docs/development.md)
 - [Roadmap](docs/roadmap.md)
+- [Changelog](CHANGELOG.md)
 
 ## Development
 
@@ -153,7 +162,7 @@ BLOOD_CC=/usr/bin/clang-19 blood build -o bloodmail
 ./bloodmail
 ```
 
-The current validation snapshot is `221/221` automated tests, zero lint findings, thirty-one passing benchmark entry points, and exact free Linux regression CI. The latest exact paired renderer validation on realistic 100k/250k positive-search input-to-visible upper-bound X11 capture reports `19.889/41.369 ms` and `21.414/42.311 ms` median/p95, both inside the ≤60 ms p95 goal, versus baselines of `36.545/50.756 ms` and `41.555/58.521 ms`. The preceding exact-final physical interaction matrix remains 127 PASS / 0 FAIL / 4 BLOCKED across 131 rows, whose blocked platform rows are never counted as passes; a fresh matrix is rerun after larger product slices. Earlier exact final10 realistic search results were `48.982/63.815 ms` and `43.013/57.012 ms` median/p95. Present-start latency remains small (`2.176/3.942 ms` and `2.360/6.147 ms` median/p95), while software present duration dominates. Paired startup/first-content/RSS at realistic100k/250k is measured exactly rather than claimed as a win; final RSS medians are `198906/252334 KiB`. The corrected 60-minute active+idle soak completed with idle RSS exactly flat at `203072/259376 KiB` for the full idle half, constant 38 threads, and median 0.000% idle CPU; active use had small high-water drift (`+1288/+4652 KiB` post-warm, only `+196/+248 KiB` in the last 10 active minutes), so the honest verdict is no unbounded growth observed rather than byte-flat active memory. Responsive compose/search, long Cyrillic/RTL recipient constraints, draft recovery, attachment/MIME errors, sync states, folders, shortcuts, multiple selection, and realistic 100k/250k reader correctness are covered by real native captures, including 100% crops and exact hashes. See [`docs/validation-render-floor-jan02-linux.md`](docs/validation-render-floor-jan02-linux.md), [`docs/validation-product-quality-jan02-linux.md`](docs/validation-product-quality-jan02-linux.md), [`docs/performance.md`](docs/performance.md), and [`docs/screenshot-atlas.md`](docs/screenshot-atlas.md) for exact measurements, raw evidence paths, screenshots, and limitations.
+The current validation snapshot is `221/221` automated tests, zero lint findings, thirty-one passing benchmark entry points, and exact free Linux regression CI. The latest exact-calendar-head paired realistic positive-search input-to-visible upper-bound X11 capture reports `25.687/32.761 ms` and `21.956/37.578 ms` median/p95 at 100k/250k, both inside the ≤60 ms p95 goal; same-run final10 baselines were `45.663/67.188 ms` and `41.335/61.342 ms`, with paired median deltas of `-21.553 ms` and `-18.224 ms`. The preceding exact-final physical interaction matrix remains 127 PASS / 0 FAIL / 4 BLOCKED across 131 rows, whose blocked platform rows are never counted as passes; a fresh matrix is rerun after larger product slices. Earlier exact final10 realistic search results were `48.982/63.815 ms` and `43.013/57.012 ms` median/p95. Present-start latency remains small (`2.176/3.942 ms` and `2.360/6.147 ms` median/p95), while software present duration dominates. Paired startup/first-content/RSS at realistic100k/250k is measured exactly rather than claimed as a win; final RSS medians are `198906/252334 KiB`. The corrected 60-minute active+idle soak completed with idle RSS exactly flat at `203072/259376 KiB` for the full idle half, constant 38 threads, and median 0.000% idle CPU; active use had small high-water drift (`+1288/+4652 KiB` post-warm, only `+196/+248 KiB` in the last 10 active minutes), so the honest verdict is no unbounded growth observed rather than byte-flat active memory. Responsive compose/search, long Cyrillic/RTL recipient constraints, draft recovery, attachment/MIME errors, sync states, folders, shortcuts, multiple selection, and realistic 100k/250k reader correctness are covered by real native captures, including 100% crops and exact hashes. See [`docs/validation-render-floor-jan02-linux.md`](docs/validation-render-floor-jan02-linux.md), [`docs/validation-product-quality-jan02-linux.md`](docs/validation-product-quality-jan02-linux.md), [`docs/performance.md`](docs/performance.md), and [`docs/screenshot-atlas.md`](docs/screenshot-atlas.md) for exact measurements, raw evidence paths, screenshots, and limitations.
 
 ## Security boundary
 

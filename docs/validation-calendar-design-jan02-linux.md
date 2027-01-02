@@ -66,9 +66,20 @@ Reviewed real captures at 320/480/768/1280/1920 in dark and light. Concrete defe
 
 Remaining visual limitations are documented rather than hidden: compact period copy may wrap to two lines at 320px; Day mode is intentionally simple and sparse; Month compact mode is an indicator grid rather than a title grid; the calendar has no editing or recurrence model yet.
 
-## Performance interaction
+## Exact-head performance evidence
 
-Calendar does not participate in the mail list/search hot path unless the Calendar workspace is visible. Mail fixture generation, virtual-list projection, search indexing, composer, and transport-contract tests are unchanged. The exact renderer-floor paired measurements for the preceding binary remain valid evidence for the content-surface optimization, but final exact-head paired performance and soak evidence are explicitly separate follow-up evidence because this commit changes the application binary.
+Calendar does not participate in the mail list/search hot path unless the Calendar workspace is visible. Exact paired input-to-visible validation was run after the final binary was produced, with no compile/capture validation running concurrently:
+
+| Fixture / positive query | exact final10 baseline median/p95 | exact current median/p95 | paired median delta | verdict |
+|---|---:|---:|---:|---|
+| realistic 100k / `owner-99998` | 45.663 / 67.188 ms | 25.687 / 32.761 ms | -21.553 ms | PASS ≤60 ms p95 |
+| realistic 250k / `owner-249998` | 41.335 / 61.342 ms | 21.956 / 37.578 ms | -18.224 ms | PASS ≤60 ms p95 |
+
+Raw evidence: `../evidence/2027-01-02-calendar-design/perf/paired100k.csv`, `paired250k.csv`, and `paired-summary.txt`. These are input-to-visible upper-bound X11 observable-capture timings, not exact compositor/frame-present timings. One 250k pair has a positive outlier (`+33.6 ms`), so the median improvement is not a per-frame guarantee. A fresh 60-minute active+idle soak remains required before release-candidate performance claims for this exact head.
+
+## Portable package validation
+
+`scripts/package_release.sh --binary /tmp/bloodmail-calendar-final --version 0.1.0-rc.1 --out /tmp/bm-release-package-test` produced an unsigned portable Linux archive. The outer archive checksum verified, the archive extracted into a clean disposable directory, internal `SHA256SUMS` verified, `install.sh` installed into a disposable user prefix without sudo, and the installed binary matched the exact validated binary byte-for-byte. Evidence is in `../evidence/2027-01-02-calendar-design/package/`. This is packaging-smoke evidence only, not a signed release or publication.
 
 ## Limitations
 

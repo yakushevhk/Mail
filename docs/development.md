@@ -87,6 +87,9 @@ python3 scripts/profile_startup_events.py /path/to/baseline-bloodmail ./bloodmai
 # direct-XCB actual-input visible-change probes on a realistic mixed 100k fixture
 python3 scripts/measure_query_capture_proxy.py ./bloodmail --fixture realistic:100000 --runs 12 --out /tmp/input-latency.csv
 
+# unsigned portable Linux archive from an exact validated binary
+scripts/package_release.sh --binary ./bloodmail --version 0.1.0-rc.1 --out dist
+
 # optional diagnostic dynamic-library stage tracer (not linked into the app)
 cc -O2 -shared -fPIC $(pkg-config --cflags freetype2 fontconfig harfbuzz xkbcommon xcb) \
   scripts/startup_stage_trace.c -o /tmp/bloodmail-stage-trace.so \
