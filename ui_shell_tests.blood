@@ -2139,6 +2139,143 @@ test "normal Linux and Windows chrome reuses host clear without full-pane quad p
     assert contrast_area > 900000u64
 }
 
+test "deterministic calendar fixture has complete valid events" {
+    let events = fixture_calendar_events()
+    assert events.len() == 5u64
+    let ids = std.Set.new<str>()
+    for event in events {
+        assert !event.id.is_empty()
+        assert !event.title.is_empty()
+        assert event.start_min < event.end_min
+        assert event.end_min <= 1440u64
+        assert event.day_offset >= 0
+        assert event.day_offset <= 6
+        assert !event.location.is_empty()
+        assert !event.notes.is_empty()
+        assert !ids.contains(event.id.clone())
+        ids.insert(event.id.clone())
+    }
+}
+
+test "calendar date arithmetic crosses year and month boundaries correctly" {
+    let base = calendar_date_for_offset(0)
+    assert base.year == 2026u64
+    assert base.month == 12u64
+    assert base.day == 29u64
+    assert calendar_weekday_short(base.weekday) == "Tue"
+    let new_year = calendar_date_for_offset(3)
+    assert new_year.year == 2027u64
+    assert new_year.month == 1u64
+    assert new_year.day == 1u64
+    assert calendar_weekday_short(new_year.weekday) == "Fri"
+    let before = calendar_date_for_offset(-29)
+    assert before.year == 2026u64
+    assert before.month == 11u64
+    assert before.day == 30u64
+    assert calendar_time_label(540u64) == "9:00 AM"
+    assert calendar_time_label(780u64) == "1:00 PM"
+    assert calendar_event_time_label(fixture_calendar_events()[0]) == "10:00 AM–11:00 AM"
+}
+
+test "calendar navigation uses real month lengths and bounded offsets" {
+    let s = AppState.mock()
+    s.calendar_mode = .Month
+    calendar_next(mut s)
+    assert s.calendar_anchor_offset == 31
+    calendar_previous(mut s)
+    assert s.calendar_anchor_offset == 0
+    s.calendar_mode = .Week
+    calendar_previous(mut s)
+    assert s.calendar_anchor_offset == -7
+    s.calendar_anchor_offset = 400
+    calendar_next(mut s)
+    assert s.calendar_anchor_offset == 364
+}
+
+test "calendar shell exposes workspace tabs event details and empty recovery copy" {
+    let s = AppState.mock()
+    show_calendar(mut s)
+    assert s.workspace_mode is .Calendar
+    assert s.calendar_events.len() == 5u64
+    s.selected_calendar_event = "cal-design-review"
+    assert s.selected_calendar_event == "cal-design-review"
+    let shell = ui.FakeShell {}
+    let w = ui.Scene.open<Msg>(64, 1920.0, 900.0)
+    let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+
+    let calendar_tab = ui.key("root").child("base").child("workspace").child("sidebar").child("workspace-switch").child("workspace-calendar")
+    assert w.a11y.speak(calendar_tab).contains("Calendar workspace")
+
+    let detail = ui.key("root").child("base").child("workspace").child("calendar-pane").child("calendar-body").child("calendar-detail-column").child("calendar-detail")
+    let wide_week = ui.key("root").child("base").child("workspace").child("calendar-pane").child("calendar-header").child("calendar-week-mode")
+    assert w.a11y.speak(wide_week).contains("Week")
+    let event_node = ui.key("root").child("base").child("workspace").child("calendar-pane").child("calendar-body").child("calendar-main").child("calendar-week-grid").child("week-day-0").child("week-day-scroll-0").child("week-day-events-0").child("calendar-event-cal-design-review")
+    assert w.a11y.speak(event_node).contains("Design review: unified inbox")
+    assert w.a11y.speak(detail.child("detail-head").child("detail-title")).contains("Design review: unified inbox")
+    assert w.a11y.speak(detail.child("detail-time")).contains("10:00 AM")
+    assert w.a11y.speak(detail.child("detail-location")).contains("Studio call")
+    assert w.a11y.speak(detail.child("detail-location")).contains("Studio call")
+
+    let boundary = ui.key("root").child("base").child("workspace").child("calendar-pane").child("calendar-boundary")
+    assert w.a11y.speak(boundary).contains("no CalDAV")
+}
+
+test "calendar fixture id equality is exact" {
+    let events = fixture_calendar_events()
+    let found = false
+    for event in events {
+        if event.id == "cal-design-review" { found = true }
+    }
+    assert found
+}
+
+test "calendar compact width uses readable vertical agenda and bottom detail" {
+    let s = AppState.mock()
+    show_calendar(mut s)
+    s.selected_calendar_event = "cal-sync-window"
+    let shell = ui.FakeShell {}
+    let w = ui.Scene.open<Msg>(64, 1280.0, 800.0)
+    let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+
+    let event_node = ui.key("root").child("base").child("workspace").child("calendar-pane").child("calendar-body-compact").child("calendar-main").child("calendar-week-scroll").child("calendar-week-list").child("week-day-1").child("calendar-event-cal-sync-window")
+    assert w.a11y.speak(event_node).contains("Fixture sync verification")
+
+    let detail = ui.key("root").child("base").child("workspace").child("calendar-pane").child("calendar-body-compact").child("calendar-detail-column").child("calendar-detail")
+    assert w.a11y.speak(detail.child("detail-head").child("detail-title")).contains("Fixture sync verification")
+    assert w.a11y.speak(detail.child("detail-location")).contains("Offline lab")
+}
+
+test "calendar day and month modes expose real navigable fixture content" {
+    let s = AppState.mock()
+    show_calendar(mut s)
+    s.calendar_mode = .Day
+    let shell = ui.FakeShell {}
+    let w = ui.Scene.open<Msg>(64, 1280.0, 800.0)
+    let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+    let day_event = ui.key("root").child("base").child("workspace").child("calendar-pane").child("calendar-body-compact").child("calendar-main").child("calendar-day-scroll").child("calendar-day-list").child("calendar-event-cal-design-review")
+    assert w.a11y.speak(day_event).contains("Design review: unified inbox")
+
+    s.calendar_mode = .Month
+    let shell2 = ui.FakeShell {}
+    let w2 = ui.Scene.open<Msg>(64, 1280.0, 800.0)
+    let _ = w2.step_with(s, mut shell2, ui.OutlineText {}, draw)
+    let month_grid = ui.key("root").child("base").child("workspace").child("calendar-pane").child("calendar-body-compact").child("calendar-main").child("calendar-month-grid")
+    let first_cell = month_grid.child("month-week-0").child("month-cell--28")
+    assert w2.a11y.speak(first_cell).contains("Open")
+}
+
+test "calendar respects unified and per-account fixture isolation" {
+    let s = AppState.mock()
+    assert visible_calendar_event_count(s) == 5u64
+    select_account(mut s, 1u64)
+    assert visible_calendar_event_count(s) == 2u64
+    for event in s.calendar_events {
+        if calendar_event_visible(s, event) { assert event.account_id == "acct-mock-work" }
+    }
+    select_account(mut s, 2u64)
+    assert visible_calendar_event_count(s) == 1u64
+}
+
 test "plain N keyboard shortcut opens the composer outside text editing" {
     provide { std.sys.Host } {
         let s = AppState.mock()
@@ -2148,5 +2285,60 @@ test "plain N keyboard shortcut opens the composer outside text editing" {
         w.input_with(mut s, ui.Input.Key { key: ui.KeyIn.Char { ch: 110u32 } }, draw, on)
         assert s.composer_open
         assert s.composer_mode is .New
+    }
+}
+
+test "primary custom label is truthful for materialized and deterministic scaled rows" {
+    let s = AppState.mock()
+    let checked = false
+    for thread in s.threads {
+        if !checked && thread.custom_labels.len() > 0u64 {
+            assert thread_primary_custom_label(thread, s.fixture_scale) == thread.custom_labels[0]
+            checked = true
+        }
+    }
+    assert checked
+    let scaled = scaled_threads(100u64)
+    assert thread_primary_custom_label(scaled[0], 100u64) == "Product"
+    assert thread_primary_custom_label(scaled[1], 100u64) == ""
+}
+
+
+test "calendar keyboard event stepping follows visible fixture events and Escape closes detail" {
+    let s = AppState.mock()
+    assert s.workspace_mode is .Mail
+    show_calendar(mut s)
+    assert s.selected_calendar_event.is_empty()
+    calendar_event_step(mut s, true)
+    assert s.selected_calendar_event == "cal-design-review"
+    calendar_event_step(mut s, true)
+    assert s.selected_calendar_event == "cal-sync-window"
+    calendar_event_step(mut s, false)
+    assert s.selected_calendar_event == "cal-design-review"
+    close_or_escape(mut s)
+    assert s.selected_calendar_event.is_empty()
+    s.calendar_mode = .Day
+    calendar_event_step(mut s, true)
+    assert s.selected_calendar_event == "cal-design-review"
+    calendar_event_step(mut s, true)
+    assert s.selected_calendar_event == "cal-design-review"
+}
+
+test "input-driven calendar workspace mode and event keyboard flow" {
+    provide { std.sys.Host } {
+        let s = AppState.mock()
+        let shell = ui.FakeShell {}
+        let w = ui.Scene.open<Msg>(64, 1280.0, 800.0)
+        let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+        w.input_with(mut s, ui.Input.Key { key: ui.KeyIn.Char { ch: 50u32 }, mods: ui.Mods { cmd: true } }, draw, on)
+        assert s.workspace_mode is .Calendar
+        let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+        w.input_with(mut s, ui.Input.Key { key: ui.KeyIn.Char { ch: 100u32 } }, draw, on)
+        assert s.calendar_mode is .Day
+        let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+        w.input_with(mut s, ui.Input.Key { key: ui.KeyIn.Down }, draw, on)
+        assert s.selected_calendar_event == "cal-design-review"
+        w.input_with(mut s, ui.Input.Key { key: ui.KeyIn.Escape }, draw, on)
+        assert s.selected_calendar_event.is_empty()
     }
 }

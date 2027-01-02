@@ -6,6 +6,27 @@ The full row-level atlas is in [`../evidence/2026-12-30-polish/native/shots/`](.
 
 
 
+
+## January 2 calendar/design round
+
+These captures are exact-final native windows for validation binary SHA256 `b61fe9e37a6131fef1df469f03b9764734ac5d65f299fcfb0dd5516b6c8229e2`. Calendar interactions were driven by real keyboard input: Ctrl/Cmd+2 opened Calendar, `M`/`D` switched modes, and Down selected a fixture event. Static captures cover 320/390/480/768/1280/1440/1920 in both themes; interaction captures cover the requested 320/480/768/1280/1920 set in both themes. Raw files are in [`../evidence/2027-01-02-calendar-design/native/`](../evidence/2027-01-02-calendar-design/native/) and the validation report is [`validation-calendar-design-jan02-linux.md`](validation-calendar-design-jan02-linux.md).
+
+| Mailbox static evidence | Capture |
+|---|---|
+| 320 dark with compact truthful label chips | ![320 dark](../evidence/2027-01-02-calendar-design/native/static/static-after-320-dark.png) |
+| 480 light responsive mailbox | ![480 light](../evidence/2027-01-02-calendar-design/native/static/static-after-480-light.png) |
+| 1280 dark three-pane mailbox | ![1280 dark](../evidence/2027-01-02-calendar-design/native/static/static-after-1280-dark.png) |
+| 1920 light desktop mailbox | ![1920 light](../evidence/2027-01-02-calendar-design/native/static/static-after-1920-light.png) |
+
+| Calendar interaction evidence | Capture |
+|---|---|
+| 320 dark compact week agenda | ![Week 320 dark](../evidence/2027-01-02-calendar-design/native/interactions/calendar-week-320-dark.png) |
+| 320 dark compact month indicators | ![Month 320 dark](../evidence/2027-01-02-calendar-design/native/interactions/calendar-month-320-dark.png) |
+| 1280 light week agenda | ![Week 1280 light](../evidence/2027-01-02-calendar-design/native/interactions/calendar-week-1280-light.png) |
+| 1280 dark keyboard-selected day detail | ![Day detail 1280 dark](../evidence/2027-01-02-calendar-design/native/interactions/calendar-day-detail-1280-dark.png) |
+| 1920 dark wide week grid | ![Week 1920 dark](../evidence/2027-01-02-calendar-design/native/interactions/calendar-week-1920-dark.png) |
+| 1920 light wide month grid | ![Month 1920 light](../evidence/2027-01-02-calendar-design/native/interactions/calendar-month-1920-light.png) |
+
 ## January 2 renderer-floor/content-surface round
 
 These are real native windows for validation binary SHA256 `56b62bab6a89bc43128e35993e64e8bb6a693f36605f1803cf2a82b9eb717635`. They show the first scoped visual-design slice: a prominent sidebar compose action, truthful plain-`N` shortcut, neutral host-clear workspace surfaces, and stronger sender/subject scan hierarchy. Static width/theme captures were made on isolated Xvfb to avoid racing the measurement display; they are real application windows, not mockups. Raw files are in [`../evidence/2027-01-02-render-floor/native/`](../evidence/2027-01-02-render-floor/native/) and the validation report is [`validation-render-floor-jan02-linux.md`](validation-render-floor-jan02-linux.md).

@@ -11,6 +11,7 @@ pub enum Msg {
     ToggleSidebar
     ToggleMobileNav
     ShowMailbox
+    ShowCalendar
     ToggleMailboxes
     ToggleLabels
     ToggleUnreadOnly
@@ -84,6 +85,17 @@ pub enum Msg {
     OpenSettings
     CloseSettings
     EscapePressed
+    CalendarPrevious
+    CalendarNext
+    CalendarToday
+    CalendarModeDay
+    CalendarModeWeek
+    CalendarModeMonth
+    CalendarSelectDay(i64)
+    SelectCalendarEvent(str)
+    CalendarEventNext
+    CalendarEventPrevious
+    CloseCalendarEvent
     Quit
 }
 
@@ -300,6 +312,11 @@ pub struct AppState {
     pub sync_checkpoint: SyncCheckpoint = SyncCheckpoint { account_id: "acct-mock", provider: .Mock }
     pub fixture_scale: u64 = 7u64
     pub search_index: CorpusSearchIndex
+    pub workspace_mode: WorkspaceMode = .Mail
+    pub calendar_mode: CalendarMode = .Week
+    pub calendar_anchor_offset: i64 = 0
+    pub calendar_events: Vec<CalendarEvent> = []
+    pub selected_calendar_event: str = ""
     pub thread_open: bool = false
     pub conversation_expanded: bool = true
     pub message_actions_open: bool = false
@@ -360,6 +377,25 @@ pub enum SortMode { Newest, Oldest, Priority }
 
 @derive(Copy, Eq, Show)
 pub enum ComposerMode { New, Reply, ReplyAll, Forward }
+
+@derive(Copy, Eq, Show)
+pub enum WorkspaceMode { Mail, Calendar }
+
+@derive(Copy, Eq, Show)
+pub enum CalendarMode { Day, Week, Month }
+
+/// Deterministic local fixture event. Times are minutes after midnight and
+/// `day_offset` is relative to the fixture base date (29 Dec 2026).
+pub struct CalendarEvent {
+    pub id: str
+    pub account_id: str
+    pub title: str
+    pub day_offset: i64
+    pub start_min: u64
+    pub end_min: u64
+    pub location: str
+    pub notes: str
+}
 
 pub struct Palette {
     pub dark: bool
@@ -535,6 +571,167 @@ priv fn composer_mode_name(mode: ComposerMode) -> str {
     }
 }
 
+priv fn workspace_mode_name(mode: WorkspaceMode) -> str {
+    match mode {
+        .Mail => "Mail"
+        .Calendar => "Calendar"
+    }
+}
+
+priv fn calendar_mode_name(mode: CalendarMode) -> str {
+    match mode {
+        .Day => "Day"
+        .Week => "Week"
+        .Month => "Month"
+    }
+}
+
+pub fn fixture_calendar_events() -> Vec<CalendarEvent> {
+    [
+        CalendarEvent {
+            id: "cal-design-review",
+            account_id: "acct-mock",
+            title: "Design review: unified inbox",
+            day_offset: 0,
+            start_min: 600u64,
+            end_min: 660u64,
+            location: "Studio call",
+            notes: "Review sidebar density, reading hierarchy, and compact layout before the release-candidate freeze.",
+        },
+        CalendarEvent {
+            id: "cal-sync-window",
+            account_id: "acct-mock",
+            title: "Fixture sync verification",
+            day_offset: 1,
+            start_min: 540u64,
+            end_min: 600u64,
+            location: "Offline lab",
+            notes: "Re-run deterministic sync recovery, duplicate suppression, and checkpoint validation.",
+        },
+        CalendarEvent {
+            id: "cal-accessibility",
+            account_id: "acct-mock-work",
+            title: "Keyboard and contrast audit",
+            day_offset: 2,
+            start_min: 780u64,
+            end_min: 870u64,
+            location: "Design systems",
+            notes: "Walk every interactive route with keyboard focus, both themes, and high-contrast enabled.",
+        },
+        CalendarEvent {
+            id: "cal-release-notes",
+            account_id: "acct-mock-work",
+            title: "Release notes draft",
+            day_offset: 4,
+            start_min: 840u64,
+            end_min: 900u64,
+            location: "Writing room",
+            notes: "Prepare honest support matrix, benchmark reproduction notes, and remaining transport limitations.",
+        },
+        CalendarEvent {
+            id: "cal-empty-states",
+            account_id: "acct-mock-empty",
+            title: "Empty-state review",
+            day_offset: 6,
+            start_min: 660u64,
+            end_min: 720u64,
+            location: "Product review",
+            notes: "Check offline, loading, error, recovery, and zero-result copy across compact and desktop widths.",
+        },
+    ]
+}
+
+@derive(Copy)
+priv struct CalendarDate {
+    year: u64
+    month: u64
+    day: u64
+    weekday: u64
+}
+
+priv fn calendar_leap_year(year: u64) -> bool {
+    (year % 4u64 == 0u64 && year % 100u64 != 0u64) || year % 400u64 == 0u64
+}
+
+priv fn calendar_month_days(year: u64, month: u64) -> u64 {
+    match month {
+        1u64 => 31u64
+        2u64 => if calendar_leap_year(year) { 29u64 } else { 28u64 }
+        3u64 => 31u64
+        4u64 => 30u64
+        5u64 => 31u64
+        6u64 => 30u64
+        7u64 => 31u64
+        8u64 => 31u64
+        9u64 => 30u64
+        10u64 => 31u64
+        11u64 => 30u64
+        _ => 31u64
+    }
+}
+
+priv fn calendar_date_for_offset(offset: i64) -> CalendarDate {
+    // The fixture base is Tuesday 29 Dec 2026. Iterative arithmetic is bounded
+    // by the UI's one-year navigation clamp and keeps the deterministic fixture
+    // independent of platform clock APIs that Blood 0.0.26 does not expose.
+    let d = CalendarDate { year: 2026u64, month: 12u64, day: 29u64, weekday: 1u64 }
+    let remaining = offset
+    while remaining > 0 {
+        d.day += 1u64
+        d.weekday = (d.weekday + 1u64) % 7u64
+        if d.day > calendar_month_days(d.year, d.month) {
+            d.day = 1u64
+            d.month += 1u64
+            if d.month > 12u64 {
+                d.month = 1u64
+                d.year += 1u64
+            }
+        }
+        remaining -= 1
+    }
+    while remaining < 0 {
+        d.weekday = if d.weekday == 0u64 { 6u64 } else { d.weekday - 1u64 }
+        d.day -= 1u64
+        if d.day == 0u64 {
+            d.month = if d.month == 1u64 { 12u64 } else { d.month - 1u64 }
+            if d.month == 12u64 { d.year -= 1u64 }
+            d.day = calendar_month_days(d.year, d.month)
+        }
+        remaining += 1
+    }
+    d
+}
+
+priv fn calendar_month_short(month: u64) -> str {
+    let names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    names[month - 1u64].clone()
+}
+
+priv fn calendar_weekday_short(weekday: u64) -> str {
+    let names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    names[weekday].clone()
+}
+
+priv fn calendar_date_label(d: CalendarDate) -> str {
+    "${calendar_weekday_short(d.weekday)} ${d.day} ${calendar_month_short(d.month)} ${d.year}"
+}
+
+priv fn calendar_time_label(minutes: u64) -> str {
+    let hour24 = minutes / 60u64
+    let minute = minutes % 60u64
+    let hour = if hour24 % 12u64 == 0u64 { 12u64 } else { hour24 % 12u64 }
+    let mm = if minute < 10u64 { "0${minute}" } else { "${minute}" }
+    "${hour}:${mm} ${if hour24 >= 12u64 { "PM" } else { "AM" }}"
+}
+
+priv fn calendar_event_time_label(event: CalendarEvent) -> str {
+    "${calendar_time_label(event.start_min)}–${calendar_time_label(event.end_min)}"
+}
+
+priv fn calendar_clamp_offset(offset: i64) -> i64 {
+    if offset > 364 { 364 } else if offset < -364 { -364 } else { offset }
+}
+
 priv fn AppState.shell() -> AppState {
     let account = mock_account()
     AppState {
@@ -548,6 +745,7 @@ priv fn AppState.shell() -> AppState {
         messages: [],
         thread_vlist: ThreadVirtualList.empty(),
         search_index: CorpusSearchIndex.empty(),
+        calendar_events: fixture_calendar_events(),
     }
 }
 
@@ -1670,6 +1868,30 @@ priv fn text_button(mut v: ui.View<Msg>, key: str, label: str, p: Palette, prima
     }
 }
 
+priv fn compact_text_button(mut v: ui.View<Msg>, key: str, label: str, p: Palette, primary: bool, move msg: Msg) {
+    let bg = if primary { p.accent } else { p.surface_alt }
+    let fg = if primary { p.accent_text } else { p.text }
+    let focus_id = v.scope_id().child(key)
+    let st = v.style(ui.Style {
+        focus_for: focus_id
+        bg: .Some(bg),
+        hover_bg: .Some(if primary { bg } else { ui.Color.over_srgb(bg, p.text, 0.05) }),
+        pressed_bg: .Some(ui.Color.over_srgb(bg, p.text, 0.10)),
+        border_w: if primary { 0.0 } else { 1.0 },
+        border: .Some(p.border),
+        radius: 7.0,
+        corners: .Squircle,
+        color: .Some(fg),
+        font: ui.Font.sized(11.5, ui.FACE_MEDIUM),
+        pad: ui.Insets.xy(7.0, 5.0),
+    })
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+        v.on_click(move msg)
+        v.describe_label(label)
+        v.text("label", label, st)
+    }
+}
+
 priv fn tiny_action(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Palette, active: bool, move msg: Msg) {
     let focus_id = v.scope_id().child(key)
     let st = v.style(ui.Style {
@@ -2028,6 +2250,14 @@ priv fn rail_icon(mut v: ui.View<Msg>, glyph: str, ink: ui.Color) {
             c.line(ui.canvas.Pt.new(3.0, 14.0), ui.canvas.Pt.new(3.0, 5.0), st)
             c.line(ui.canvas.Pt.new(3.5, 5.8), ui.canvas.Pt.new(9.0, 10.0), st)
             c.line(ui.canvas.Pt.new(14.5, 5.8), ui.canvas.Pt.new(9.0, 10.0), st)
+        } else if glyph == "C" {
+            c.line(ui.canvas.Pt.new(3.0, 5.0), ui.canvas.Pt.new(15.0, 5.0), st)
+            c.line(ui.canvas.Pt.new(15.0, 5.0), ui.canvas.Pt.new(15.0, 15.0), st)
+            c.line(ui.canvas.Pt.new(15.0, 15.0), ui.canvas.Pt.new(3.0, 15.0), st)
+            c.line(ui.canvas.Pt.new(3.0, 15.0), ui.canvas.Pt.new(3.0, 5.0), st)
+            c.line(ui.canvas.Pt.new(5.5, 3.0), ui.canvas.Pt.new(5.5, 6.5), st)
+            c.line(ui.canvas.Pt.new(12.5, 3.0), ui.canvas.Pt.new(12.5, 6.5), st)
+            c.line(ui.canvas.Pt.new(3.5, 8.0), ui.canvas.Pt.new(14.5, 8.0), st)
         } else if glyph == "F" {
             c.line(ui.canvas.Pt.new(3.0, 4.0), ui.canvas.Pt.new(15.0, 4.0), st)
             c.line(ui.canvas.Pt.new(15.0, 4.0), ui.canvas.Pt.new(15.0, 15.0), st)
@@ -2067,7 +2297,7 @@ priv fn rail_button(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Pa
         color: .Some(fg),
         font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD),
     })
-    let caption = if glyph == "M" { "Mail" } else if glyph == "F" { "Folders" } else if glyph == "U" { "Unread" } else if glyph == "R" { "Sync" } else { "Settings" }
+    let caption = if glyph == "M" { "Mail" } else if glyph == "C" { "Calendar" } else if glyph == "F" { "Folders" } else if glyph == "U" { "Unread" } else if glyph == "R" { "Sync" } else { "Settings" }
     let caption_style = v.style(ui.Style { color: .Some(fg), font: ui.Font.sized(9.0, ui.FACE_MEDIUM) })
     v.col(key, ui.Box { w: .Fixed { pt: 54.0 }, h: .Fixed { pt: 48.0 }, align: .Center, justify: .Center, gap: 1.0, style: st }) { mut v =>
         v.on_click(move msg)
@@ -2083,7 +2313,8 @@ priv fn rail_button(mut v: ui.View<Msg>, key: str, label: str, glyph: str, p: Pa
 priv fn draw_navigation_rail(s: AppState, p: Palette, mut v: ui.View<Msg>) {
     let rail = v.style(ui.Style { bg: .Some(if p.dark { ui.Color.from_rgb(0x05070au32, 1.0) } else { ui.Color.from_rgb(0xe8edf2u32, 1.0) }), pad: ui.Insets.xy(6.0, 8.0) })
     v.col("navigation-rail", ui.Box { w: .Fixed { pt: 64.0 }, h: .Fill, style: rail, gap: 4.0, align: .Center }) { mut v =>
-        rail_button(mut v, "rail-mail", "Mail inbox", "M", p, true, false, .ShowMailbox)
+        rail_button(mut v, "rail-mail", "Mail workspace", "M", p, s.workspace_mode is .Mail, false, .ShowMailbox)
+        rail_button(mut v, "rail-calendar", "Calendar workspace", "C", p, s.workspace_mode is .Calendar, false, .ShowCalendar)
         rail_button(mut v, "rail-folders", if s.sidebar_collapsed { "Show folder pane" } else { "Hide folder pane" }, "F", p, !s.sidebar_collapsed, false, .ToggleSidebar)
         rail_button(mut v, "rail-unread", if s.unread_only { "Show all conversations" } else { "Filter unread conversations" }, "U", p, s.unread_only, false, .ToggleUnreadOnly)
         v.space()
@@ -2168,6 +2399,10 @@ priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut
         }
         if !collapsed {
             sidebar_compose_button(p, mut v)
+            v.row("workspace-switch", ui.Box { w: .Fill, gap: 6.0 }) { mut v =>
+                sidebar_workspace_button(mut v, "workspace-mail", "Mail", p, s.workspace_mode is .Mail, .ShowMailbox)
+                sidebar_workspace_button(mut v, "workspace-calendar", "Calendar", p, s.workspace_mode is .Calendar, .ShowCalendar)
+            }
             draw_account_card(s, p, mut v)
         }
         v.scroll("sidebar-scroll", ui.Box { h: .Fill }) { mut v =>
@@ -2956,6 +3191,26 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
     if query_matches_text(s.search, thread.participants) {
         sender_style = v.style(ui.Style { color: .Some(p.accent), font: ui.Font.sized(size, ui.FACE_SEMIBOLD) })
     }
+    let primary_label = thread_primary_custom_label(thread, s.fixture_scale)
+    let compact_label = mobile_layout && text_width < 430.0
+    let display_label = if !compact_label || primary_label.is_empty() {
+        primary_label.clone()
+    } else if primary_label == "Operations" {
+        "Ops"
+    } else if primary_label == "Product" {
+        "Prod"
+    } else {
+        ellipsize_for_width(primary_label, 48.0, 9.5)
+    }
+    let label_chip_width = if display_label.is_empty() { 0.0 } else { display_label.len().to_f32() * 7.0 + 24.0 }
+    let label_chip = v.style(ui.Style {
+        bg: .Some(if p.dark { ui.Color.srgb(126u8, 178u8, 255u8, 0.12) } else { ui.Color.srgb(24u8, 103u8, 214u8, 0.09) }),
+        color: .Some(p.accent),
+        radius: 7.0,
+        corners: .Squircle,
+        font: ui.Font.sized(9.5, ui.FACE_SEMIBOLD),
+        pad: ui.Insets.xy(6.0, 2.0),
+    })
     let priority_label = derived_priority_label(thread)
     let narrow_row = text_width < 500.0
     let avatar = v.style(ui.Style {
@@ -2988,7 +3243,12 @@ priv fn draw_thread_row(row_ix: u64, thread: ThreadSummary, selected: bool, chec
                 v.text("time", if mobile_layout && text_width < 430.0 { thread_time_compact(thread.updated_at) } else { thread_time(thread.updated_at) }, meta_style)
             }
             v.row("subject-line", ui.Box { align: .Center, gap: 5.0 }) { mut v =>
-                v.text("subject", ellipsize_for_width_lines(subject_text, text_width - (if narrow_row { 126.0 } else { 92.0 }), size, thread_subject_lines(thread)), subject_style)
+                v.text("subject", ellipsize_for_width_lines(subject_text, text_width - (if narrow_row { 126.0 } else { 92.0 }) - label_chip_width, size, thread_subject_lines(thread)), subject_style)
+                if !primary_label.is_empty() {
+                    v.row("label-chip", ui.Box { w: .Fixed { pt: label_chip_width }, h: .Fixed { pt: 18.0 }, align: .Center, justify: .Center, style: label_chip }) { mut v =>
+                        v.text("text", display_label, label_chip)
+                    }
+                }
                 v.space()
                 tiny_action(mut v, "star-row", if thread.starred { "Unstar conversation" } else { "Star conversation" }, if thread.starred { "★" } else { "☆" }, p, thread.starred, .ToggleStarThread(thread.id.clone()))
             }
@@ -3037,6 +3297,7 @@ priv fn thread_row_stamp(thread: ThreadSummary, selected: bool, checked: bool, s
     h = stamp_mix(h, thread.updated_at)
     h = stamp_mix(h, thread.unread_count)
     h = stamp_mix(h, thread.attachment_count)
+    h = stamp_text(h, thread_primary_custom_label(thread, s.fixture_scale))
     h = stamp_mix(h, thread.message_count)
     h = stamp_mix(h, if thread.starred { 1u64 } else { 0u64 })
     h = stamp_mix(h, if selected { 1u64 } else { 0u64 })
@@ -3085,6 +3346,381 @@ priv fn thread_list_viewport_estimate(compact: bool, frame_h: f32) -> f32 {
 priv fn search_chip_query_copy(search: str, pane_width: f32) -> str {
     let width = pane_width - 100.0
     ellipsize_for_width(search.trim(), if width < 72.0 { 72.0 } else { width }, 11.0)
+}
+
+priv fn sidebar_workspace_button(mut v: ui.View<Msg>, key: str, label: str, p: Palette, active: bool, move msg: Msg) {
+    let bg = if active { p.accent_soft } else { p.surface_alt }
+    let fg = if active { p.accent } else { p.muted }
+    let focus_id = v.scope_id().child(key)
+    let st = v.style(ui.Style {
+        focus_for: focus_id
+        bg: .Some(bg),
+        hover_bg: .Some(ui.Color.over_srgb(bg, p.text, 0.04)),
+        pressed_bg: .Some(ui.Color.over_srgb(bg, p.text, 0.08)),
+        border_w: 1.0,
+        border: .Some(if active { p.accent } else { p.border }),
+        radius: 7.0,
+        corners: .Squircle,
+        color: .Some(fg),
+        font: ui.Font.sized(11.5, if active { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }),
+        pad: ui.Insets.xy(4.0, 5.0),
+    })
+    v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+        v.on_click(move msg)
+        v.describe_label("${label} workspace")
+        v.text("label", label, st)
+    }
+}
+
+priv fn draw_calendar_event_card(event: CalendarEvent, p: Palette, selected: bool, compact: bool, mut v: ui.View<Msg>) {
+    let bg = if selected { p.accent_soft } else { ui.Color.over_srgb(p.surface_alt, p.accent, 0.035) }
+    let key = "calendar-event-${event.id}"
+    let focus_id = v.scope_id().child(key)
+    let card = v.style(ui.Style {
+        focus_for: focus_id
+        bg: .Some(bg),
+        hover_bg: .Some(ui.Color.over_srgb(bg, p.accent, 0.08)),
+        pressed_bg: .Some(ui.Color.over_srgb(bg, p.accent, 0.12)),
+        border_w: 1.0,
+        border: .Some(if selected { p.accent } else { p.border }),
+        radius: 8.0,
+        corners: .Squircle,
+        pad: ui.Insets.xy(8.0, 7.0),
+    })
+    let title = v.style(ui.Style { color: .Some(p.text), font: ui.Font.sized(if compact { 11.5 } else { 12.0 }, ui.FACE_SEMIBOLD) })
+    let time = v.style(ui.Style { color: .Some(p.accent), font: ui.Font.sized(10.5, ui.FACE_MEDIUM) })
+    let quiet = v.style(muted_style(p, 10.5))
+    v.col(key, ui.Box { w: .Fill, min_h: 48.0, style: card, gap: 3.0 }) { mut v =>
+        v.on_click(Msg.SelectCalendarEvent(event.id.clone()))
+        v.describe_label("${event.title}, ${calendar_event_time_label(event)}")
+        v.text("time", calendar_event_time_label(event), time)
+        v.text("title", event.title.clone(), title)
+        if !event.location.is_empty() { v.text("location", event.location.clone(), quiet) }
+    }
+}
+
+priv fn calendar_event_visible(s: AppState, event: CalendarEvent) -> bool {
+    s.unified_inbox || event.account_id == s.account.id
+}
+
+priv fn visible_calendar_event_count(s: AppState) -> u64 {
+    let count = 0u64
+    for event in s.calendar_events {
+        if calendar_event_visible(s, event) { count += 1u64 }
+    }
+    count
+}
+
+
+priv fn calendar_event_in_current_view(s: AppState, event: CalendarEvent) -> bool {
+    if !calendar_event_visible(s, event) { return false }
+    match s.calendar_mode {
+        .Day => event.day_offset == s.calendar_anchor_offset
+        .Week => event.day_offset >= s.calendar_anchor_offset && event.day_offset < s.calendar_anchor_offset + 7
+        .Month => {
+            let anchor = calendar_date_for_offset(s.calendar_anchor_offset)
+            let date = calendar_date_for_offset(event.day_offset)
+            date.year == anchor.year && date.month == anchor.month
+        }
+    }
+}
+
+priv fn calendar_event_step(mut s: AppState, forward: bool) {
+    let ids: Vec<str> = []
+    for event in s.calendar_events {
+        if calendar_event_in_current_view(s, event) { ids.push(event.id.clone()) }
+    }
+    if ids.len() == 0u64 {
+        s.selected_calendar_event = ""
+        return
+    }
+    let found = ids.len()
+    for i in 0..ids.len() {
+        if ids[i] == s.selected_calendar_event { found = i }
+    }
+    let target = if found == ids.len() {
+        if forward { 0u64 } else { ids.len() - 1u64 }
+    } else if forward {
+        (found + 1u64) % ids.len()
+    } else if found == 0u64 {
+        ids.len() - 1u64
+    } else {
+        found - 1u64
+    }
+    s.selected_calendar_event = ids[target].clone()
+}
+
+priv fn draw_calendar_day_events(s: AppState, p: Palette, day_offset: i64, compact: bool, mut v: ui.View<Msg>) {
+    let any = false
+    for event in s.calendar_events {
+        if event.day_offset == day_offset && calendar_event_visible(s, event) {
+            any = true
+            draw_calendar_event_card(event, p, event.id == s.selected_calendar_event, compact, mut v)
+        }
+    }
+    if !any {
+        let quiet = v.style(muted_style(p, 11.0))
+        v.text("no-events-${day_offset}", "No events", quiet)
+    }
+}
+
+priv fn draw_calendar_day_header(day_offset: i64, p: Palette, active: bool, compact: bool, mut v: ui.View<Msg>) {
+    let d = calendar_date_for_offset(day_offset)
+    let key = "calendar-day-${day_offset}"
+    let focus_id = v.scope_id().child(key)
+    let st = v.style(ui.Style {
+        focus_for: focus_id
+        color: .Some(if active { p.accent } else { p.text }),
+        font: ui.Font.sized(if compact { 11.5 } else { 12.0 }, ui.FACE_SEMIBOLD),
+        radius: 6.0,
+        hover_bg: .Some(p.accent_soft),
+        pad: ui.Insets.xy(5.0, 3.0),
+    })
+    v.row(key, ui.Box { align: .Center, style: st }) { mut v =>
+        v.on_click(Msg.CalendarSelectDay(day_offset))
+        v.describe_label("Open ${calendar_date_label(d)}")
+        v.text("label", "${calendar_weekday_short(d.weekday)} ${d.day} ${calendar_month_short(d.month)}", st)
+    }
+}
+
+priv fn draw_calendar_week(s: AppState, p: Palette, wide: bool, mut v: ui.View<Msg>) {
+    let day_card = v.style(ui.Style {
+        bg: .Some(ui.Color.over_srgb(p.surface_alt, p.bg, 0.30)),
+        border_w: 1.0,
+        border: .Some(p.divider),
+        radius: 9.0,
+        corners: .Squircle,
+        pad: ui.Insets.all(7.0),
+    })
+    if wide {
+        v.row("calendar-week-grid", ui.Box { w: .Fill, h: .Fill, gap: 7.0 }) { mut v =>
+            for i in 0..7u64 {
+                let day_offset = s.calendar_anchor_offset + i.to_i64()
+                v.col("week-day-${day_offset}", ui.Box { w: .Fill, h: .Fill, style: day_card, gap: 7.0 }) { mut v =>
+                    draw_calendar_day_header(day_offset, p, day_offset == 0, false, mut v)
+                    v.scroll("week-day-scroll-${day_offset}", ui.Box { h: .Fill }) { mut v =>
+                        v.col("week-day-events-${day_offset}", ui.Box { gap: 6.0 }) { mut v =>
+                            draw_calendar_day_events(s, p, day_offset, false, mut v)
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        v.scroll("calendar-week-scroll", ui.Box { h: .Fill }) { mut v =>
+            v.col("calendar-week-list", ui.Box { gap: 8.0 }) { mut v =>
+                for i in 0..7u64 {
+                    let day_offset = s.calendar_anchor_offset + i.to_i64()
+                    v.col("week-day-${day_offset}", ui.Box { w: .Fill, style: day_card, gap: 6.0 }) { mut v =>
+                        draw_calendar_day_header(day_offset, p, day_offset == 0, true, mut v)
+                        draw_calendar_day_events(s, p, day_offset, true, mut v)
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn draw_calendar_day(s: AppState, p: Palette, mut v: ui.View<Msg>) {
+    let d = calendar_date_for_offset(s.calendar_anchor_offset)
+    let heading = v.style(text_style(p, 16.0, ui.FACE_SEMIBOLD))
+    let quiet = v.style(muted_style(p, 11.5))
+    v.scroll("calendar-day-scroll", ui.Box { h: .Fill }) { mut v =>
+        v.col("calendar-day-list", ui.Box { gap: 8.0 }) { mut v =>
+            v.text("day-title", calendar_date_label(d), heading)
+            v.text("day-copy", "Fixture agenda · times are local demo values", quiet)
+            draw_calendar_day_events(s, p, s.calendar_anchor_offset, false, mut v)
+        }
+    }
+}
+
+priv fn draw_calendar_month(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
+    let anchor = calendar_date_for_offset(s.calendar_anchor_offset)
+    let month_start = s.calendar_anchor_offset - (anchor.day.to_i64() - 1)
+    let first = calendar_date_for_offset(month_start)
+    let grid_start = month_start - first.weekday.to_i64()
+    let cell_style = v.style(ui.Style {
+        bg: .Some(ui.Color.over_srgb(p.surface_alt, p.bg, 0.30)),
+        border_w: 1.0,
+        border: .Some(p.divider),
+        radius: 7.0,
+        corners: .Squircle,
+        pad: ui.Insets.all(5.0),
+    })
+    let day_num = v.style(ui.Style { color: .Some(p.text), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
+    let outside_num = v.style(ui.Style { color: .Some(p.subtle), font: ui.Font.sized(11.0, ui.FACE_REGULAR) })
+    let event_style = v.style(ui.Style { color: .Some(p.accent), font: ui.Font.sized(9.5, ui.FACE_MEDIUM) })
+    let weekday = v.style(muted_style(p, 10.5))
+    v.col("calendar-month-grid", ui.Box { w: .Fill, h: .Fill, gap: 5.0 }) { mut v =>
+        v.row("month-weekdays", ui.Box { w: .Fill, gap: 5.0 }) { mut v =>
+            for i in 0..7u64 {
+                v.row("weekday-${i}", ui.Box { w: .Fill, justify: .Center }) { mut v =>
+                    v.text("label", calendar_weekday_short(i), weekday)
+                }
+            }
+        }
+        for week in 0..6u64 {
+            v.row("month-week-${week}", ui.Box { w: .Fill, h: .Fill, gap: 5.0 }) { mut v =>
+                for weekday_ix in 0..7u64 {
+                    let cell_offset = grid_start + (week * 7u64 + weekday_ix).to_i64()
+                    let d = calendar_date_for_offset(cell_offset)
+                    let in_month = d.month == anchor.month && d.year == anchor.year
+                    v.col("month-cell-${cell_offset}", ui.Box { w: .Fill, h: .Fill, style: cell_style, gap: 3.0 }) { mut v =>
+                        v.on_click(Msg.CalendarSelectDay(cell_offset))
+                        v.describe_label("Open ${calendar_date_label(d)}")
+                        v.text("day-number", "${d.day}", if in_month { day_num } else { outside_num })
+                        let event_count = 0u64
+                        for event in s.calendar_events {
+                            if event.day_offset == cell_offset && calendar_event_visible(s, event) { event_count += 1u64 }
+                        }
+                        if compact {
+                            if event_count > 0u64 {
+                                v.text("event-count", if event_count == 1u64 { "●" } else { "● ${event_count}" }, event_style)
+                            }
+                        } else {
+                            let shown = 0u64
+                            for event in s.calendar_events {
+                                if event.day_offset == cell_offset && calendar_event_visible(s, event) && shown < 2u64 {
+                                    shown += 1u64
+                                    v.text("event-${event.id}", event.title.clone(), event_style)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn calendar_account_label(s: AppState, event: CalendarEvent) -> str {
+    for account in s.accounts {
+        if account.id == event.account_id { return account.email.clone() }
+    }
+    event.account_id.clone()
+}
+
+priv fn draw_calendar_detail(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
+    let card = v.style(ui.Style {
+        bg: .Some(p.surface_alt),
+        border_w: 1.0,
+        border: .Some(p.border),
+        radius: 10.0,
+        corners: .Squircle,
+        pad: ui.Insets.all(12.0),
+    })
+    let title = v.style(text_style(p, 14.0, ui.FACE_SEMIBOLD))
+    let section = v.style(ui.Style { color: .Some(p.accent), font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD) })
+    let body = v.style(text_style(p, 12.0, ui.FACE_REGULAR))
+    let quiet = v.style(muted_style(p, 11.0))
+    v.col("calendar-detail", ui.Box { w: .Fill, h: .Fill, style: card, gap: 8.0 }) { mut v =>
+        let found = false
+        for event in s.calendar_events {
+            if event.id == s.selected_calendar_event && calendar_event_visible(s, event) {
+                found = true
+                v.row("detail-head", ui.Box { align: .Center }) { mut v =>
+                    v.text("detail-title", event.title.clone(), title)
+                    v.space()
+                    glyph_button(mut v, "close-calendar-detail", "Close event details", "×", p, false, false, .CloseCalendarEvent)
+                }
+                v.text("detail-time", calendar_event_time_label(event), section)
+                v.text("detail-date", calendar_date_label(calendar_date_for_offset(event.day_offset)), body)
+                if !event.location.is_empty() { v.text("detail-location", event.location.clone(), body) }
+                v.text("detail-account", calendar_account_label(s, event), quiet)
+                divider_h(mut v, "detail-divider", p)
+                v.text("detail-notes", event.notes.clone(), body)
+            }
+        }
+        if !found {
+            v.text("detail-empty-title", if s.selected_calendar_event.is_empty() { "Select an event" } else { "Event unavailable" }, title)
+            v.text("detail-empty-copy", if s.selected_calendar_event.is_empty() {
+                "Choose a fixture event to inspect its time, account, location, and notes. The calendar is local and deterministic; CalDAV sync is not enabled."
+            } else {
+                "The selected fixture event is no longer present. Choose another event or close this panel."
+            }, quiet)
+        }
+    }
+}
+
+priv fn draw_calendar_workspace(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
+    let pane_bg = backdrop_fill(p.surface, s.high_contrast, p.dark, s.native_theme_light)
+    let pane = v.style(ui.Style { bg: pane_bg, pad: ui.Insets.xy(14.0, 12.0) })
+    let heading = v.style(text_style(p, 19.0, ui.FACE_SEMIBOLD))
+    let quiet = v.style(muted_style(p, 11.5))
+    let width = v.width()
+    let content_width = width - chrome_width(width, s.sidebar_collapsed)
+    let wide = content_width >= 1200.0
+    let anchor = calendar_date_for_offset(s.calendar_anchor_offset)
+    let period = match s.calendar_mode {
+        .Day => calendar_date_label(anchor)
+        .Week => {
+            let end = calendar_date_for_offset(s.calendar_anchor_offset + 6)
+            "${calendar_date_label(anchor)} – ${calendar_date_label(end)}"
+        }
+        .Month => "${calendar_month_short(anchor.month)} ${anchor.year}"
+    }
+    v.col("calendar-pane", ui.Box { w: .Fill, h: .Fill, style: pane, gap: 10.0 }) { mut v =>
+        if width < 700.0 {
+            v.col("calendar-header-compact", ui.Box { gap: 7.0 }) { mut v =>
+                v.row("calendar-title-row", ui.Box { align: .Center }) { mut v =>
+                    v.text("calendar-title", "Calendar", heading)
+                    v.space()
+                    text_button(mut v, "calendar-prev", "‹", p, false, false, false, .CalendarPrevious)
+                    text_button(mut v, "calendar-today", "Fixture", p, false, false, false, .CalendarToday)
+                    text_button(mut v, "calendar-next", "›", p, false, false, false, .CalendarNext)
+                }
+                v.row("calendar-mode-row", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
+                    compact_text_button(mut v, "calendar-day-mode", "Day", p, s.calendar_mode is .Day, .CalendarModeDay)
+                    compact_text_button(mut v, "calendar-week-mode", "Week", p, s.calendar_mode is .Week, .CalendarModeWeek)
+                    compact_text_button(mut v, "calendar-month-mode", "Month", p, s.calendar_mode is .Month, .CalendarModeMonth)
+                    v.space()
+                    v.text("calendar-period", period, quiet)
+                }
+            }
+        } else {
+            v.row("calendar-header", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                v.col("calendar-title-copy", ui.Box { gap: 2.0 }) { mut v =>
+                    v.text("calendar-title", "Calendar", heading)
+                    v.text("calendar-period", period, quiet)
+                }
+                v.space()
+                text_button(mut v, "calendar-prev", "‹ Previous", p, false, false, false, .CalendarPrevious)
+                text_button(mut v, "calendar-today", "Fixture", p, false, false, false, .CalendarToday)
+                text_button(mut v, "calendar-next", "Next ›", p, false, false, false, .CalendarNext)
+                text_button(mut v, "calendar-day-mode", "Day", p, s.calendar_mode is .Day, false, false, .CalendarModeDay)
+                text_button(mut v, "calendar-week-mode", "Week", p, s.calendar_mode is .Week, false, false, .CalendarModeWeek)
+                text_button(mut v, "calendar-month-mode", "Month", p, s.calendar_mode is .Month, false, false, .CalendarModeMonth)
+            }
+        }
+        v.text("calendar-boundary", if s.unified_inbox { "Deterministic local fixture calendar · unified accounts · no CalDAV sync" } else { "Deterministic local fixture calendar · ${s.account.email} · no CalDAV sync" }, quiet)
+        if wide {
+            v.row("calendar-body", ui.Box { w: .Fill, h: .Fill, gap: 10.0 }) { mut v =>
+                v.col("calendar-main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                    match s.calendar_mode {
+                        .Day => draw_calendar_day(s, p, mut v)
+                        .Week => draw_calendar_week(s, p, true, mut v)
+                        .Month => draw_calendar_month(s, p, false, mut v)
+                    }
+                }
+                v.col("calendar-detail-column", ui.Box { w: .Fixed { pt: 300.0 }, h: .Fill }) { mut v =>
+                    draw_calendar_detail(s, p, false, mut v)
+                }
+            }
+        } else {
+            v.col("calendar-body-compact", ui.Box { w: .Fill, h: .Fill, gap: 8.0 }) { mut v =>
+                v.col("calendar-main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                    match s.calendar_mode {
+                        .Day => draw_calendar_day(s, p, mut v)
+                        .Week => draw_calendar_week(s, p, false, mut v)
+                        .Month => draw_calendar_month(s, p, true, mut v)
+                    }
+                }
+                v.col("calendar-detail-column", ui.Box { w: .Fill, h: .Fixed { pt: if s.selected_calendar_event.is_empty() { 112.0 } else { 190.0 } } }) { mut v =>
+                    draw_calendar_detail(s, p, true, mut v)
+                }
+            }
+        }
+    }
 }
 
 priv fn draw_thread_list(s: AppState, p: Palette, compact: bool, mut v: ui.View<Msg>) {
@@ -4813,7 +5449,7 @@ priv fn draw_settings(s: AppState, p: Palette, mut v: ui.View<Msg>) {
                     v.text("sync-copy", outgoing_summary(s), quiet)
                     divider_h(mut v, "settings-div-2", p)
                     v.text("shortcuts", "Keyboard shortcuts", section)
-                    v.text("shortcut-copy", "↑/↓ move selection · PageUp/PageDown page · Enter open · U read/unread · S star · E archive · Delete trash · Ctrl/Cmd+N compose · Ctrl/Cmd+R reply · Ctrl/Cmd+Shift+R reply all · Ctrl/Cmd+F forward · Ctrl/Cmd+Enter send demo · Esc dismiss", quiet)
+                    v.text("shortcut-copy", "↑/↓ move selection · PageUp/PageDown page · Enter open · U read/unread · S star · E archive · Delete trash · Ctrl/Cmd+N or N compose · Ctrl/Cmd+1 mail · Ctrl/Cmd+2 calendar · calendar ←/→ period, T fixture, D/W/M mode · Ctrl/Cmd+R reply · Ctrl/Cmd+Shift+R reply all · Ctrl/Cmd+F forward · Ctrl/Cmd+Enter send demo · Esc dismiss", quiet)
                     divider_h(mut v, "settings-div-3", p)
                     v.text("diagnostics", "Diagnostics", section)
                     v.text("provider-diagnostic", provider_diagnostic(), quiet)
@@ -4983,20 +5619,33 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
     // high-contrast, macOS, card, and control surfaces still own their fills.
     v.stack("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         v.key(ui.KeyIn.Escape, ui.Mods {}, Msg.EscapePressed)
-        v.key(ui.KeyIn.Down, ui.Mods {}, Msg.SelectNext)
-        v.key(ui.KeyIn.Up, ui.Mods {}, Msg.SelectPrevious)
-        v.key(ui.KeyIn.PageDown, ui.Mods {}, Msg.SelectPageNext)
-        v.key(ui.KeyIn.PageUp, ui.Mods {}, Msg.SelectPagePrevious)
-        // In multi-pane layouts Enter must retain the toolkit's focused-control
-        // activation semantics. The single-pane phone layout has no persistent
-        // reading pane, so keep Enter as the explicit open-selected shortcut there.
-        if single_pane { v.key(ui.KeyIn.Enter, ui.Mods {}, Msg.OpenSelected) }
-        v.key(ui.KeyIn.Char { ch: 117u32 }, ui.Mods {}, Msg.ToggleRead)
-        v.key(ui.KeyIn.Char { ch: 115u32 }, ui.Mods {}, Msg.ToggleStar)
-        v.key(ui.KeyIn.Char { ch: 101u32 }, ui.Mods {}, Msg.Archive)
-        v.key(ui.KeyIn.Delete, ui.Mods {}, Msg.MoveToTrash)
+        if s.workspace_mode is .Mail {
+            v.key(ui.KeyIn.Down, ui.Mods {}, Msg.SelectNext)
+            v.key(ui.KeyIn.Up, ui.Mods {}, Msg.SelectPrevious)
+            v.key(ui.KeyIn.PageDown, ui.Mods {}, Msg.SelectPageNext)
+            v.key(ui.KeyIn.PageUp, ui.Mods {}, Msg.SelectPagePrevious)
+            // In multi-pane layouts Enter must retain the toolkit's focused-control
+            // activation semantics. The single-pane phone layout has no persistent
+            // reading pane, so keep Enter as the explicit open-selected shortcut there.
+            if single_pane { v.key(ui.KeyIn.Enter, ui.Mods {}, Msg.OpenSelected) }
+            v.key(ui.KeyIn.Char { ch: 117u32 }, ui.Mods {}, Msg.ToggleRead)
+            v.key(ui.KeyIn.Char { ch: 115u32 }, ui.Mods {}, Msg.ToggleStar)
+            v.key(ui.KeyIn.Char { ch: 101u32 }, ui.Mods {}, Msg.Archive)
+            v.key(ui.KeyIn.Delete, ui.Mods {}, Msg.MoveToTrash)
+        } else {
+            v.key(ui.KeyIn.Left, ui.Mods {}, Msg.CalendarPrevious)
+            v.key(ui.KeyIn.Right, ui.Mods {}, Msg.CalendarNext)
+            v.key(ui.KeyIn.Down, ui.Mods {}, Msg.CalendarEventNext)
+            v.key(ui.KeyIn.Up, ui.Mods {}, Msg.CalendarEventPrevious)
+            v.key(ui.KeyIn.Char { ch: 116u32 }, ui.Mods {}, Msg.CalendarToday)
+            v.key(ui.KeyIn.Char { ch: 100u32 }, ui.Mods {}, Msg.CalendarModeDay)
+            v.key(ui.KeyIn.Char { ch: 119u32 }, ui.Mods {}, Msg.CalendarModeWeek)
+            v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods {}, Msg.CalendarModeMonth)
+        }
         v.key(ui.KeyIn.Char { ch: 110u32 }, ui.Mods {}, Msg.Compose)
         v.key(ui.KeyIn.Char { ch: 110u32 }, ui.Mods { cmd: true }, Msg.Compose)
+        v.key(ui.KeyIn.Char { ch: 49u32 }, ui.Mods { cmd: true }, Msg.ShowMailbox)
+        v.key(ui.KeyIn.Char { ch: 50u32 }, ui.Mods { cmd: true }, Msg.ShowCalendar)
         v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true }, Msg.Reply)
         v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true, shift: true }, Msg.ReplyAll)
         v.key(ui.KeyIn.Char { ch: 102u32 }, ui.Mods { cmd: true }, Msg.Forward)
@@ -5010,7 +5659,9 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
                         draw_titlebar(s, p, mut v)
                         divider_h(mut v, "titlebar-divider", p)
                         v.col("single-content", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-                            if s.thread_open {
+                            if s.workspace_mode is .Calendar {
+                                draw_calendar_workspace(s, p, true, mut v)
+                            } else if s.thread_open {
                                 draw_reader_memo(s, p, true, width, mut v)
                             } else {
                                 draw_thread_list(s, p, true, mut v)
@@ -5029,7 +5680,9 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
                         draw_sidebar(s, p, false, false, mut v)
                         divider_v(mut v, "folder-divider", p)
                     }
-                    if compact && s.thread_open {
+                    if s.workspace_mode is .Calendar {
+                        draw_calendar_workspace(s, p, compact, mut v)
+                    } else if compact && s.thread_open {
                         draw_reader_memo(s, p, true, width, mut v)
                     } else {
                         draw_thread_list(s, p, compact, mut v)
@@ -5047,6 +5700,15 @@ priv fn draw(s: AppState, mut v: ui.View<Msg>) {
         draw_attachment_preview(s, p, mut v)
         draw_notice(s, p, mut v)
     }
+}
+
+priv fn thread_primary_custom_label(thread: ThreadSummary, fixture_scale: u64) -> str {
+    if thread.custom_labels.len() > 0u64 { return thread.custom_labels[0].clone() }
+    if !thread.labels_materialized && scaled_thread_index(thread.id, fixture_scale) is .Some(index) {
+        let names = scaled_default_label_names(index)
+        if names.len() > 0u64 { return names[0].clone() }
+    }
+    ""
 }
 
 priv fn scaled_default_label_names(index: u64) -> Vec<str> {
@@ -5717,6 +6379,8 @@ priv fn close_or_escape(mut s: AppState) {
         request_close_composer(mut s)
     } else if s.mobile_nav_open {
         s.mobile_nav_open = false
+    } else if !s.selected_calendar_event.is_empty() {
+        s.selected_calendar_event = ""
     } else if s.checked_threads.len() > 0u64 {
         s.checked_threads.clear()
     } else if s.thread_open {
@@ -5802,11 +6466,43 @@ priv fn refresh_fixture_sync(mut s: AppState) -> FixtureSyncPage {
 }
 
 priv fn show_mailbox(mut s: AppState) {
+    s.workspace_mode = .Mail
     s.selected_label = 0u64
     s.thread_open = false
     s.mobile_nav_open = false
     ensure_selection_visible(mut s)
     rebuild_thread_vlist(mut s, false)
+}
+
+priv fn show_calendar(mut s: AppState) {
+    s.workspace_mode = .Calendar
+    s.mobile_nav_open = false
+}
+
+priv fn calendar_previous(mut s: AppState) {
+    let step = match s.calendar_mode {
+        .Day => 1,
+        .Week => 7,
+        .Month => {
+            let d = calendar_date_for_offset(s.calendar_anchor_offset)
+            let prev_month = if d.month == 1u64 { 12u64 } else { d.month - 1u64 }
+            let prev_year = if d.month == 1u64 { d.year - 1u64 } else { d.year }
+            calendar_month_days(prev_year, prev_month).to_i64()
+        }
+    }
+    s.calendar_anchor_offset = calendar_clamp_offset(s.calendar_anchor_offset - step)
+}
+
+priv fn calendar_next(mut s: AppState) {
+    let step = match s.calendar_mode {
+        .Day => 1,
+        .Week => 7,
+        .Month => {
+            let d = calendar_date_for_offset(s.calendar_anchor_offset)
+            calendar_month_days(d.year, d.month).to_i64()
+        }
+    }
+    s.calendar_anchor_offset = calendar_clamp_offset(s.calendar_anchor_offset + step)
 }
 
 priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { std.sys.Fs, std.sys.Env } {
@@ -5829,6 +6525,21 @@ priv fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<M
         .ToggleSidebar => s.sidebar_collapsed = !s.sidebar_collapsed
         .ToggleMobileNav => s.mobile_nav_open = !s.mobile_nav_open
         .ShowMailbox => show_mailbox(mut s)
+        .ShowCalendar => show_calendar(mut s)
+        .CalendarPrevious => calendar_previous(mut s)
+        .CalendarNext => calendar_next(mut s)
+        .CalendarToday => s.calendar_anchor_offset = 0
+        .CalendarModeDay => s.calendar_mode = .Day
+        .CalendarModeWeek => s.calendar_mode = .Week
+        .CalendarModeMonth => s.calendar_mode = .Month
+        .CalendarSelectDay(offset) => {
+            s.calendar_anchor_offset = calendar_clamp_offset(offset)
+            s.calendar_mode = .Day
+        }
+        .SelectCalendarEvent(id) => s.selected_calendar_event = id.clone()
+        .CalendarEventNext => calendar_event_step(mut s, true)
+        .CalendarEventPrevious => calendar_event_step(mut s, false)
+        .CloseCalendarEvent => s.selected_calendar_event = ""
         .ToggleMailboxes => s.mailboxes_expanded = !s.mailboxes_expanded
         .ToggleLabels => s.labels_expanded = !s.labels_expanded
         .ToggleUnreadOnly => { s.unread_only = !s.unread_only; rebuild_thread_vlist(mut s, false) }

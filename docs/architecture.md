@@ -45,6 +45,12 @@ Folder, account, unified-inbox, section, and conversation rows expose selection 
 
 Compact multiselect uses the conversation pane's width rather than the whole window width. When the pane is narrow, bulk actions stack into readable rows so destructive and non-destructive labels remain complete instead of depending on ellipsis.
 
+## Calendar workspace
+
+The Calendar workspace is currently a deterministic local fixture surface, not a CalDAV account or live system-calendar integration. It uses explicit `CalendarEvent` values with day offsets and minute-of-day times so tests and screenshots do not depend on the host clock. Day, week, and month modes share one anchor offset. Wide layouts use a seven-column week grid or month cells plus a persistent detail column; compact layouts switch to vertical agenda cards, and compact month cells show truthful event-count indicators instead of squeezing event titles into one-character columns. Selecting a day opens Day mode; selecting an event opens time, date, account, location, and notes detail.
+
+Calendar keyboard behavior is explicit: Left/Right move the fixture period, `D`/`W`/`M` choose modes when the Calendar workspace is focused, Up/Down step through visible fixture events, and Escape closes event detail before other workspace-level Escape behavior. Events are filtered by the same unified/per-account fixture boundary as mail; no CalDAV, invitations, recurrence, editing, or live synchronization is implied.
+
 ## Application state
 
 `AppState` is the single product state owner. It contains:

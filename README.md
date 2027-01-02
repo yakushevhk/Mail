@@ -6,7 +6,7 @@ BloodMail is being built as a cross-platform mail client targeting Linux, macOS,
 
 > **Pre-alpha safety notice:** Blood's upstream cryptography and TLS are explicitly unaudited. Real Gmail/IMAP access, OAuth, tokens, and live sending are therefore disabled. This build uses deterministic synthetic mail only and must not be connected to a personal mailbox.
 
-![BloodMail dark unified inbox on Linux](evidence/2027-01-02-product-quality/native/static-after/static-after-1280-dark.png)
+![BloodMail dark unified inbox on Linux](evidence/2027-01-02-calendar-design/native/static/static-after-1280-dark.png)
 
 ## Why BloodMail
 
@@ -25,10 +25,11 @@ The native shell already includes:
 - Inbox, Starred, Sent, Drafts, Archive, Spam, Trash, Product, and Operations projections
 - collapsible sidebar sections and a compact icon rail, including automatic rail adaptation in very narrow windows
 - wide centered search over subject, participants, snippet, body, and attachment metadata (scaled lazy bodies included without corpus duplication; realistic lazy reader bodies are currently searchable after materialization), with a full-width second-row search field in very narrow windows
-- dense grouped thread list with sender avatars, subject/preview hierarchy, independent unread/selection state, stars, attachment counts, multiselect with explicit clear, bulk and single-row actions, reversible read/unread state, bounded targeted undo, sorting, and an unread filter
+- dense grouped thread list with sender avatars, subject/preview hierarchy, truthful local label chips, independent unread/selection state, stars, attachment counts, multiselect with explicit clear, bulk and single-row actions, reversible read/unread state, bounded targeted undo, sorting, and an unread filter
 - continuous virtualized thread scrolling over deterministic 100/1k/10k/50k/100k/250k-thread fixtures with a bounded realized row window, bounded content-variable row heights, stable thread-id anchors across model updates and search filtering, keyboard scroll-to-index and PageUp/PageDown paging behavior, date headers, UTF-8-safe ellipsizing, and memoized row rendering
 - resizable 320–480 pt thread-list split with local width persistence
 - compact narrow-window list/reader navigation with Back and Escape behavior, validated at exact 1920, 1440, 1280, 768, 480, 390, and 320 px window widths
+- deterministic local Calendar workspace with Day/Week/Month modes, event details, unified/per-account fixture isolation, compact agenda/month indicators, keyboard navigation, and truthful no-CalDAV disclosure
 - reader conversation cards, collapse/expand, reply/reply-all/forward, archive, star, reversible read/unread state, labels, trash, and a real More-actions menu
 - safe synthetic/imported attachment previews with explicit two-step local export confirmation; imported MIME bytes are preserved exactly and generated demo attachments use labeled deterministic stand-ins
 - composer recipient chips with explicit removal, validation, duplicate detection, attachments, multiline grapheme-aware editing, keyboard selection, Ctrl/Cmd+Enter demo-send routing, application-local copy/cut/paste, undo/redo, drafts, autosave, recovery, and local queued demo sends
@@ -48,9 +49,9 @@ The native shell already includes:
 
 All images are real native Linux window captures using synthetic fixtures; they are not mockups. The current exact-final evidence matrices are in [`evidence/2027-01-02-product-quality/native/physical/`](evidence/2027-01-02-product-quality/native/physical/) and the width/theme atlas is in [`docs/screenshot-atlas.md`](docs/screenshot-atlas.md).
 
-| True-black desktop | Light desktop |
+| Neutral dark desktop | Light desktop |
 |---|---|
-| ![True-black desktop inbox](evidence/2027-01-02-product-quality/native/static-after/static-after-1280-dark.png) | ![Light desktop inbox](evidence/2027-01-02-product-quality/native/static-after/static-after-1280-light.png) |
+| ![Neutral dark desktop inbox](evidence/2027-01-02-calendar-design/native/static/static-after-1280-dark.png) | ![Light desktop inbox](evidence/2027-01-02-calendar-design/native/static/static-after-1280-light.png) |
 
 | Narrow inbox | Narrow composer | Search results |
 |---|---|---|
@@ -63,6 +64,10 @@ All images are real native Linux window captures using synthetic fixtures; they 
 | Multi-select | Undo | Offline state |
 |---|---|---|
 | ![Multi-select](evidence/2027-01-02-product-quality/native/shots/workflow-multi-select.png) | ![Archive undo](evidence/2027-01-02-product-quality/native/shots/workflow-archive-undo.png) | ![Offline banner](evidence/2027-01-02-product-quality/native/shots/offline-banner.png) |
+
+| Calendar week | Compact calendar | Keyboard-selected event |
+|---|---|---|
+| ![Wide calendar week](evidence/2027-01-02-calendar-design/native/interactions/calendar-week-1920-dark.png) | ![Compact calendar month](evidence/2027-01-02-calendar-design/native/interactions/calendar-month-320-dark.png) | ![Calendar event detail](evidence/2027-01-02-calendar-design/native/interactions/calendar-day-detail-1280-dark.png) |
 
 ## Redesign evidence
 
@@ -118,6 +123,7 @@ Detailed documentation lives in [`docs/`](docs/):
 - [December 30 Outlook-inspired redesign validation](docs/validation-redesign-linux.md)
 - [December 31 polish/performance validation](docs/validation-polish-dec31-linux.md)
 - [December 31 transport-readiness validation](docs/validation-transport-readiness-dec31-linux.md)
+- [January 2 calendar/design validation](docs/validation-calendar-design-jan02-linux.md)
 - [January 2 renderer-floor/content-surface validation](docs/validation-render-floor-jan02-linux.md)
 - [January 2 product-quality/capacity/transport validation](docs/validation-product-quality-jan02-linux.md)
 - [January 2 UX/accessibility/performance-preservation validation](docs/validation-ux-accessibility-jan02-linux.md)
@@ -147,7 +153,7 @@ BLOOD_CC=/usr/bin/clang-19 blood build -o bloodmail
 ./bloodmail
 ```
 
-The current validation snapshot is `210/210` automated tests, zero lint findings, thirty-one passing benchmark entry points, and exact free Linux regression CI. The latest exact paired renderer validation on realistic 100k/250k positive-search input-to-visible upper-bound X11 capture reports `19.889/41.369 ms` and `21.414/42.311 ms` median/p95, both inside the ≤60 ms p95 goal, versus baselines of `36.545/50.756 ms` and `41.555/58.521 ms`. The preceding exact-final physical interaction matrix remains 127 PASS / 0 FAIL / 4 BLOCKED across 131 rows, whose blocked platform rows are never counted as passes; a fresh matrix is rerun after larger product slices. Earlier exact final10 realistic search results were `48.982/63.815 ms` and `43.013/57.012 ms` median/p95. Present-start latency remains small (`2.176/3.942 ms` and `2.360/6.147 ms` median/p95), while software present duration dominates. Paired startup/first-content/RSS at realistic100k/250k is measured exactly rather than claimed as a win; final RSS medians are `198906/252334 KiB`. The corrected 60-minute active+idle soak completed with idle RSS exactly flat at `203072/259376 KiB` for the full idle half, constant 38 threads, and median 0.000% idle CPU; active use had small high-water drift (`+1288/+4652 KiB` post-warm, only `+196/+248 KiB` in the last 10 active minutes), so the honest verdict is no unbounded growth observed rather than byte-flat active memory. Responsive compose/search, long Cyrillic/RTL recipient constraints, draft recovery, attachment/MIME errors, sync states, folders, shortcuts, multiple selection, and realistic 100k/250k reader correctness are covered by real native captures, including 100% crops and exact hashes. See [`docs/validation-render-floor-jan02-linux.md`](docs/validation-render-floor-jan02-linux.md), [`docs/validation-product-quality-jan02-linux.md`](docs/validation-product-quality-jan02-linux.md), [`docs/performance.md`](docs/performance.md), and [`docs/screenshot-atlas.md`](docs/screenshot-atlas.md) for exact measurements, raw evidence paths, screenshots, and limitations.
+The current validation snapshot is `221/221` automated tests, zero lint findings, thirty-one passing benchmark entry points, and exact free Linux regression CI. The latest exact paired renderer validation on realistic 100k/250k positive-search input-to-visible upper-bound X11 capture reports `19.889/41.369 ms` and `21.414/42.311 ms` median/p95, both inside the ≤60 ms p95 goal, versus baselines of `36.545/50.756 ms` and `41.555/58.521 ms`. The preceding exact-final physical interaction matrix remains 127 PASS / 0 FAIL / 4 BLOCKED across 131 rows, whose blocked platform rows are never counted as passes; a fresh matrix is rerun after larger product slices. Earlier exact final10 realistic search results were `48.982/63.815 ms` and `43.013/57.012 ms` median/p95. Present-start latency remains small (`2.176/3.942 ms` and `2.360/6.147 ms` median/p95), while software present duration dominates. Paired startup/first-content/RSS at realistic100k/250k is measured exactly rather than claimed as a win; final RSS medians are `198906/252334 KiB`. The corrected 60-minute active+idle soak completed with idle RSS exactly flat at `203072/259376 KiB` for the full idle half, constant 38 threads, and median 0.000% idle CPU; active use had small high-water drift (`+1288/+4652 KiB` post-warm, only `+196/+248 KiB` in the last 10 active minutes), so the honest verdict is no unbounded growth observed rather than byte-flat active memory. Responsive compose/search, long Cyrillic/RTL recipient constraints, draft recovery, attachment/MIME errors, sync states, folders, shortcuts, multiple selection, and realistic 100k/250k reader correctness are covered by real native captures, including 100% crops and exact hashes. See [`docs/validation-render-floor-jan02-linux.md`](docs/validation-render-floor-jan02-linux.md), [`docs/validation-product-quality-jan02-linux.md`](docs/validation-product-quality-jan02-linux.md), [`docs/performance.md`](docs/performance.md), and [`docs/screenshot-atlas.md`](docs/screenshot-atlas.md) for exact measurements, raw evidence paths, screenshots, and limitations.
 
 ## Security boundary
 
