@@ -2029,16 +2029,15 @@ test "shell accessibility tree exposes full thread mailbox names selection and e
     assert mailboxes_spoken.contains("expanded")
 }
 
-test "narrow sidebar account and privacy copy stay on bounded single lines" {
+test "narrow sidebar account and privacy copy use bounded non-overlapping lines" {
     let narrow_name = sidebar_unified_inbox_copy(768.0)
     assert !narrow_name.is_empty()
     assert !narrow_name.contains("\n")
     assert sidebar_unified_inbox_copy(1280.0) == "Unified inbox"
+    assert sidebar_fixture_note_copy(768.0) == "Fixture accounts"
     assert !sidebar_fixture_note_copy(768.0).contains("\n")
-    assert sidebar_fixture_note_copy(768.0) == "Fixture accounts only"
     assert sidebar_fixture_note_copy(1280.0).contains("no live service")
-    assert !sidebar_privacy_copy(768.0).contains("\n")
-    assert sidebar_privacy_copy(768.0).contains("no live mailbox")
+    assert sidebar_privacy_copy(768.0) == "Local demo\nNo live mailbox"
     assert sidebar_privacy_copy(1280.0).contains("\n")
     assert sidebar_privacy_copy(1280.0).contains("No real mailbox connected")
 }

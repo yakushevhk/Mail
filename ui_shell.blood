@@ -1971,7 +1971,11 @@ priv fn draw_account_row(account: Account, selected: bool, index: u64, account_u
         bg: .Some(if active { p.accent_soft } else { ui.Color.clear() }),
         hover_bg: .Some(p.surface_alt),
         radius: 6.0,
-        pad: ui.Insets.xy(6.0, 5.0),
+        // Account rows carry two lines of identity copy. Slightly tighter
+        // vertical padding keeps all deterministic accounts inside the initial
+        // 768x800 sidebar viewport instead of clipping the final domain at the
+        // scroll boundary, while preserving a full-height pointer target.
+        pad: ui.Insets.xy(6.0, 3.0),
         color: .Some(if active { p.accent } else { p.muted }),
         font: ui.Font.sized(10.5, ui.FACE_REGULAR),
     })
@@ -2087,12 +2091,18 @@ priv fn sidebar_unified_inbox_copy(window_width: f32) -> str {
 }
 
 priv fn sidebar_fixture_note_copy(window_width: f32) -> str {
-    if window_width < 900.0 { return "Fixture accounts only" }
+    // Narrow folder panes are only 160–168 px wide inside padding. Keep this
+    // to one unwrapped line there; automatic wrapping is clipped vertically by
+    // the fixed footer area instead of being reserved as layout height.
+    if window_width < 1280.0 { return "Fixture accounts" }
     "Fixture accounts · no live service"
 }
 
 priv fn sidebar_privacy_copy(window_width: f32) -> str {
-    if window_width < 900.0 { return "Local demo · no live mailbox" }
+    // Explicit short lines do reserve height, unlike a long sentence that the
+    // text renderer wraps after layout. Both lines fit the narrow pane without
+    // horizontal ellipsization or vertical overlap.
+    if window_width < 1280.0 { return "Local demo\nNo live mailbox" }
     "Local deterministic demo\nNo real mailbox connected"
 }
 
@@ -2157,15 +2167,18 @@ priv fn draw_sidebar(s: AppState, p: Palette, collapsed: bool, mobile: bool, mut
                         for i in 0..s.accounts.len() {
                             draw_account_row(s.accounts[i], i == s.selected_account, i, if i < s.sidebar_account_unread.len() { s.sidebar_account_unread[i] } else { 0u64 }, s, p, collapsed, mut v)
                         }
-                        let custom = v.style(subtle_style(p, 10.5))
-                        if !collapsed {
-                            v.text("labels-note", sidebar_fixture_note_copy(v.width()), custom)
-                        }
                     }
                 }
             }
         }
         if !collapsed {
+            // Keep the deterministic-fixture disclosure in the fixed footer
+            // rather than at the end of the scrollable account list. At 768 px
+            // the list legitimately fills the available height; placing the
+            // note there clipped it mid-glyph with no actionable scroll
+            // affordance.
+            let custom = v.style(subtle_style(p, 10.5))
+            v.text("labels-note", sidebar_fixture_note_copy(v.width()), custom)
             let foot = v.style(subtle_style(p, 10.0))
             v.text("privacy-note", sidebar_privacy_copy(v.width()), foot)
         }
