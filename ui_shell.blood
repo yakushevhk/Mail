@@ -3187,7 +3187,7 @@ priv fn selected_message(s: AppState) -> Option<Message> {
             return .Some(message.clone())
         }
     }
-    if scaled_message_for_thread(s.selected_thread, s.fixture_scale) is .Some(generated) {
+    if generated_message_for_thread(s.selected_thread, s.fixture_scale) is .Some(generated) {
         return .Some(generated)
     }
     mock_message_for_thread(s.selected_thread)
@@ -3208,17 +3208,17 @@ priv fn selected_messages(s: AppState) -> Vec<Message> {
     conversation
 }
 
-/// Count the selected conversation without materializing a generated scaled
-/// message. Reader drawing already owns one materialized message; using this
-/// count avoids generating the same large fixture message a second time merely
-/// to discover that there is no expandable conversation.
+/// Count the selected conversation without materializing a generated
+/// large-fixture message. Reader drawing already owns one materialized message;
+/// using this count avoids generating the same large fixture message a second
+/// time merely to discover that there is no expandable conversation.
 priv fn selected_conversation_count_without_materializing(s: AppState) -> u64 {
     let count = 0u64
     for message in s.messages {
         if message.thread_id == s.selected_thread { count += 1u64 }
     }
     if count > 0u64 { return count }
-    if scaled_thread_index(s.selected_thread, s.fixture_scale) is .Some(_) { return 1u64 }
+    if generated_thread_index(s.selected_thread, s.fixture_scale) is .Some(_) { return 1u64 }
     0u64
 }
 
@@ -3248,7 +3248,7 @@ priv fn find_attachment(s: AppState, id: str) -> Option<Attachment> {
             if attachment.id == id { return .Some(attachment.clone()) }
         }
     }
-    if scaled_message_for_thread(s.selected_thread, s.fixture_scale) is .Some(generated) {
+    if generated_message_for_thread(s.selected_thread, s.fixture_scale) is .Some(generated) {
         for attachment in generated.attachments {
             if attachment.id == id { return .Some(attachment.clone()) }
         }
@@ -5113,8 +5113,8 @@ priv fn trash_selected(mut s: AppState) {
     ensure_selection_visible(mut s)
 }
 
-priv fn materialize_scaled_message(mut s: AppState, thread_id: str) {
-    if scaled_message_for_thread(thread_id, s.fixture_scale) is .Some(generated) {
+priv fn materialize_generated_message(mut s: AppState, thread_id: str) {
+    if generated_message_for_thread(thread_id, s.fixture_scale) is .Some(generated) {
         for message in s.messages {
             if message.thread_id == thread_id { return }
         }
@@ -5158,7 +5158,7 @@ priv fn capture_undo_entries(s: AppState, ids: Vec<str>) -> Vec<UndoThreadState>
 priv fn remember_undo(mut s: AppState, ids: Vec<str>, notice: str) {
     note_mail_data_mutation(mut s)
     for id in ids {
-        materialize_scaled_message(mut s, id)
+        materialize_generated_message(mut s, id)
     }
     s.undo_entries = capture_undo_entries(s, ids)
     s.undo_available = s.undo_entries.len() > 0u64
@@ -5251,7 +5251,7 @@ priv fn update_compose_target(mut s: AppState, target: MailboxKind) -> str {
                 old_message_texts = message_searchable_texts(message)
             }
         }
-        materialize_scaled_message(mut s, s.editing_draft)
+        materialize_generated_message(mut s, s.editing_draft)
         let ix = thread_index(s.threads, s.editing_draft)
         if ix < s.threads.len() {
             note_mail_data_mutation(mut s)

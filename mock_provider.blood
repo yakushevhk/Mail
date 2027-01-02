@@ -267,6 +267,145 @@ priv fn scaled_recipient(account_id: str) -> str {
     "ada@bloodmail.dev"
 }
 
+priv fn realistic_topic_for_index(i: u64) -> str {
+    match (i * 7u64 + 3u64) % 10u64 {
+        0u64 => "Quarterly planning"
+        1u64 => "Invoice review"
+        2u64 => "Release checklist"
+        3u64 => "Customer escalation"
+        4u64 => "Design critique"
+        5u64 => "Budget approval"
+        6u64 => "Incident follow-up"
+        7u64 => "Hiring loop"
+        8u64 => "Roadmap notes"
+        _ => "Security review"
+    }
+}
+
+priv fn realistic_name_for_index(i: u64) -> str {
+    match (i * 5u64 + 1u64) % 8u64 {
+        0u64 => "Mina Hart"
+        1u64 => "Noah Chen"
+        2u64 => "Júlia Fernandes"
+        3u64 => "Анна Соколова"
+        4u64 => "Samir Haddad"
+        5u64 => "Zoë Müller"
+        6u64 => "Kai Tanaka"
+        _ => "Ada Lovelace"
+    }
+}
+
+priv fn realistic_snippet_base_for_index(i: u64) -> str {
+    match (i * 3u64 + 2u64) % 6u64 {
+        0u64 => "Can you review the latest numbers before the sync?"
+        1u64 => "Attached are the annotated notes and the follow-up owners."
+        2u64 => "The customer asked for a precise rollback window tomorrow."
+        3u64 => "Please confirm whether this blocks the release candidate."
+        4u64 => "I added the accessibility findings and keyboard notes."
+        _ => "Draft looks good; one open question remains unresolved."
+    }
+}
+
+priv fn realistic_subject_for_index(i: u64) -> str {
+    if i % 37u64 == 0u64 {
+        // Exact duplicate subject across many independent threads.
+        return "Quarterly planning"
+    }
+    if i % 41u64 == 0u64 {
+        // Unicode and punctuation must be handled byte-exactly.
+        return "Résumé café — équipe ${i}"
+    }
+    if i % 43u64 == 0u64 {
+        // Shared leading trigrams exercise collision-heavy posting lists.
+        return "prefix-collision-alpha-${i}"
+    }
+    if i % 47u64 == 0u64 { return "prefix-collision-alpina-${i}" }
+    let topic = realistic_topic_for_index(i)
+    "${topic} #${i % 997u64} owner-${i}"
+}
+
+priv fn realistic_snippet_for_index(i: u64) -> str {
+    if i % 29u64 == 0u64 { return "Unicode snippet: café, naïve, Москва,  — case bytes stay exact ${i}" }
+    let snippet_base = realistic_snippet_base_for_index(i)
+    "${snippet_base} Ref ${i}"
+}
+
+priv fn realistic_mailbox_for_index(i: u64) -> MailboxKind {
+    if i % 17u64 == 16u64 { return .Archive }
+    if i % 29u64 == 28u64 { return .Sent }
+    if i % 31u64 == 30u64 { return .Drafts }
+    .Inbox
+}
+
+/// Parse the deterministic index in a realistic thread id.
+pub fn realistic_thread_index(thread_id: str, count: u64) -> Option<u64> {
+    let prefix = "real-thr-"
+    if !thread_id.starts_with(prefix) || thread_id.len() <= prefix.len() { return .None }
+    let value = 0u64
+    for i in prefix.len()..thread_id.len() {
+        let b = thread_id.byte(i)
+        if b < 48u8 || b > 57u8 { return .None }
+        value = value * 10u64 + (b - 48u8).to_u64()
+        if value >= count { return .None }
+    }
+    .Some(value)
+}
+
+/// Generate the deterministic message for one realistic thread on demand. The
+/// large realistic corpus keeps heterogeneous subject/snippet projection text
+/// resident, but does not duplicate full message bodies until a conversation is
+/// opened or locally mutated.
+pub fn realistic_message_for_thread(thread_id: str, count: u64) -> Option<Message> {
+    if realistic_thread_index(thread_id, count) is .Some(i) {
+        let attachment_count = if i % 11u64 == 0u64 { 1u64 + i % 3u64 } else { 0u64 }
+        let attachments: Vec<Attachment> = Vec.with_capacity(attachment_count)
+        for attachment_ix in 0..attachment_count {
+            attachments.push(Attachment {
+                id: "real-att-${i}-${attachment_ix}",
+                filename: "realistic-fixture-${i}-${attachment_ix}.txt",
+                mime_type: "text/plain",
+                size_bytes: 1024u64 + i + attachment_ix,
+            })
+        }
+        let name = realistic_name_for_index(i)
+        let snippet = realistic_snippet_for_index(i)
+        return .Some(Message {
+            id: "real-msg-${i}",
+            thread_id: "real-thr-${i}",
+            account_id: scaled_account_id(i),
+            from_name: name,
+            from_email: "sender-${i}@example.com",
+            to: scaled_recipient(scaled_account_id(i)),
+            subject: realistic_subject_for_index(i),
+            snippet: snippet.clone(),
+            body_text: "${snippet}
+
+Deterministic synthetic realistic body ${i}. This corpus exists only for layout, search, threading, and performance validation.",
+            received_at: 1767000000u64 + (count - i) * 60u64,
+            read: i % 3u64 != 0u64,
+            starred: i % 13u64 == 0u64,
+            mailbox: realistic_mailbox_for_index(i),
+            attachments,
+        })
+    }
+    .None
+}
+
+/// Resolve an on-demand generated large-fixture message regardless of whether
+/// the projection uses the compressible scaled or heterogeneous realistic id
+/// namespace.
+pub fn generated_message_for_thread(thread_id: str, count: u64) -> Option<Message> {
+    if scaled_message_for_thread(thread_id, count) is .Some(message) { return .Some(message) }
+    realistic_message_for_thread(thread_id, count)
+}
+
+/// Parse either generated large-fixture thread namespace without constructing
+/// the message body.
+pub fn generated_thread_index(thread_id: str, count: u64) -> Option<u64> {
+    if scaled_thread_index(thread_id, count) is .Some(index) { return .Some(index) }
+    realistic_thread_index(thread_id, count)
+}
+
 /// Generate a deterministic mixed realistic synthetic corpus for validating
 /// the general search index. Unlike `scaled_threads`, subjects and snippets are
 /// resident heterogeneous text rather than a compressible generated pattern.
@@ -275,61 +414,12 @@ priv fn scaled_recipient(account_id: str) -> str {
 /// accounts, and all mailbox projections used by the shell. It remains fully
 /// synthetic and uses example domains only.
 pub fn realistic_threads(count: u64) -> Vec<ThreadSummary> {
-    let topics: Vec<str> = [
-        "Quarterly planning",
-        "Invoice review",
-        "Release checklist",
-        "Customer escalation",
-        "Design critique",
-        "Budget approval",
-        "Incident follow-up",
-        "Hiring loop",
-        "Roadmap notes",
-        "Security review",
-    ]
-    let names: Vec<str> = [
-        "Mina Hart",
-        "Noah Chen",
-        "Júlia Fernandes",
-        "Анна Соколова",
-        "Samir Haddad",
-        "Zoë Müller",
-        "Kai Tanaka",
-        "Ada Lovelace",
-    ]
-    let snippets: Vec<str> = [
-        "Can you review the latest numbers before the sync?",
-        "Attached are the annotated notes and the follow-up owners.",
-        "The customer asked for a precise rollback window tomorrow.",
-        "Please confirm whether this blocks the release candidate.",
-        "I added the accessibility findings and keyboard notes.",
-        "Draft looks good; one open question remains unresolved.",
-    ]
     let threads: Vec<ThreadSummary> = Vec.with_capacity(count)
     for i in 0..count {
-        let topic = topics[(i * 7u64 + 3u64) % topics.len()]
-        let name = names[(i * 5u64 + 1u64) % names.len()]
-        let snippet_base = snippets[(i * 3u64 + 2u64) % snippets.len()]
-        let subject = if i % 37u64 == 0u64 {
-            // Exact duplicate subject across many independent threads.
-            "Quarterly planning"
-        } else if i % 41u64 == 0u64 {
-            // Unicode and punctuation must be handled byte-exactly.
-            "Résumé café — équipe ${i}"
-        } else if i % 43u64 == 0u64 {
-            // Shared leading trigrams exercise collision-heavy posting lists.
-            "prefix-collision-alpha-${i}"
-        } else if i % 47u64 == 0u64 {
-            "prefix-collision-alpina-${i}"
-        } else {
-            "${topic} #${i % 997u64} owner-${i}"
-        }
-        let snippet = if i % 29u64 == 0u64 {
-            "Unicode snippet: café, naïve, Москва,  — case bytes stay exact ${i}"
-        } else {
-            "${snippet_base} Ref ${i}"
-        }
-        let mailbox = if i % 17u64 == 16u64 { MailboxKind.Archive } else if i % 29u64 == 28u64 { MailboxKind.Sent } else if i % 31u64 == 30u64 { MailboxKind.Drafts } else { MailboxKind.Inbox }
+        let name = realistic_name_for_index(i)
+        let subject = realistic_subject_for_index(i)
+        let snippet = realistic_snippet_for_index(i)
+        let mailbox = realistic_mailbox_for_index(i)
         threads.push(ThreadSummary {
             id: "real-thr-${i}",
             account_id: scaled_account_id(i),
